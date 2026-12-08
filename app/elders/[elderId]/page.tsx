@@ -6,6 +6,7 @@ import { AGE_BANDS, maskPhone, STATUS_LABELS } from "@/lib/elders";
 import { updateElder } from "../actions";
 import { ElderForm } from "../elder-form";
 import { ItemsSection } from "./items";
+import { GuardiansSection } from "./guardians";
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -38,7 +39,7 @@ async function ElderDetail({ elderId }: { elderId: string }) {
   const { data: elder, error } = await supabase
     .from("elders")
     .select(
-      "id, call_name, phone, contact_time, first_notice_days, notify_on_stop, status, age_band, lives_alone, vision_hearing",
+      "id, call_name, phone, contact_time, first_notice_days, notify_on_stop, status, age_band, lives_alone, vision_hearing, hide_item_name, sample_consent_date",
     )
     .eq("id", elderId)
     .maybeSingle();
@@ -85,6 +86,8 @@ async function ElderDetail({ elderId }: { elderId: string }) {
       </dl>
 
       <ItemsSection elderId={elder.id} />
+
+      <GuardiansSection elder={elder} />
 
       <h2 className="font-bold">고치기</h2>
       <ElderForm
