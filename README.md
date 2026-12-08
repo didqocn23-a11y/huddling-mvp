@@ -23,3 +23,14 @@
 | [docs/interviews](docs/interviews) | 인터뷰 질문지와 요청 메일 |
 | [docs/pilot](docs/pilot) | 손 실험 설계 (2027년 1~3월) |
 | [docs/00_handoff.md](docs/00_handoff.md) | 작업 이어가기 노트 |
+
+## 앱 실행 방법
+
+화면은 Next.js로 만들고(아직 기본 화면만 있음) Vercel에 올립니다. 규칙은 [CLAUDE.md](CLAUDE.md).
+
+```bash
+npm install
+npm run dev
+```
+
+브라우저에서 http://localhost:3000 을 엽니다.

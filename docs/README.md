@@ -1,0 +1,14 @@
+# docs
+
+기획 문서를 모아 두는 폴더입니다. 기능을 만들기 전에 01~04를 먼저 읽습니다.
+
+| 파일·폴더 | 내용 |
+|---|---|
+| [00_handoff.md](00_handoff.md) | 작업 이어가기 노트 (현재 상태와 남은 일) |
+| [01_market.md](01_market.md) | 시장 조사: 문제 정의와 경쟁 조사 |
+| [02_interview.md](02_interview.md) | 사용자 인터뷰: 질문지와 설문으로 채운 기록 |
+| [03_domain-story.md](03_domain-story.md) | 도메인 스토리: 지금 방식과 바뀐 방식 |
+| [04_prd.md](04_prd.md) | PRD 1페이지: 무엇을 왜 만드는지 |
+| [research/](research) | 설문 원문·결과(자녀 8명, 어르신 10명), 외부 리뷰, 미납 뒤 시간표 조사 |
+| [interviews/](interviews) | 인터뷰 질문지와 요청 메일 |
+| [pilot/](pilot) | 손 실험 설계 (2027년 1~3월) |
