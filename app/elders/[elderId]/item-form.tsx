@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { ITEM_NAMES, TAX_ITEM_NAMES } from "@/lib/items";
+import { DAYS_IN_MONTH, ITEM_NAMES, TAX_ITEM_NAMES } from "@/lib/items";
 import type { ItemFormState } from "./item-actions";
 
 type Props = {
@@ -48,36 +48,69 @@ export function ItemForm({ action }: Props) {
   );
 }
 
+const CUSTOM = "__custom";
+
 function FormFields({ values }: { values: Record<string, string> }) {
-  const [name, setName] = useState(values.name ?? "");
+  // 항목 이름: PRD 목록에서 고르고, 없으면 '직접 적기'를 골라 글자로 적는다
+  const savedName = values.name ?? "";
+  const [choice, setChoice] = useState(
+    savedName === ""
+      ? ""
+      : (ITEM_NAMES as readonly string[]).includes(savedName)
+        ? savedName
+        : CUSTOM,
+  );
+  const [customName, setCustomName] = useState(
+    choice === CUSTOM ? savedName : "",
+  );
+  const name = choice === CUSTOM ? customName : choice;
+
   const [repeat, setRepeat] = useState(values.repeat ?? "monthly");
+  const [month, setMonth] = useState(Number(values.due_month ?? 7));
+  const [day, setDay] = useState(Number(values.due_day ?? 15));
+  // 해마다면 그 달에 있는 날까지만 보여 준다
+  const lastDay = repeat === "yearly" ? DAYS_IN_MONTH[month - 1] : 31;
+  const shownDay = Math.min(day, lastDay);
+
   const [taxChecked, setTaxChecked] = useState(values.is_tax === "on");
   const isTaxName = TAX_ITEM_NAMES.includes(name.trim());
 
   return (
     <>
       <label className="flex flex-col gap-1">
-        <span className="font-medium">항목 이름 (고르거나 직접 적기)</span>
+        <span className="font-medium">항목 이름</span>
+        <select
+          value={choice}
+          onChange={(e) => setChoice(e.target.value)}
+          className="rounded border border-gray-400 px-3 py-2"
+        >
+          <option value="">고르세요</option>
+          {ITEM_NAMES.map((itemName) => (
+            <option key={itemName} value={itemName}>
+              {itemName}
+            </option>
+          ))}
+          <option value={CUSTOM}>직접 적기</option>
+        </select>
+      </label>
+      {choice === CUSTOM && (
         <input
-          name="name"
-          list="item-names"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="예: 관리비"
+          aria-label="항목 이름 직접 적기"
+          value={customName}
+          onChange={(e) => setCustomName(e.target.value)}
+          autoComplete="off"
+          placeholder="예: 정수기 렌탈"
           className="rounded border border-gray-400 px-3 py-2"
         />
-        <datalist id="item-names">
-          {ITEM_NAMES.map((itemName) => (
-            <option key={itemName} value={itemName} />
-          ))}
-        </datalist>
-      </label>
+      )}
+      <input type="hidden" name="name" value={name} />
 
       <label className="flex flex-col gap-1">
         <span className="font-medium">은행·카드사 이름</span>
         <input
           name="institution"
           defaultValue={values.institution ?? ""}
+          autoComplete="off"
           placeholder="예: 농협"
           className="rounded border border-gray-400 px-3 py-2"
         />
@@ -112,12 +145,13 @@ function FormFields({ values }: { values: Record<string, string> }) {
           <select
             name="due_month"
             aria-label="월"
-            defaultValue={values.due_month ?? "7"}
+            value={month}
+            onChange={(e) => setMonth(Number(e.target.value))}
             className="rounded border border-gray-400 px-3 py-2"
           >
-            {MONTHS.map((month) => (
-              <option key={month} value={month}>
-                {month}월
+            {MONTHS.map((m) => (
+              <option key={m} value={m}>
+                {m}월
               </option>
             ))}
           </select>
@@ -125,15 +159,21 @@ function FormFields({ values }: { values: Record<string, string> }) {
         <select
           name="due_day"
           aria-label="일"
-          defaultValue={values.due_day ?? "15"}
+          value={shownDay}
+          onChange={(e) => setDay(Number(e.target.value))}
           className="rounded border border-gray-400 px-3 py-2"
         >
-          {DAYS.map((day) => (
-            <option key={day} value={day}>
-              {day}일
+          {DAYS.slice(0, lastDay).map((d) => (
+            <option key={d} value={d}>
+              {d}일
             </option>
           ))}
         </select>
+        {repeat === "monthly" && (
+          <span className="text-sm text-gray-600">
+            그달에 없는 날(예: 31일)은 그달 마지막 날로 봐요
+          </span>
+        )}
       </div>
 
       <label className="flex gap-2">

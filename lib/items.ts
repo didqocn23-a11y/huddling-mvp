@@ -22,7 +22,8 @@ export const TAX_ITEM_NAMES = ["재산세", "자동차세"];
 
 export const MAX_TEXT_LENGTH = 20;
 
-const DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+// 해마다 항목에서 달마다 고를 수 있는 마지막 날 (2월 29일은 받고, 평년엔 2월 마지막 날로 본다)
+export const DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
 export type ItemFormValues = Record<string, string>;
 
