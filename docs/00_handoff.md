@@ -12,7 +12,7 @@
 * `research/`: 03·08 설문 원문, 04·10 결과(자녀 8, 본인 10), 09 오픈서베이 기록, 11 외부 리뷰, 14 미납 뒤 시간표
 * `interviews/`: 05 R1 질문지, 06 요청 메일, 07 노인 본인 질문지
 * `pilot/`: 13 손 실험 설계 (2027년 1~3월, 60세 이상 3~5분)
-* 앱: Next.js 기본 틀만 있음 (`app/`, 실행은 README). 사이트 https://huddling-mvp.vercel.app (Vercel, main 자동 배포). Supabase 연결됨 (12/8, 환경 변수 `NEXT_PUBLIC_SUPABASE_URL`·`_ANON_KEY`·`NEXT_PUBLIC_SITE_URL`).
+* 앱: Next.js 기본 틀만 있음 (`app/`, 실행은 README). 사이트 https://huddling-mvp-delta.vercel.app (Vercel, main 자동 배포). Supabase 연결됨 (12/8, 환경 변수 `NEXT_PUBLIC_SUPABASE_URL`·`_ANON_KEY`·`NEXT_PUBLIC_SITE_URL`).
 * `decisions.md`: 구현 전 결정 D1~D16 **모두 확정**. 바뀐 것: 자동 발송(D2), 전화번호 저장(D4·D5), 영업일 D0(D7), 언제든 지우기(D15).
 * `slices.md`: S1~S18, **MVP 필수 11개** S1→S2→S3→S4→S7→S8→S9→S10→S11→S12→S13. 아직 모두 [ ]. 슬라이스마다 구현 → 커밋 → [O] 표시 (강의 `huddling-mvp-3week` 방식).
 * `submission/`(과제 캡처)은 저장소에 안 올라감. 컴퓨터마다 직접 옮긴다.

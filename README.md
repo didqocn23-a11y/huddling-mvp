@@ -28,7 +28,7 @@
 
 화면은 Next.js로 만들고(아직 기본 화면만 있음) Vercel에 올립니다. 규칙은 [CLAUDE.md](CLAUDE.md).
 
-* **사이트:** https://huddling-mvp.vercel.app (main에 올리면 자동으로 다시 배포)
+* **사이트:** https://huddling-mvp-delta.vercel.app (main에 올리면 자동으로 다시 배포)
 * **데이터베이스·로그인:** Supabase (Vercel Storage에서 연결, 프로젝트 이름 huddling-mvp)
 * **내 컴퓨터에서 실행할 때:** Vercel 프로젝트 → Storage → huddling-mvp의 `.env.local` 내용을 이 폴더의 `.env.local` 파일로 저장한다. 이 파일은 GitHub에 올라가지 않는다.
 
