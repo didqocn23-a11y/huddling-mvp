@@ -37,9 +37,11 @@ export function SampleConsent(props: Props) {
   return (
     <form
       action={formAction}
-      className="flex flex-col gap-2 rounded border border-gray-300 p-3"
+      className="flex flex-col gap-2"
     >
-      <h3 className="font-medium">지정인에게 갈 문자 견본</h3>
+      <p className="text-sm text-gray-600">
+        지정인에게는 이렇게 가요. 어르신께 그대로 보여 드리고 여쭤 주세요.
+      </p>
       <pre
         data-testid="guardian-sample"
         className="whitespace-pre-wrap rounded bg-gray-100 p-2 font-sans text-sm"

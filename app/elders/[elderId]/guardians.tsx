@@ -45,75 +45,42 @@ export async function GuardiansSection({ elder }: { elder: Elder }) {
     ? { d0: nextDueDate(item), institution: item.institution, itemName: item.name }
     : { d0: "2027-01-15", institution: "농협", itemName: "관리비" };
 
+  const consented = Boolean(elder.sample_consent_date);
+  const full = !error && guardians.length >= MAX_GUARDIANS;
+
   return (
     <section className="flex flex-col gap-3">
       <h2 className="font-bold">지정인</h2>
+      <p className="text-sm text-gray-600">
+        지정인 없이도 할 수 있어요. 정하신다면 아래 순서대로 해 주세요.
+      </p>
 
-      {error ? (
-        <p role="alert" className="text-red-700">
-          지정인을 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요.
-        </p>
-      ) : guardians.length === 0 ? (
-        <p className="rounded border border-dashed border-gray-400 p-4 text-gray-600">
-          지정인 없이도 할 수 있어요
-        </p>
-      ) : (
-        <ul
-          data-testid="guardian-list"
-          className="flex flex-col divide-y divide-gray-200 rounded border border-gray-300"
-        >
-          {guardians.map((guardian) => {
-            const notify = canNotify(elder, guardian);
-            return (
-              <li key={guardian.id} className="flex flex-col gap-2 p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span>
-                    <span className="font-medium">{guardian.call_name}님</span> ·{" "}
-                    {relationLabel(guardian.relation)} · {maskPhone(guardian.phone)}
-                  </span>
-                  <span
-                    className={`rounded px-2 py-0.5 text-sm ${
-                      notify
-                        ? "bg-green-100 text-green-900"
-                        : "bg-gray-100 text-gray-700"
-                    }`}
-                  >
-                    {notify ? "알림 받음" : "아직 알림 안 감 (동의 전)"}
-                  </span>
-                </div>
-                <p className="text-sm text-gray-600">
-                  본인 동의:{" "}
-                  {guardian.consent_date
-                    ? formatKoreanDate(guardian.consent_date)
-                    : "아직"}{" "}
-                  · 어르신 견본 동의:{" "}
-                  {elder.sample_consent_date
-                    ? formatKoreanDate(elder.sample_consent_date)
-                    : "아직"}
-                </p>
-                <GuardianConsent
-                  guardianId={guardian.id}
-                  consentDate={guardian.consent_date}
-                />
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      {/* 1단계: 견본 동의 */}
+      <Step
+        number={1}
+        title="어르신께 견본 보여 드리고 동의받기"
+        done={
+          consented ? `${formatKoreanDate(elder.sample_consent_date!)} 동의하심` : null
+        }
+      >
+        <SampleConsent
+          elderId={elder.id}
+          elderName={elder.call_name}
+          days={elder.first_notice_days}
+          payment={payment}
+          isExample={!item}
+          hideItemName={elder.hide_item_name}
+          sampleConsentDate={elder.sample_consent_date}
+        />
+      </Step>
 
-      <SampleConsent
-        elderId={elder.id}
-        elderName={elder.call_name}
-        days={elder.first_notice_days}
-        payment={payment}
-        isExample={!item}
-        hideItemName={elder.hide_item_name}
-        sampleConsentDate={elder.sample_consent_date}
-      />
-
-      {!error &&
-        guardians.length < MAX_GUARDIANS &&
-        (elder.sample_consent_date ? (
+      {/* 2단계: 지정인 넣기 (견본 동의 뒤에만) */}
+      <Step
+        number={2}
+        title="지정인 넣기 (2명까지)"
+        done={full ? "2명을 다 넣었어요" : null}
+      >
+        {error ? null : full ? null : consented ? (
           <GuardianForm action={createGuardian.bind(null, elder.id)} />
         ) : (
           <p
@@ -122,7 +89,78 @@ export async function GuardiansSection({ elder }: { elder: Elder }) {
           >
             {NEED_SAMPLE_CONSENT}
           </p>
-        ))}
+        )}
+      </Step>
+
+      {/* 3단계: 지정인 본인 동의 */}
+      <Step number={3} title="지정인 본인에게 동의받기" done={null}>
+        {error ? (
+          <p role="alert" className="text-red-700">
+            지정인을 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요.
+          </p>
+        ) : guardians.length === 0 ? (
+          <p className="text-gray-600">아직 넣은 지정인이 없어요.</p>
+        ) : (
+          <ul
+            data-testid="guardian-list"
+            className="flex flex-col divide-y divide-gray-200 rounded border border-gray-300"
+          >
+            {guardians.map((guardian) => {
+              const notify = canNotify(elder, guardian);
+              return (
+                <li key={guardian.id} className="flex flex-col gap-2 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span>
+                      <span className="font-medium">{guardian.call_name}님</span> ·{" "}
+                      {relationLabel(guardian.relation)} · {maskPhone(guardian.phone)}
+                    </span>
+                    <span
+                      className={`rounded px-2 py-0.5 text-sm ${
+                        notify
+                          ? "bg-green-100 text-green-900"
+                          : "bg-gray-100 text-gray-700"
+                      }`}
+                    >
+                      {notify
+                        ? "알림 받음"
+                        : !consented
+                          ? "아직 알림 안 감 (1단계 견본 동의 필요)"
+                          : "아직 알림 안 감 (본인 동의 전)"}
+                    </span>
+                  </div>
+                  <GuardianConsent
+                    guardianId={guardian.id}
+                    consentDate={guardian.consent_date}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Step>
     </section>
+  );
+}
+
+function Step({
+  number,
+  title,
+  done,
+  children,
+}: {
+  number: number;
+  title: string;
+  done: string | null;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-2 rounded border border-gray-300 p-3">
+      <h3 className="flex flex-wrap items-center gap-2 font-medium">
+        <span className="rounded-full bg-black px-2 text-sm text-white">{number}단계</span>
+        {title}
+        {done && <span className="text-sm text-green-800">✓ {done}</span>}
+      </h3>
+      {children}
+    </div>
   );
 }
