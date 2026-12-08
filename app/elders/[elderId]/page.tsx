@@ -5,6 +5,7 @@ import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import { AGE_BANDS, maskPhone, STATUS_LABELS } from "@/lib/elders";
 import { updateElder } from "../actions";
 import { ElderForm } from "../elder-form";
+import { ItemsSection } from "./items";
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -82,6 +83,8 @@ async function ElderDetail({ elderId }: { elderId: string }) {
           {marks.length > 0 ? ` · ${marks.join(" · ")}` : ""}
         </dd>
       </dl>
+
+      <ItemsSection elderId={elder.id} />
 
       <h2 className="font-bold">고치기</h2>
       <ElderForm
