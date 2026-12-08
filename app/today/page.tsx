@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { signOut } from "../login/actions";
@@ -10,6 +11,11 @@ export default function TodayPage() {
       <Suspense fallback={<p>불러오는 중…</p>}>
         <SignedInBar />
       </Suspense>
+      <nav className="flex gap-3">
+        <Link href="/elders" className="underline">
+          어르신 목록
+        </Link>
+      </nav>
     </main>
   );
 }

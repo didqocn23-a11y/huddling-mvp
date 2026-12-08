@@ -1,0 +1,70 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { createClient, getCurrentUser } from "@/lib/supabase/server";
+import { maskPhone, STATUS_LABELS } from "@/lib/elders";
+import { createElder } from "./actions";
+import { ElderForm } from "./elder-form";
+
+export default function EldersPage() {
+  return (
+    <main className="mx-auto flex w-full max-w-xl flex-col gap-4 p-6">
+      <Link href="/today" className="text-sm text-gray-600 underline">
+        ← 오늘
+      </Link>
+      <h1 className="text-xl font-bold">어르신</h1>
+      <Suspense fallback={<p>불러오는 중…</p>}>
+        <ElderList />
+      </Suspense>
+      <h2 className="font-bold">새 어르신 등록</h2>
+      <ElderForm action={createElder} submitLabel="등록하기" initial={{}} />
+    </main>
+  );
+}
+
+// 내가 등록한 어르신만 보인다. 걸러 내는 일은 DB 권한(RLS)이 한다.
+async function ElderList() {
+  // proxy.ts가 먼저 막지만, 화면에서도 한 번 더 확인한다.
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+
+  const supabase = await createClient();
+  const { data: elders, error } = await supabase
+    .from("elders")
+    .select("id, call_name, phone, status")
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    return (
+      <p role="alert" className="text-red-700">
+        어르신 목록을 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요.
+      </p>
+    );
+  }
+
+  if (elders.length === 0) {
+    return (
+      <p className="rounded border border-dashed border-gray-400 p-4 text-gray-600">
+        첫 어르신을 등록해 주세요
+      </p>
+    );
+  }
+
+  return (
+    <ul className="flex flex-col divide-y divide-gray-200 rounded border border-gray-300">
+      {elders.map((elder) => (
+        <li key={elder.id}>
+          <Link
+            href={`/elders/${elder.id}`}
+            className="flex justify-between p-3 hover:bg-gray-50"
+          >
+            <span className="font-medium">{elder.call_name}님</span>
+            <span className="text-gray-600">
+              {maskPhone(elder.phone)} · {STATUS_LABELS[elder.status] ?? elder.status}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
