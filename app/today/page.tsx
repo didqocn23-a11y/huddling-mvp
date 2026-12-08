@@ -2,12 +2,11 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient, getCurrentUser } from "@/lib/supabase/server";
-import { todayKst } from "@/lib/dates";
-import { findForbidden } from "@/lib/messages";
+import { formatMonthDay, todayKst } from "@/lib/dates";
 import { buildAskD1Previews } from "@/lib/outgoing";
-import { addDays, formatDateWithWeekday, isValidDate } from "@/lib/schedule";
+import { addDays, isValidDate, weekday } from "@/lib/schedule";
 import { signOut } from "../login/actions";
-import { MessageCard } from "./message-card";
+import { WeekList } from "./week-list";
 
 export default function TodayPage({ searchParams }: PageProps<"/today">) {
   return (
@@ -52,13 +51,18 @@ async function SignedInBar() {
   );
 }
 
-// 고른 날 나갈 '다음 날 묻는 문자' 미리 보기. 보기만 하고 저장하지 않는다 (decisions D8).
+// 고른 날이 든 주(월~일)의 '다음 날 묻는 문자'를 날마다 보여 준다.
+// 보기만 하고 저장하지 않는다 (decisions D8).
 async function Outgoing({ date: rawDate }: { date?: string }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
   const today = todayKst();
-  const date = rawDate && isValidDate(rawDate) ? rawDate : today;
+  const picked = rawDate && isValidDate(rawDate) ? rawDate : today;
+  // 그 주의 월요일 (0=일 … 6=토)
+  const monday = addDays(picked, -((weekday(picked) + 6) % 7));
+  const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+  const sunday = days[6];
 
   // 내 것만 보인다. 걸러 내는 일은 DB 권한(RLS)이 한다.
   const supabase = await createClient();
@@ -70,18 +74,19 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
       .eq("active", true),
     supabase.from("holidays").select("date"),
     supabase.from("greeting_lines").select("id, item_name, text"),
-    // 운영자가 고쳐 둔 그날 문자
+    // 운영자가 고쳐 둔 이번 주 문자
     supabase
       .from("messages")
-      .select("id, elder_id, body")
-      .eq("send_date", date)
+      .select("id, elder_id, body, send_date")
+      .gte("send_date", monday)
+      .lte("send_date", sunday)
       .eq("kind", "ask_d1")
       .is("guardian_id", null),
     // 어르신마다 바로 전에 보낸 안부 문장 (겹치지 않게)
     supabase
       .from("messages")
       .select("elder_id, greeting_line_id, send_date")
-      .lt("send_date", date)
+      .lte("send_date", sunday)
       .in("status", ["scheduled", "sent"])
       .not("greeting_line_id", "is", null)
       .order("send_date", { ascending: false }),
@@ -97,39 +102,49 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
     );
   }
 
-  const lastGreetingByElder = new Map<string, string>();
-  for (const row of lastSent.data ?? []) {
-    if (!lastGreetingByElder.has(row.elder_id)) {
-      lastGreetingByElder.set(row.elder_id, row.greeting_line_id as string);
-    }
-  }
-  const editedByElder = new Map((edited.data ?? []).map((m) => [m.elder_id, m]));
+  const holidaySet = new Set((holidays.data ?? []).map((h) => h.date));
+  const activeElders = (elders.data ?? []).filter((e) => e.status === "active");
+  const activeElderIds = new Set(activeElders.map((e) => e.id));
+  const activeItems = (items.data ?? []).filter((i) => activeElderIds.has(i.elder_id));
 
-  const previews = buildAskD1Previews({
-    date,
-    elders: elders.data ?? [],
-    items: items.data ?? [],
-    holidays: new Set((holidays.data ?? []).map((h) => h.date)),
-    greetings: greetings.data ?? [],
-    lastGreetingByElder,
+  const weekData = days.map((date) => {
+    // 그날보다 앞서 보낸 안부 문장
+    const lastGreetingByElder = new Map<string, string>();
+    for (const row of lastSent.data ?? []) {
+      if (row.send_date < date && !lastGreetingByElder.has(row.elder_id)) {
+        lastGreetingByElder.set(row.elder_id, row.greeting_line_id as string);
+      }
+    }
+    const editedByElder = new Map(
+      (edited.data ?? []).filter((m) => m.send_date === date).map((m) => [m.elder_id, m]),
+    );
+    const previews = buildAskD1Previews({
+      date,
+      elders: elders.data ?? [],
+      items: items.data ?? [],
+      holidays: holidaySet,
+      greetings: greetings.data ?? [],
+      lastGreetingByElder,
+    });
+    return { date, previews, editedByElder };
   });
 
   return (
     <section className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-bold">
-          {formatDateWithWeekday(date)}
-          {date === today ? " · 오늘" : ""}
+          {formatMonthDay(monday)} ~ {formatMonthDay(sunday)}
+          {days.includes(today) ? " · 이번 주" : ""}
         </h2>
         <div className="flex items-center gap-2 text-sm">
-          <Link href={`/today?date=${addDays(date, -1)}`} className="underline">
-            ← 어제
+          <Link href={`/today?date=${addDays(monday, -7)}`} className="underline">
+            ← 지난주
           </Link>
           <Link href="/today" className="underline">
-            오늘
+            이번 주
           </Link>
-          <Link href={`/today?date=${addDays(date, 1)}`} className="underline">
-            내일 →
+          <Link href={`/today?date=${addDays(monday, 7)}`} className="underline">
+            다음 주 →
           </Link>
         </div>
       </div>
@@ -139,7 +154,7 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
           <input
             type="date"
             name="date"
-            defaultValue={date}
+            defaultValue={picked}
             className="rounded border border-gray-400 px-2 py-1"
           />
         </label>
@@ -148,36 +163,13 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
         </button>
       </form>
 
+      <p data-testid="target-summary" className="text-sm text-gray-600">
+        확인 대상: 진행 중 어르신 {activeElders.length}분 · 켜진 항목 {activeItems.length}개
+        {activeItems.length === 0 && " — 어르신 화면에서 항목을 넣거나 켜 주세요"}
+      </p>
+
       <h3 className="font-medium">나갈 자동 문자 (다음 날 묻기)</h3>
-      {previews.length === 0 ? (
-        <p className="rounded border border-dashed border-gray-400 p-4 text-gray-600">
-          오늘 나갈 문자가 없어요
-        </p>
-      ) : (
-        <ul className="flex flex-col gap-3">
-          {previews.map((p) => {
-            const saved = editedByElder.get(p.elderId);
-            const body = saved?.body ?? p.body;
-            return (
-              <MessageCard
-                key={p.elderId}
-                elderId={p.elderId}
-                elderName={p.elderName}
-                sendDate={p.sendDate}
-                sendTime={p.sendTime}
-                body={body}
-                forbidden={saved ? findForbidden(body) : p.forbidden}
-                itemsLabel={p.items
-                  .map((i) => `${i.name}(${i.institution})`)
-                  .join(", ")}
-                items={p.items.map(({ itemId, dueDate, d0 }) => ({ itemId, dueDate, d0 }))}
-                greetingLineId={p.greetingLineId}
-                editedMessageId={saved?.id ?? null}
-              />
-            );
-          })}
-        </ul>
-      )}
+      <WeekList weekData={weekData} picked={picked} today={today} />
     </section>
   );
 }
