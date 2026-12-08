@@ -12,7 +12,8 @@
 * `research/`: 03·08 설문 원문, 04·10 결과(자녀 8, 본인 10), 09 오픈서베이 기록, 11 외부 리뷰, 14 미납 뒤 시간표
 * `interviews/`: 05 R1 질문지, 06 요청 메일, 07 노인 본인 질문지
 * `pilot/`: 13 손 실험 설계 (2027년 1~3월, 60세 이상 3~5분)
-* 앱: Next.js 기본 틀만 있음 (`app/`, 실행은 README). 첫 실험은 코드 없이 한다.
+* 앱: Next.js 기본 틀만 있음 (`app/`, 실행은 README). 사이트 https://huddling-mvp.vercel.app (Vercel, main 자동 배포). Supabase 연결됨 (12/8, 환경 변수 `NEXT_PUBLIC_SUPABASE_URL`·`_ANON_KEY`·`NEXT_PUBLIC_SITE_URL`).
+* 3주차 방식(강의 `huddling-mvp-3week`): decisions.md(구현 전 결정) → slices.md(버티컬 슬라이스) → 슬라이스마다 구현·커밋.
 * `submission/`(과제 캡처)은 저장소에 안 올라감. 컴퓨터마다 직접 옮긴다.
 
 ## 3. 현황
