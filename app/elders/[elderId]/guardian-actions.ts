@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import { todayKst } from "@/lib/dates";
 import {
+  NEED_SAMPLE_CONSENT,
   parseConsentDate,
   parseGuardianForm,
   type GuardianFormValues,
@@ -18,6 +19,19 @@ export type SimpleState =
   | { status: "idle" }
   | { status: "saved" }
   | { status: "error"; message: string };
+
+function formValues(formData: FormData): GuardianFormValues {
+  const values: GuardianFormValues = {};
+  formData.forEach((value, key) => {
+    if (typeof value === "string") values[key] = value;
+  });
+  return values;
+}
+
+// 원인을 찾을 수 있게 오류 코드를 붙인다
+function withCode(message: string, error: { code?: string; message?: string }) {
+  return `${message} (오류 코드: ${error.code ?? "없음"})`;
+}
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -43,23 +57,39 @@ export async function createGuardian(
   }
 
   const supabase = await createClient();
+
+  // 어르신이 견본에 동의하셔야 지정인을 넣을 수 있다
+  const { data: elder, error: elderError } = await supabase
+    .from("elders")
+    .select("sample_consent_date")
+    .eq("id", elderId)
+    .maybeSingle();
+  if (elderError || !elder) {
+    return {
+      status: "error",
+      message: elderError
+        ? withCode("어르신 정보를 불러오지 못했어요.", elderError)
+        : "볼 수 없는 어르신이에요.",
+      values: formValues(formData),
+    };
+  }
+  if (!elder.sample_consent_date) {
+    return { status: "error", message: NEED_SAMPLE_CONSENT, values: formValues(formData) };
+  }
+
   const { error } = await supabase
     .from("guardians")
     .insert({ ...parsed.input, elder_id: elderId, operator_id: user.id });
 
   if (error) {
-    const values: GuardianFormValues = {};
-    formData.forEach((value, key) => {
-      if (typeof value === "string") values[key] = value;
-    });
     return {
       status: "error",
       // 권한 규칙에 막히면(2명이 넘음 등) 42501
       message:
         error.code === "42501"
           ? "지정인은 2명까지 넣을 수 있어요."
-          : "지정인을 넣지 못했어요. 잠시 뒤에 다시 시도해 주세요.",
-      values,
+          : withCode("지정인을 넣지 못했어요. 잠시 뒤에 다시 시도해 주세요.", error),
+      values: formValues(formData),
     };
   }
 
@@ -92,7 +122,12 @@ export async function setGuardianConsent(
     .select("id");
 
   if (error || !data || data.length === 0) {
-    return { status: "error", message: "저장하지 못했어요. 잠시 뒤에 다시 시도해 주세요." };
+    return {
+      status: "error",
+      message: error
+        ? withCode("저장하지 못했어요. 잠시 뒤에 다시 시도해 주세요.", error)
+        : "저장하지 못했어요. 이 지정인을 바꿀 수 없어요.",
+    };
   }
 
   refresh();
@@ -130,6 +165,18 @@ export async function saveSampleConsent(
     hide_item_name: hideItemName,
   };
   if (intent === "consent") {
+    // 실제 항목으로 만든 견본에 동의를 받아야 한다 (예시 견본에는 동의 못 받음)
+    const { count } = await supabase
+      .from("items")
+      .select("id", { count: "exact", head: true })
+      .eq("elder_id", elderId)
+      .eq("active", true);
+    if (!count) {
+      return {
+        status: "error",
+        message: "항목을 먼저 넣어 주세요. 실제 항목으로 만든 견본에 동의를 받아야 해요.",
+      };
+    }
     changes.sample_consent_date = todayKst();
   } else if (hideItemName !== elder.hide_item_name) {
     changes.sample_consent_date = null;
@@ -142,7 +189,12 @@ export async function saveSampleConsent(
     .select("id");
 
   if (error || !data || data.length === 0) {
-    return { status: "error", message: "저장하지 못했어요. 잠시 뒤에 다시 시도해 주세요." };
+    return {
+      status: "error",
+      message: error
+        ? withCode("저장하지 못했어요. 잠시 뒤에 다시 시도해 주세요.", error)
+        : "저장하지 못했어요. 이 어르신을 바꿀 수 없어요.",
+    };
   }
 
   refresh();

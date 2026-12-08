@@ -48,7 +48,9 @@ export function SampleConsent(props: Props) {
       </pre>
       {props.isExample && (
         <p className="text-sm text-gray-600">
-          (예시예요. 항목을 넣으면 실제 항목으로 보여요.)
+          {
+            "(예시예요. 위 '꼬박꼬박 나가는 돈'에 항목을 먼저 넣어 주세요. 실제 항목으로 만든 견본에 동의를 받아야 해요.)"
+          }
         </p>
       )}
 
@@ -92,7 +94,7 @@ export function SampleConsent(props: Props) {
           type="submit"
           name="intent"
           value="consent"
-          disabled={pending}
+          disabled={pending || props.isExample}
           className="rounded bg-black px-3 py-1 text-white disabled:opacity-50"
         >
           어르신이 견본에 동의하심

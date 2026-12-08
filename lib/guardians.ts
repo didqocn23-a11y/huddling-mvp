@@ -4,6 +4,9 @@ import { normalizePhone } from "./elders";
 
 export const MAX_GUARDIANS = 2;
 
+export const NEED_SAMPLE_CONSENT =
+  "먼저 위 견본을 어르신께 보여 드리고 '어르신이 견본에 동의하심'을 눌러 주세요. 그다음에 지정인을 넣을 수 있어요.";
+
 export const RELATIONS = [
   { value: "spouse", label: "배우자" },
   { value: "sibling", label: "형제" },

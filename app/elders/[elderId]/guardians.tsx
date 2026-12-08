@@ -1,7 +1,12 @@
 import { createClient } from "@/lib/supabase/server";
 import { formatKoreanDate, nextDueDate } from "@/lib/dates";
 import { maskPhone } from "@/lib/elders";
-import { canNotify, MAX_GUARDIANS, relationLabel } from "@/lib/guardians";
+import {
+  canNotify,
+  MAX_GUARDIANS,
+  NEED_SAMPLE_CONSENT,
+  relationLabel,
+} from "@/lib/guardians";
 import { createGuardian } from "./guardian-actions";
 import { GuardianConsent } from "./guardian-consent";
 import { GuardianForm } from "./guardian-form";
@@ -106,9 +111,18 @@ export async function GuardiansSection({ elder }: { elder: Elder }) {
         sampleConsentDate={elder.sample_consent_date}
       />
 
-      {!error && guardians.length < MAX_GUARDIANS && (
-        <GuardianForm action={createGuardian.bind(null, elder.id)} />
-      )}
+      {!error &&
+        guardians.length < MAX_GUARDIANS &&
+        (elder.sample_consent_date ? (
+          <GuardianForm action={createGuardian.bind(null, elder.id)} />
+        ) : (
+          <p
+            data-testid="need-sample-consent"
+            className="rounded border border-orange-400 bg-orange-50 p-3 text-orange-900"
+          >
+            {NEED_SAMPLE_CONSENT}
+          </p>
+        ))}
     </section>
   );
 }
