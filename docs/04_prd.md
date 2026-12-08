@@ -1,9 +1,12 @@
-# PRD 1페이지 초안: 「통장안부」
+# 04. PRD 1페이지 — 「통장안부」 돈 나간 뒤 안부 문자
 
-> 2026-12-07 다시 씀. 바탕: [02_interview.md](02_interview.md) '설문 응답으로 채운 기록'(S1~S8), [03_domain-story.md](03_domain-story.md) 바뀐 방식, [14_payment_timeline.md](research/14_payment_timeline.md) 미납 뒤 시간표. 실험 설계는 [13](pilot/13_checkin_pilot.md).
-> 표시: **[근거: …]** 데이터가 있는 것 / **(가정)** 아직 근거가 없는 것. 인터뷰는 0건이고 근거는 설문(자녀 8, 본인 10)과 웹 조사(14)다.
-> 이번 판의 뼈대: **돈이 나간 다음 날 세 줄 안부 문자로 묻고, '미납 확인'과 '답 없음' 두 갈래로 미납 뒤 고비(3일·1주·2주·25일·45일)에 맞춰 챙기며, 매달 마지막 날 고지서로 확인한다.** 이전 판(안전 사다리, A·B·C층)은 git 기록에 있다.
-> 참고: 자녀 설문 결과는 [research/04_survey_results.md](research/04_survey_results.md).
+> **한 줄 요약:** 돈이 나간 다음 날 세 줄 안부 문자로 묻고, '미납 확인'과 '답 없음' 두 갈래로 미납 뒤 고비(3일·1주·2주·25일·45일)에 맞춰 챙기며, 매달 마지막 날 고지서로 확인한다.
+
+* **작성일:** 2026-12-07 다시 씀 · **상태:** 초안. 이전 판(안전 사다리, A·B·C층)은 git 기록에 있다.
+* **근거 문서:** [02_interview.md](02_interview.md) '설문 응답으로 채운 기록'(S1~S8), [03_domain-story.md](03_domain-story.md) 바뀐 방식, [14_payment_timeline.md](research/14_payment_timeline.md) 미납 뒤 시간표. 실험 설계는 [13](pilot/13_checkin_pilot.md). 자녀 설문 결과는 [research/04_survey_results.md](research/04_survey_results.md).
+* **표시 규칙:** **[근거: …]** 데이터가 있는 것 / **(가정)** 아직 근거가 없는 것. 인터뷰는 0건이고 근거는 설문(자녀 8, 본인 10)과 웹 조사(14)다.
+
+---
 
 ## 1. 문제
 
