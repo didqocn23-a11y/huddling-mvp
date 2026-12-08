@@ -1,0 +1,98 @@
+// 날짜 계산 (decisions D7). 모든 날짜는 한국 날짜 문자열 "YYYY-MM-DD"로 다룬다.
+// - 나가는 날이 주말·공휴일이면 다음 영업일이 D0. 옮기는 것은 D0 하나뿐.
+// - D+1, D+3 … 은 D0부터 달력 날짜로 센다.
+// - 그달에 없는 날(31일 등)은 그달 마지막 날로 본다.
+
+// 시점표 숫자는 여기 한 곳에 모은다 (PRD 3장, 14 조사). 숫자가 바뀌면 여기만 고친다.
+export const TIMELINE = {
+  taxNotice: -3,
+  askFirst: 1,
+  askAgain: 3,
+  guardianFirst: 7,
+  guardianSecond: 14,
+  urgent: 25,
+  last: 45,
+} as const;
+
+type Item = { repeat: string; due_day: number; due_month: number | null };
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+function toUtc(date: string) {
+  const [y, m, d] = date.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d));
+}
+
+function fromUtc(date: Date) {
+  return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
+}
+
+export function addDays(date: string, days: number) {
+  const d = toUtc(date);
+  d.setUTCDate(d.getUTCDate() + days);
+  return fromUtc(d);
+}
+
+// 0=일 … 6=토
+export function weekday(date: string) {
+  return toUtc(date).getUTCDay();
+}
+
+export function isBusinessDay(date: string, holidays: Set<string>) {
+  const w = weekday(date);
+  return w !== 0 && w !== 6 && !holidays.has(date);
+}
+
+export function nextBusinessDay(date: string, holidays: Set<string>) {
+  let d = date;
+  while (!isBusinessDay(d, holidays)) d = addDays(d, 1);
+  return d;
+}
+
+function lastDayOf(year: number, month: number) {
+  return new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+
+// 그 해·그 달에 이 항목이 나가는 원래 날. 그 달에 안 나가면 null.
+export function dueDateInMonth(item: Item, year: number, month: number) {
+  if (item.repeat === "yearly" && item.due_month !== month) return null;
+  const day = Math.min(item.due_day, lastDayOf(year, month));
+  return `${year}-${pad(month)}-${pad(day)}`;
+}
+
+// 원래 나가는 날 → D0 (주말·공휴일이면 다음 영업일)
+export function d0Of(dueDate: string, holidays: Set<string>) {
+  return nextBusinessDay(dueDate, holidays);
+}
+
+// 고른 날이 D0 + offset 인 회차를 찾는다.
+// D0가 다음 달로 넘어가거나 offset이 크면 몇 달 전 나가는 날일 수 있어 넉넉히 거슬러 본다.
+export function occurrenceForDay<T extends Item>(
+  item: T,
+  date: string,
+  offset: number,
+  holidays: Set<string>,
+): { dueDate: string; d0: string } | null {
+  const [y, m] = date.split("-").map(Number);
+  const monthsBack = Math.ceil(Math.max(offset, 0) / 28) + 1;
+  for (let i = monthsBack; i >= -1; i--) {
+    const total = y * 12 + (m - 1) - i;
+    const dueDate = dueDateInMonth(item, Math.floor(total / 12), (total % 12) + 1);
+    if (!dueDate) continue;
+    const d0 = d0Of(dueDate, holidays);
+    if (addDays(d0, offset) === date) return { dueDate, d0 };
+  }
+  return null;
+}
+
+// "2027-01-16" → "2027년 1월 16일 (토)"
+export function formatDateWithWeekday(date: string) {
+  const [y, m, d] = date.split("-").map(Number);
+  return `${y}년 ${m}월 ${d}일 (${"일월화수목금토"[weekday(date)]})`;
+}
+
+export const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+export function isValidDate(date: string) {
+  return DATE_PATTERN.test(date) && fromUtc(toUtc(date)) === date;
+}
