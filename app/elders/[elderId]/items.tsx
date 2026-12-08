@@ -1,7 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { formatDue } from "@/lib/items";
-import { createItem, setItemActive } from "./item-actions";
+import { createItem } from "./item-actions";
 import { ItemForm } from "./item-form";
+import { ItemToggle } from "./item-toggle";
 
 // 어르신 한 분의 '꼬박꼬박 나가는 돈' 칸
 export async function ItemsSection({ elderId }: { elderId: string }) {
@@ -49,14 +50,7 @@ export async function ItemsSection({ elderId }: { elderId: string }) {
                   {item.active ? "켜짐" : "꺼짐"}
                 </span>
               </span>
-              <form action={setItemActive.bind(null, item.id, !item.active)}>
-                <button
-                  type="submit"
-                  className="rounded border border-gray-400 px-2 py-1 text-sm text-black"
-                >
-                  {item.active ? "끄기" : "켜기"}
-                </button>
-              </form>
+              <ItemToggle itemId={item.id} active={item.active} />
             </li>
           ))}
         </ul>

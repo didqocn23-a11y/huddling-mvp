@@ -54,13 +54,36 @@ export async function createItem(
   return { status: "saved", message: `${parsed.input.name}을(를) 넣었어요.` };
 }
 
+export type ToggleState = { status: "idle" } | { status: "error"; message: string };
+
 // 항목을 켜거나 끈다. 지우지는 않는다.
-export async function setItemActive(itemId: string, active: boolean) {
+export async function setItemActive(
+  itemId: string,
+  active: boolean,
+): Promise<ToggleState> {
   const user = await getCurrentUser();
-  if (!user || !UUID_PATTERN.test(itemId)) return;
+  if (!user) return { status: "error", message: "다시 로그인해 주세요." };
+  if (!UUID_PATTERN.test(itemId)) {
+    return { status: "error", message: "볼 수 없는 항목이에요." };
+  }
 
   // 내 항목이 아니면 DB 권한(RLS) 때문에 바뀌는 줄이 없다.
   const supabase = await createClient();
-  await supabase.from("items").update({ active }).eq("id", itemId);
+  const { data, error } = await supabase
+    .from("items")
+    .update({ active })
+    .eq("id", itemId)
+    .select("id");
+
+  if (error || !data || data.length === 0) {
+    return {
+      status: "error",
+      message: error
+        ? `바꾸지 못했어요. 잠시 뒤에 다시 시도해 주세요. (${error.code ?? "오류"})`
+        : "바꾸지 못했어요. 이 항목을 바꿀 수 없어요.",
+    };
+  }
+
   refresh();
+  return { status: "idle" };
 }
