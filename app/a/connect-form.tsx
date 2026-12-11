@@ -36,7 +36,7 @@ export function ConnectForm() {
         {pending ? "연결하는 중…" : "연결하기"}
       </button>
       <p className="text-lg text-gray-600">
-        코드는 처음 만날 때 함께 넣어 드려요.
+        6자리 숫자는 가족이나 복지관 담당자처럼 통장안부를 함께 챙겨 드리는 분이 알려 드려요.
       </p>
     </form>
   );
