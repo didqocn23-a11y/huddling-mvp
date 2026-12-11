@@ -15,7 +15,7 @@
 
 ## 3. 슬라이스 진행
 * 완료 [O]: S1 로그인 · S2 어르신 · S3 항목 · S4 지정인·견본 동의 · S7 한 주 미리 보기 (발신인 화면) · **S9 연결 코드** (12/11 사용자가 완료 조건 1~4 확인)
-* **S10 홈 화면·알림: 구현·main 푸시·DB 적용(Supabase 도구)·DB 시험 17개 통과. 남은 것: 알림 열쇠(VAPID) 한 쌍을 Vercel 환경 변수에 넣기 → 다시 배포 → 화면 확인**(완료 조건: 홈 화면 아이콘 → 알림 받기 → 발신인 "알림 켜짐" → 시험 알림 → 누르면 /a)
+* **S10 홈 화면·알림: 구현·main 푸시·DB 적용(Supabase 도구)·DB 시험 17개 통과. 알림 열쇠(VAPID) Vercel 환경 변수에 넣고 다시 배포함. 사용자 화면 확인 기다리는 중**(완료 조건: 홈 화면 아이콘 → 알림 받기 → 발신인 "알림 켜짐" → 시험 알림 → 누르면 /a)
 * 다음 MVP: S11 정해진 시간 알림 → S12 버튼 답 → S13 답 현황·손 기록 → S14 그만 → S15 도와주세요 → S16 3일째 → S17 7일째 지정인 문자
 * 배포 전 필수(나중): S8 발신인 가입 열기, S23 관리자 화면
 * 진행: "docs/slices.md의 S○만 구현해줘…" 프롬프트(시작 전에·만들 때·끝나면) → 구현 → SQL 적용 → 브라우저 확인 → slices.md [O] → main 푸시
@@ -35,5 +35,5 @@
 
 ## 6. 알아 둘 것
 * 로그인 메일은 시간당 몇 통뿐. 로그인한 브라우저에서 **로그아웃하지 말고**, 메일 링크는 같은 브라우저에서 연다.
-* `.env.local`은 GitHub에 안 올라간다. 새 컴퓨터에서는 Vercel → Storage → huddling-mvp → .env.local 탭을 복사해 만들고 `NEXT_PUBLIC_SITE_URL=http://localhost:3000`을 더한다.
+* `.env.local`은 GitHub에 안 올라간다. 새 컴퓨터에서는 Vercel → Storage → huddling-mvp → .env.local 탭을 복사해 만들고 `NEXT_PUBLIC_SITE_URL=http://localhost:3000`을 더한다. 알림 열쇠 두 개(`NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`)는 Vercel → Settings → Environment Variables에서 복사.
 * 쉬운 한국어, 바꾸기 전에 먼저 말하기, 사용자가 할 일은 한 단계씩. 설문·인터뷰는 지난 행동만, "치매"를 먼저 꺼내지 않기.
