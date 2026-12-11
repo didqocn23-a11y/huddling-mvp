@@ -7,6 +7,7 @@ import { updateElder } from "../actions";
 import { ElderForm } from "../elder-form";
 import { ItemsSection } from "./items";
 import { GuardiansSection } from "./guardians";
+import { ConnectSection } from "./connect";
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -88,6 +89,8 @@ async function ElderDetail({ elderId }: { elderId: string }) {
       <ItemsSection elderId={elder.id} />
 
       <GuardiansSection elder={elder} />
+
+      <ConnectSection elderId={elder.id} />
 
       <h2 className="font-bold">고치기</h2>
       <ElderForm

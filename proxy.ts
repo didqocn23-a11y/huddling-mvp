@@ -1,8 +1,13 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-// 로그인 없이 열 수 있는 주소. 나머지는 모두 운영자만 본다 (decisions D1).
+// 로그인 없이 열 수 있는 주소. 나머지는 모두 로그인한 발신인만 본다 (decisions D1·D17).
 const PUBLIC_PATHS = ["/login", "/auth/callback"];
+
+// 어르신 화면(/a, /a/…)은 로그인 없이 열린다. 연결된 기기인지는 화면이 DB 함수로 확인한다 (D18).
+function isElderPath(pathname: string) {
+  return pathname === "/a" || pathname.startsWith("/a/");
+}
 
 // 모든 주소에 들어가기 전에 실행된다.
 // 1) Supabase 로그인 상태(쿠키)를 새로 고친다.
@@ -36,9 +41,9 @@ export async function proxy(request: NextRequest) {
 
   const { data } = await supabase.auth.getClaims();
   const isLoggedIn = Boolean(data?.claims);
-  const isPublic = PUBLIC_PATHS.some((path) =>
-    request.nextUrl.pathname.startsWith(path),
-  );
+  const isPublic =
+    isElderPath(request.nextUrl.pathname) ||
+    PUBLIC_PATHS.some((path) => request.nextUrl.pathname.startsWith(path));
 
   if (!isLoggedIn && !isPublic) {
     const url = request.nextUrl.clone();
