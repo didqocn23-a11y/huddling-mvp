@@ -14,7 +14,8 @@ const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 
 export function ItemForm({ action }: Props) {
   const [state, formAction, pending] = useActionState(action, initialState);
-  const v = state.status === "error" ? state.values : {};
+  const v = state.status === "error" || state.status === "confirm" ? state.values : {};
+  const confirming = state.status === "confirm";
   // 저장하면 입력칸을 비운다
   const formKey = state.status === "saved" ? state.message : "form";
 
@@ -25,9 +26,15 @@ export function ItemForm({ action }: Props) {
       className="flex flex-col gap-3 rounded border border-gray-300 p-3"
     >
       <FormFields values={v} />
+      {confirming && <input type="hidden" name="confirm_duplicate" value="1" />}
 
       {state.status === "error" && (
         <p role="alert" className="text-red-700">
+          {state.message}
+        </p>
+      )}
+      {state.status === "confirm" && (
+        <p role="alert" data-testid="duplicate-confirm" className="font-medium text-amber-800">
           {state.message}
         </p>
       )}
@@ -42,7 +49,7 @@ export function ItemForm({ action }: Props) {
         disabled={pending}
         className="rounded bg-black px-3 py-2 text-white disabled:opacity-50"
       >
-        {pending ? "넣는 중…" : "항목 넣기"}
+        {pending ? "넣는 중…" : confirming ? "네, 저장할게요" : "항목 넣기"}
       </button>
     </form>
   );
