@@ -3,10 +3,20 @@ import type { AskPreview } from "@/lib/outgoing";
 import { formatDateWithWeekday } from "@/lib/schedule";
 import { MessageCard } from "./message-card";
 
+// 저장된 문자: 발신인이 고친 것, 또는 보냈거나 보내려다 안 된 것 (S11)
+export type SavedMessage = {
+  id: string;
+  body: string;
+  status: string;
+  edited: boolean;
+  sentAt: string | null;
+  failReason: string | null;
+};
+
 export type DayData = {
   date: string;
   previews: AskPreview[];
-  editedByElder: Map<string, { id: string; body: string }>;
+  editedByElder: Map<string, SavedMessage>;
 };
 
 // 한 주 7일 목록. 날마다 줄여 보여 주고, 누르면 그날 문안이 펼쳐진다.
@@ -71,7 +81,10 @@ export function WeekList({
                         d0,
                       }))}
                       greetingLineId={p.greetingLineId}
-                      editedMessageId={saved?.id ?? null}
+                      editedMessageId={saved?.edited && saved.status === "preview" ? saved.id : null}
+                      status={saved?.status ?? "preview"}
+                      sentAt={saved?.sentAt ?? null}
+                      failReason={saved?.failReason ?? null}
                     />
                   );
                 })}

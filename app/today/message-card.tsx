@@ -19,7 +19,45 @@ type Props = {
   greetingLineId: string | null;
   // 운영자가 고쳐 저장한 문안이면 그 문자 ID
   editedMessageId: string | null;
+  // S11: preview(미리 보기) / scheduled(보내는 중) / sent(보냄) / failed(안 닿음) / needs_review(금지어로 막힘)
+  status: string;
+  sentAt: string | null;
+  failReason: string | null;
 };
+
+// "2026-12-11T10:00:00Z" → "오후 7:00" (한국 시간)
+function formatTimeKst(iso: string) {
+  return new Intl.DateTimeFormat("ko-KR", {
+    timeZone: "Asia/Seoul",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(iso));
+}
+
+const FAIL_REASON: Record<string, string> = {
+  no_device: "연결된 휴대폰이 없거나 알림이 꺼져 있어요",
+  push_gone: "어르신 휴대폰에서 알림이 꺼졌어요",
+  push_error: "보내지 못했어요",
+};
+
+// 문자 상태 표시 (S11)
+function StatusBadge({ status, sentAt, failReason }: Pick<Props, "status" | "sentAt" | "failReason">) {
+  const [label, color] =
+    status === "sent"
+      ? [`보냄${sentAt ? ` (${formatTimeKst(sentAt)})` : ""}`, "bg-green-100 text-green-900"]
+      : status === "failed"
+        ? [`안 닿음 · ${FAIL_REASON[failReason ?? ""] ?? "보내지 못했어요"} — 전화로 여쭤 주세요`, "bg-amber-100 text-amber-900"]
+        : status === "needs_review"
+          ? ["금지어로 막힘 (보내지 않았어요)", "bg-red-100 text-red-900"]
+          : status === "scheduled"
+            ? ["보내는 중", "bg-blue-100 text-blue-900"]
+            : ["미리 보기", "bg-gray-100 text-gray-700"];
+  return (
+    <span data-testid="message-status" className={`rounded px-2 py-0.5 text-sm font-medium ${color}`}>
+      {label}
+    </span>
+  );
+}
 
 const initialState: EditState = { status: "idle" };
 
@@ -39,6 +77,8 @@ export function MessageCard(props: Props) {
     initialState,
   );
   const blocked = props.forbidden.length > 0;
+  // 보냈거나 보내는 중이면 문안을 더 고칠 수 없다
+  const locked = props.status !== "preview";
 
   return (
     <li
@@ -49,7 +89,8 @@ export function MessageCard(props: Props) {
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span>
-          <span className="font-medium">{props.elderName}님</span> · {props.sendTime}에 나감
+          <span className="font-medium">{props.elderName}님</span> · {props.sendTime}에 나감{" "}
+          <StatusBadge status={props.status} sentAt={props.sentAt} failReason={props.failReason} />
         </span>
         <span className="text-sm text-gray-600">{props.itemsLabel}</span>
       </div>
@@ -98,7 +139,7 @@ export function MessageCard(props: Props) {
           >
             {props.body}
           </pre>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className={`flex flex-wrap items-center gap-2 ${locked ? "hidden" : ""}`}>
             <button
               type="button"
               onClick={() => setEditing(true)}

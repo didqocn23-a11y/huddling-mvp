@@ -74,10 +74,10 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
       .eq("active", true),
     supabase.from("holidays").select("date"),
     supabase.from("greeting_lines").select("id, item_name, text"),
-    // 운영자가 고쳐 둔 이번 주 문자
+    // 이번 주에 저장된 문자 (발신인이 고쳐 둔 것, 보냈거나 안 닿은 것)
     supabase
       .from("messages")
-      .select("id, elder_id, body, send_date")
+      .select("id, elder_id, body, send_date, status, edited, sent_at, fail_reason")
       .gte("send_date", monday)
       .lte("send_date", sunday)
       .eq("kind", "ask_d1")
@@ -116,7 +116,19 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
       }
     }
     const editedByElder = new Map(
-      (edited.data ?? []).filter((m) => m.send_date === date).map((m) => [m.elder_id, m]),
+      (edited.data ?? [])
+        .filter((m) => m.send_date === date)
+        .map((m) => [
+          m.elder_id,
+          {
+            id: m.id as string,
+            body: m.body as string,
+            status: m.status as string,
+            edited: Boolean(m.edited),
+            sentAt: (m.sent_at as string | null) ?? null,
+            failReason: (m.fail_reason as string | null) ?? null,
+          },
+        ]),
     );
     const previews = buildAskD1Previews({
       date,
@@ -129,8 +141,25 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
     return { date, previews, editedByElder };
   });
 
+  // 오늘 알림이 안 닿은 어르신 (S11, decisions D20: 발신인이 전화로 여쭙는다)
+  const elderName = new Map((elders.data ?? []).map((e) => [e.id, e.call_name as string]));
+  const notDelivered = (edited.data ?? []).filter(
+    (m) => m.send_date === today && m.status === "failed",
+  );
+
   return (
     <section className="flex flex-col gap-3">
+      {notDelivered.length > 0 && (
+        <p
+          role="alert"
+          data-testid="not-delivered-banner"
+          className="rounded border-2 border-amber-600 bg-amber-50 p-3 font-medium text-amber-900"
+        >
+          알림이 안 닿은 어르신이 있어요:{" "}
+          {notDelivered.map((m) => `${elderName.get(m.elder_id) ?? "?"}님`).join(", ")} (전화로
+          여쭤 주세요)
+        </p>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-bold">
           {formatMonthDay(monday)} ~ {formatMonthDay(sunday)}
