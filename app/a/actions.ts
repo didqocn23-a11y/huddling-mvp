@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import {
+  currentDeviceHash,
   deviceCookieOptions,
   ELDER_DEVICE_COOKIE,
   hashDeviceToken,
@@ -49,4 +50,35 @@ export async function connectWithCode(
 
   (await cookies()).set(ELDER_DEVICE_COOKIE, token, deviceCookieOptions());
   redirect("/a?connected=1");
+}
+
+export type SavePushResult = "ok" | "not_connected" | "error";
+
+// 어르신이 "알림 받기"를 허용하면, 그 휴대폰으로 알림을 보낼 주소(구독)를 저장한다 (S10).
+// 기기 열쇠가 맞는 연결된 기기일 때만 DB 함수가 저장한다.
+export async function savePushSubscription(sub: {
+  endpoint?: unknown;
+  keys?: { p256dh?: unknown; auth?: unknown };
+}): Promise<SavePushResult> {
+  const endpoint = typeof sub?.endpoint === "string" ? sub.endpoint : "";
+  const p256dh = typeof sub?.keys?.p256dh === "string" ? sub.keys.p256dh : "";
+  const auth = typeof sub?.keys?.auth === "string" ? sub.keys.auth : "";
+  if (!endpoint.startsWith("https://") || endpoint.length > 1000 || !p256dh || !auth) {
+    return "error";
+  }
+
+  const deviceHash = await currentDeviceHash();
+  if (!deviceHash) return "not_connected";
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("elder_save_push", {
+    p_token_hash: deviceHash,
+    p_endpoint: endpoint,
+    p_p256dh: p256dh,
+    p_auth: auth,
+  });
+  if (error) return "error";
+  if (data === "ok") return "ok";
+  if (data === "not_connected") return "not_connected";
+  return "error";
 }

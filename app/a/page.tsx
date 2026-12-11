@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { currentDeviceHash } from "@/lib/elder-device";
 import { ConnectForm } from "./connect-form";
+import { PushSetup } from "./push-setup";
 
 // 어르신 화면. 로그인 없이 열리고, 연결된 기기만 자기 화면을 본다 (decisions D17·D18).
 export default function ElderHome({ searchParams }: PageProps<"/a">) {
@@ -49,6 +50,7 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
       )}
       <p className="text-2xl font-bold">{callName}님, 안녕하세요.</p>
       <p className="rounded-lg bg-gray-100 p-4 text-2xl">오늘은 여쭐 게 없어요.</p>
+      <PushSetup />
     </section>
   );
 }
