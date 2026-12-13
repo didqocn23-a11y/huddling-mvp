@@ -1,5 +1,7 @@
 // 꼬박꼬박 나가는 돈(항목)의 선택지와 검사. 화면과 서버가 같이 쓴다.
 
+import { readFormValues } from "./form";
+
 // PRD 2장 목록
 export const ITEM_NAMES = [
   "관리비",
@@ -51,10 +53,7 @@ export function parseItemForm(
 ):
   | { ok: true; input: ItemInput }
   | { ok: false; message: string; values: ItemFormValues } {
-  const values: ItemFormValues = {};
-  formData.forEach((value, key) => {
-    if (typeof value === "string") values[key] = value;
-  });
+  const values: ItemFormValues = readFormValues(formData);
 
   const name = (values.name ?? "").trim();
   if (name.length === 0) {

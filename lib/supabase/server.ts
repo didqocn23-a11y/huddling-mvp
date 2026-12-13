@@ -1,7 +1,9 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { SUPABASE_ANON_KEY, SUPABASE_URL } from "./env";
 
 // 서버(화면을 만드는 곳, 서버 함수, 주소 처리)에서 Supabase에 접속할 때 쓴다.
 // 주소와 공개 키는 .env.local(배포 시 Vercel 환경 변수)에서만 읽는다.
@@ -12,8 +14,8 @@ export async function createClient() {
   const cookieStore = await cookies();
 
   return createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY,
     {
       cookies: {
         getAll() {
@@ -42,4 +44,12 @@ export async function getCurrentUser() {
     id: data.claims.sub as string,
     email: (data.claims.email as string | undefined) ?? "",
   };
+}
+
+// 발신인 화면용: 로그인 안 했으면 로그인 화면으로 보낸다.
+// proxy.ts가 먼저 막지만, 화면에서도 한 번 더 확인한다.
+export async function requirePageUser() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  return user;
 }

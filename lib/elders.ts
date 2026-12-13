@@ -19,7 +19,11 @@ export const STATUS_LABELS: Record<string, string> = {
   stopped: "멈춤",
 };
 
+import { readFormValues } from "./form";
+
 export const MAX_NAME_LENGTH = 20;
+
+export const PHONE_MESSAGE = "전화번호는 숫자 10~11자리로 넣어 주세요.";
 
 export type ElderInput = {
   call_name: string;
@@ -52,10 +56,7 @@ export function parseElderForm(
 ):
   | { ok: true; input: Omit<ElderInput, "phone"> & { phone: string | null } }
   | { ok: false; message: string; values: ElderFormValues } {
-  const values: ElderFormValues = {};
-  formData.forEach((value, key) => {
-    if (typeof value === "string") values[key] = value;
-  });
+  const values: ElderFormValues = readFormValues(formData);
 
   const callName = (values.call_name ?? "").trim();
   if (callName.length === 0) {
@@ -74,11 +75,7 @@ export function parseElderForm(
   if (rawPhone.length > 0 || !phoneOptional) {
     phone = normalizePhone(rawPhone);
     if (!phone) {
-      return {
-        ok: false,
-        message: "전화번호는 숫자 10~11자리로 넣어 주세요.",
-        values,
-      };
+      return { ok: false, message: PHONE_MESSAGE, values };
     }
   }
 

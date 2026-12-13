@@ -1,12 +1,14 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { createClient, getCurrentUser } from "@/lib/supabase/server";
+import { createClient, requirePageUser } from "@/lib/supabase/server";
 import { formatMonthDay, todayKst } from "@/lib/dates";
 import { buildAskD1Previews } from "@/lib/outgoing";
+import { lastGreetingByElder } from "@/lib/ask-messages";
 import { addDays, isValidDate, weekday } from "@/lib/schedule";
 import { signOut } from "../login/actions";
 import { WeekList } from "./week-list";
+import { Button, ErrorText } from "@/components/ui";
+import { withCode } from "@/lib/form";
 
 export default function TodayPage({ searchParams }: PageProps<"/today">) {
   return (
@@ -30,9 +32,7 @@ export default function TodayPage({ searchParams }: PageProps<"/today">) {
 }
 
 async function SignedInBar() {
-  // proxy.ts가 먼저 막지만, 화면에서도 한 번 더 확인한다.
-  const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  const user = await requirePageUser();
 
   return (
     <div className="flex items-center justify-between rounded border border-gray-300 p-3">
@@ -40,12 +40,12 @@ async function SignedInBar() {
         로그인됨: <span className="font-medium">{user.email}</span>
       </p>
       <form action={signOut}>
-        <button
+        <Button
+          variant="secondary"
           type="submit"
-          className="rounded border border-gray-400 px-3 py-1"
         >
           로그아웃
-        </button>
+        </Button>
       </form>
     </div>
   );
@@ -54,8 +54,7 @@ async function SignedInBar() {
 // 고른 날이 든 주(월~일)의 '다음 날 묻는 문자'를 날마다 보여 준다.
 // 보기만 하고 저장하지 않는다 (decisions D8).
 async function Outgoing({ date: rawDate }: { date?: string }) {
-  const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  await requirePageUser();
 
   const today = todayKst();
   const picked = rawDate && isValidDate(rawDate) ? rawDate : today;
@@ -95,10 +94,9 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
   const failed = [elders, items, holidays, greetings, edited, lastSent].find((r) => r.error);
   if (failed?.error) {
     return (
-      <p role="alert" className="text-red-700">
-        문자를 계산하지 못했어요. 잠시 뒤에 다시 시도해 주세요. (오류 코드:{" "}
-        {failed.error.code ?? "없음"})
-      </p>
+      <ErrorText>
+        {withCode("문자를 계산하지 못했어요. 잠시 뒤에 다시 시도해 주세요.", failed.error)}
+      </ErrorText>
     );
   }
 
@@ -109,12 +107,7 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
 
   const weekData = days.map((date) => {
     // 그날보다 앞서 보낸 안부 문장
-    const lastGreetingByElder = new Map<string, string>();
-    for (const row of lastSent.data ?? []) {
-      if (row.send_date < date && !lastGreetingByElder.has(row.elder_id)) {
-        lastGreetingByElder.set(row.elder_id, row.greeting_line_id as string);
-      }
-    }
+    const lastGreetings = lastGreetingByElder(lastSent.data ?? [], date);
     const editedByElder = new Map(
       (edited.data ?? [])
         .filter((m) => m.send_date === date)
@@ -136,7 +129,7 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
       items: items.data ?? [],
       holidays: holidaySet,
       greetings: greetings.data ?? [],
-      lastGreetingByElder,
+      lastGreetingByElder: lastGreetings,
     });
     return { date, previews, editedByElder };
   });

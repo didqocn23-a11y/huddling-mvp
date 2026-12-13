@@ -6,6 +6,7 @@ import {
   saveMessageEdit,
   type EditState,
 } from "./actions";
+import { Button, ErrorText } from "@/components/ui";
 
 type Props = {
   elderId: string;
@@ -40,18 +41,29 @@ const FAIL_REASON: Record<string, string> = {
   push_error: "보내지 못했어요",
 };
 
-// 문자 상태 표시 (S11)
+// 문자 상태 → 표시 글과 색 (S11). 상태가 늘면 이 표에 한 줄 더한다.
+const STATUS_VIEW: Record<
+  string,
+  { label: (p: Pick<Props, "sentAt" | "failReason">) => string; color: string }
+> = {
+  preview: { label: () => "미리 보기", color: "bg-gray-100 text-gray-700" },
+  scheduled: { label: () => "보내는 중", color: "bg-blue-100 text-blue-900" },
+  sent: {
+    label: ({ sentAt }) => `보냄${sentAt ? ` (${formatTimeKst(sentAt)})` : ""}`,
+    color: "bg-green-100 text-green-900",
+  },
+  failed: {
+    label: ({ failReason }) =>
+      `안 닿음 · ${FAIL_REASON[failReason ?? ""] ?? "보내지 못했어요"} — 전화로 여쭤 주세요`,
+    color: "bg-amber-100 text-amber-900",
+  },
+  needs_review: { label: () => "금지어로 막힘 (보내지 않았어요)", color: "bg-red-100 text-red-900" },
+};
+
 function StatusBadge({ status, sentAt, failReason }: Pick<Props, "status" | "sentAt" | "failReason">) {
-  const [label, color] =
-    status === "sent"
-      ? [`보냄${sentAt ? ` (${formatTimeKst(sentAt)})` : ""}`, "bg-green-100 text-green-900"]
-      : status === "failed"
-        ? [`안 닿음 · ${FAIL_REASON[failReason ?? ""] ?? "보내지 못했어요"} — 전화로 여쭤 주세요`, "bg-amber-100 text-amber-900"]
-        : status === "needs_review"
-          ? ["금지어로 막힘 (보내지 않았어요)", "bg-red-100 text-red-900"]
-          : status === "scheduled"
-            ? ["보내는 중", "bg-blue-100 text-blue-900"]
-            : ["미리 보기", "bg-gray-100 text-gray-700"];
+  const view = STATUS_VIEW[status] ?? STATUS_VIEW.preview;
+  const label = view.label({ sentAt, failReason });
+  const color = view.color;
   return (
     <span data-testid="message-status" className={`rounded px-2 py-0.5 text-sm font-medium ${color}`}>
       {label}
@@ -122,13 +134,13 @@ export function MessageCard(props: Props) {
             >
               {pending ? "저장하는 중…" : "저장"}
             </button>
-            <button
+            <Button
+              variant="secondary"
               type="button"
               onClick={() => setEditing(false)}
-              className="rounded border border-gray-400 px-3 py-1"
             >
               취소
-            </button>
+            </Button>
           </div>
         </form>
       ) : (
@@ -166,14 +178,10 @@ export function MessageCard(props: Props) {
       )}
 
       {state.status === "error" && (
-        <p role="alert" className="text-red-700">
-          {state.message}
-        </p>
+        <ErrorText>{state.message}</ErrorText>
       )}
       {revertState.status === "error" && (
-        <p role="alert" className="text-red-700">
-          {revertState.message}
-        </p>
+        <ErrorText>{revertState.message}</ErrorText>
       )}
     </li>
   );

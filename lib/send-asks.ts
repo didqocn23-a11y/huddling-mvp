@@ -3,7 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { todayKst } from "./dates";
 import { findForbidden } from "./messages";
 import { buildAskD1Previews } from "./outgoing";
-import { sendPush } from "./push";
+import { lastGreetingByElder, linkOccurrences, saveOccurrences } from "./ask-messages";
+import { sendToSubscriptions } from "./push";
 
 // S11. 10분마다 불려서, 지금부터 10분 안에 연락 시간이 오는 '진행 중' 어르신께
 // 그날 '다음 날 안부' 알림을 보낸다. 계산은 S7 미리 보기와 같은 buildAskD1Previews.
@@ -118,12 +119,7 @@ export async function sendDueAsks(db: SupabaseClient, now = new Date()): Promise
   ]);
   for (const r of [items, holidays, greetings, lastSent, todays]) if (r.error) throw r.error;
 
-  const lastGreetingByElder = new Map<string, string>();
-  for (const row of lastSent.data ?? []) {
-    if (!lastGreetingByElder.has(row.elder_id)) {
-      lastGreetingByElder.set(row.elder_id, row.greeting_line_id as string);
-    }
-  }
+  const lastGreetings = lastGreetingByElder(lastSent.data ?? []);
   const todayByElder = new Map((todays.data ?? []).map((m) => [m.elder_id as string, m]));
 
   // 공휴일·안부 예시는 기본 목록 + 그 발신인 것
@@ -141,7 +137,7 @@ export async function sendDueAsks(db: SupabaseClient, now = new Date()): Promise
       greetings: (greetings.data ?? []).filter(
         (g) => g.operator_id === null || g.operator_id === operatorId,
       ),
-      lastGreetingByElder,
+      lastGreetingByElder: lastGreetings,
     });
 
     for (const preview of previews) {
@@ -170,19 +166,12 @@ async function sendOne(
   if (existing && existing.status !== "preview") return "skipped";
 
   // 1) 회차
-  const { data: occurrences, error: occError } = await db
-    .from("occurrences")
-    .upsert(
-      preview.items.map((i) => ({
-        operator_id: operatorId,
-        elder_id: preview.elderId,
-        item_id: i.itemId,
-        due_date: i.dueDate,
-        d0: i.d0,
-      })),
-      { onConflict: "item_id,due_date" },
-    )
-    .select("id");
+  const { data: occurrences, error: occError } = await saveOccurrences(
+    db,
+    operatorId,
+    preview.elderId,
+    preview.items,
+  );
   if (occError || !occurrences) throw occError ?? new Error("occurrences");
 
   // 2) 문자를 '보내는 중'(scheduled)으로 잡는다. 다른 실행이 먼저 잡았으면 그만둔다.
@@ -222,14 +211,7 @@ async function sendOne(
     body = data.body;
   }
 
-  await db.from("message_occurrences").upsert(
-    occurrences.map((o) => ({
-      message_id: messageId,
-      occurrence_id: o.id,
-      operator_id: operatorId,
-    })),
-    { onConflict: "message_id,occurrence_id", ignoreDuplicates: true },
-  );
+  await linkOccurrences(db, operatorId, messageId, occurrences);
 
   const finish = (fields: Record<string, unknown>) =>
     db.from("messages").update(fields).eq("id", messageId);
@@ -262,24 +244,15 @@ async function sendOne(
     return "notDelivered";
   }
 
-  const text = pushBodyFrom(body);
-  const results = await Promise.all(subs.map((s) => sendPush(s, text)));
-  const goneIds = subs.filter((_, i) => results[i].status === "gone").map((s) => s.id);
-  if (goneIds.length > 0) {
-    await db
-      .from("push_subscriptions")
-      .update({ failed_at: new Date().toISOString() })
-      .in("id", goneIds);
-  }
-
-  if (results.some((r) => r.status === "sent")) {
+  const result = await sendToSubscriptions(db, subs, pushBodyFrom(body));
+  if (result.anySent) {
     await finish({ status: "sent", channel: "push", sent_at: new Date().toISOString() });
     return "sent";
   }
   await finish({
     status: "failed",
     channel: "push",
-    fail_reason: goneIds.length === subs.length ? "push_gone" : "push_error",
+    fail_reason: result.allGone ? "push_gone" : "push_error",
   });
   return "notDelivered";
 }

@@ -1,6 +1,8 @@
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { CreateCodeButton, RevokeButton, TestPushButton } from "./connect-buttons";
+import { ErrorText } from "@/components/ui";
+import { withCode } from "@/lib/form";
 
 // "2026-12-12T05:30:00Z" → "12월 12일 오후 2:30" (한국 시간)
 function formatKst(iso: string) {
@@ -72,10 +74,9 @@ export async function ConnectSection({ elderId }: { elderId: string }) {
       </p>
 
       {codeError || deviceError || subError ? (
-        <p role="alert" className="text-red-700">
-          연결 정보를 불러오지 못했어요. (오류 코드:{" "}
-          {(codeError ?? deviceError ?? subError)?.code ?? "없음"})
-        </p>
+        <ErrorText>
+          {withCode("연결 정보를 불러오지 못했어요.", codeError ?? deviceError ?? subError)}
+        </ErrorText>
       ) : (
         <>
           {code && (

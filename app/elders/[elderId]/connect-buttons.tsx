@@ -8,6 +8,7 @@ import {
   type ConnectCodeState,
   type TestPushState,
 } from "./connect-actions";
+import { Button, ErrorText } from "@/components/ui";
 
 const initialState: ConnectCodeState = { status: "idle" };
 
@@ -18,17 +19,14 @@ export function CreateCodeButton({ elderId, hasCode }: { elderId: string; hasCod
   );
   return (
     <form action={formAction} className="flex flex-col gap-1">
-      <button
+      <Button
         type="submit"
         disabled={pending}
-        className="rounded bg-black px-3 py-2 text-white disabled:opacity-50"
       >
         {pending ? "만드는 중…" : hasCode ? "새 연결 코드 만들기" : "연결 코드 만들기"}
-      </button>
+      </Button>
       {state.status === "error" && (
-        <p role="alert" className="text-red-700">
-          {state.message}
-        </p>
+        <ErrorText>{state.message}</ErrorText>
       )}
     </form>
   );
@@ -49,9 +47,7 @@ export function RevokeButton({ deviceId }: { deviceId: string }) {
         {pending ? "끊는 중…" : "연결 끊기"}
       </button>
       {state.status === "error" && (
-        <p role="alert" className="text-sm text-red-700">
-          {state.message}
-        </p>
+        <ErrorText small>{state.message}</ErrorText>
       )}
     </form>
   );
@@ -80,9 +76,7 @@ export function TestPushButton({ deviceId }: { deviceId: string }) {
         </p>
       )}
       {state.status === "error" && (
-        <p role="alert" className="text-sm text-red-700">
-          {state.message}
-        </p>
+        <ErrorText small>{state.message}</ErrorText>
       )}
     </form>
   );

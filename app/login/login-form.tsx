@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { sendLoginLink, type LoginState } from "./actions";
+import { Button, ErrorText, INPUT_CLASS } from "@/components/ui";
 
 const initialState: LoginState = { status: "idle" };
 
@@ -36,21 +37,18 @@ export function LoginForm({ linkError }: { linkError: boolean }) {
         inputMode="email"
         autoComplete="email"
         defaultValue={state.status === "error" ? state.email : ""}
-        className="rounded border border-gray-400 px-3 py-2"
+        className={INPUT_CLASS}
         placeholder="you@example.com"
       />
       {state.status === "error" && (
-        <p role="alert" className="text-red-700">
-          {state.message}
-        </p>
+        <ErrorText>{state.message}</ErrorText>
       )}
-      <button
+      <Button
         type="submit"
         disabled={pending}
-        className="rounded bg-black px-3 py-2 text-white disabled:opacity-50"
       >
         {pending ? "보내는 중…" : "로그인 링크 받기"}
-      </button>
+      </Button>
     </form>
   );
 }

@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { DAYS_IN_MONTH, ITEM_NAMES, TAX_ITEM_NAMES } from "@/lib/items";
 import type { ItemFormState } from "./item-actions";
+import { Button, ErrorText, Field, INPUT_CLASS, SavedText } from "@/components/ui";
 
 type Props = {
   action: (prev: ItemFormState, formData: FormData) => Promise<ItemFormState>;
@@ -29,9 +30,7 @@ export function ItemForm({ action }: Props) {
       {confirming && <input type="hidden" name="confirm_duplicate" value="1" />}
 
       {state.status === "error" && (
-        <p role="alert" className="text-red-700">
-          {state.message}
-        </p>
+        <ErrorText>{state.message}</ErrorText>
       )}
       {state.status === "confirm" && (
         <p role="alert" data-testid="duplicate-confirm" className="font-medium text-amber-800">
@@ -39,18 +38,15 @@ export function ItemForm({ action }: Props) {
         </p>
       )}
       {state.status === "saved" && (
-        <p role="status" className="text-green-800">
-          {state.message}
-        </p>
+        <SavedText>{state.message}</SavedText>
       )}
 
-      <button
+      <Button
         type="submit"
         disabled={pending}
-        className="rounded bg-black px-3 py-2 text-white disabled:opacity-50"
       >
         {pending ? "넣는 중…" : confirming ? "네, 저장할게요" : "항목 넣기"}
-      </button>
+      </Button>
     </form>
   );
 }
@@ -84,12 +80,11 @@ function FormFields({ values }: { values: Record<string, string> }) {
 
   return (
     <>
-      <label className="flex flex-col gap-1">
-        <span className="font-medium">항목 이름</span>
+      <Field label="항목 이름">
         <select
           value={choice}
           onChange={(e) => setChoice(e.target.value)}
-          className="rounded border border-gray-400 px-3 py-2"
+          className={INPUT_CLASS}
         >
           <option value="">고르세요</option>
           {ITEM_NAMES.map((itemName) => (
@@ -99,7 +94,7 @@ function FormFields({ values }: { values: Record<string, string> }) {
           ))}
           <option value={CUSTOM}>직접 적기</option>
         </select>
-      </label>
+      </Field>
       {choice === CUSTOM && (
         <input
           aria-label="항목 이름 직접 적기"
@@ -107,21 +102,20 @@ function FormFields({ values }: { values: Record<string, string> }) {
           onChange={(e) => setCustomName(e.target.value)}
           autoComplete="off"
           placeholder="예: 정수기 렌탈"
-          className="rounded border border-gray-400 px-3 py-2"
+          className={INPUT_CLASS}
         />
       )}
       <input type="hidden" name="name" value={name} />
 
-      <label className="flex flex-col gap-1">
-        <span className="font-medium">은행·카드사 이름</span>
+      <Field label="은행·카드사 이름">
         <input
           name="institution"
           defaultValue={values.institution ?? ""}
           autoComplete="off"
           placeholder="예: 농협"
-          className="rounded border border-gray-400 px-3 py-2"
+          className={INPUT_CLASS}
         />
-      </label>
+      </Field>
 
       <fieldset className="flex gap-4">
         <legend className="font-medium">언제 나가나요</legend>
@@ -154,7 +148,7 @@ function FormFields({ values }: { values: Record<string, string> }) {
             aria-label="월"
             value={month}
             onChange={(e) => setMonth(Number(e.target.value))}
-            className="rounded border border-gray-400 px-3 py-2"
+            className={INPUT_CLASS}
           >
             {MONTHS.map((m) => (
               <option key={m} value={m}>
@@ -168,7 +162,7 @@ function FormFields({ values }: { values: Record<string, string> }) {
           aria-label="일"
           value={shownDay}
           onChange={(e) => setDay(Number(e.target.value))}
-          className="rounded border border-gray-400 px-3 py-2"
+          className={INPUT_CLASS}
         >
           {DAYS.slice(0, lastDay).map((d) => (
             <option key={d} value={d}>

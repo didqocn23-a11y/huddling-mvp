@@ -1,7 +1,8 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { createClient, getCurrentUser } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
+import { readFormValues, requireUser, updateOwned, withCode } from "@/lib/action-helpers";
 import { parseItemForm, type ItemFormValues } from "@/lib/items";
 import { josa } from "@/lib/messages";
 
@@ -12,16 +13,8 @@ export type ItemFormState =
   // 같은 이름 항목이 이미 있을 때: 한 번 묻고, 그래도 넣으면 저장한다 (12/11 사용자 요청)
   | { status: "confirm"; message: string; values: ItemFormValues };
 
-function formValues(formData: FormData) {
-  const values: ItemFormValues = {};
-  formData.forEach((value, key) => {
-    if (typeof value === "string" && key !== "confirm_duplicate") values[key] = value;
-  });
-  return values;
-}
-
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// 다시 채울 값에서 '한 번 더 넣기' 표시는 뺀다 (다음 저장 때 다시 묻도록)
+const formValues = (formData: FormData) => readFormValues(formData, ["confirm_duplicate"]);
 
 // 어르신에게 꼬박꼬박 나가는 돈 항목을 하나 넣는다.
 export async function createItem(
@@ -29,14 +22,8 @@ export async function createItem(
   _prev: ItemFormState,
   formData: FormData,
 ): Promise<ItemFormState> {
-  // 서버 함수는 화면 밖에서도 불릴 수 있으니, 여기서도 로그인을 확인한다.
-  const user = await getCurrentUser();
-  if (!user) {
-    return { status: "error", message: "다시 로그인해 주세요.", values: {} };
-  }
-  if (!UUID_PATTERN.test(elderId)) {
-    return { status: "error", message: "볼 수 없는 어르신이에요.", values: {} };
-  }
+  const access = await requireUser({ value: elderId, badMessage: "볼 수 없는 어르신이에요." });
+  if (!access.ok) return { status: "error", message: access.message, values: {} };
 
   const parsed = parseItemForm(formData);
   if (!parsed.ok) {
@@ -68,7 +55,7 @@ export async function createItem(
   // 내 어르신이 아니면 DB 권한(RLS)이 넣기를 막는다.
   const { error } = await supabase
     .from("items")
-    .insert({ ...parsed.input, elder_id: elderId, operator_id: user.id });
+    .insert({ ...parsed.input, elder_id: elderId, operator_id: access.user.id });
 
   if (error) {
     return {
@@ -89,25 +76,15 @@ export async function setItemActive(
   itemId: string,
   active: boolean,
 ): Promise<ToggleState> {
-  const user = await getCurrentUser();
-  if (!user) return { status: "error", message: "다시 로그인해 주세요." };
-  if (!UUID_PATTERN.test(itemId)) {
-    return { status: "error", message: "볼 수 없는 항목이에요." };
-  }
+  const access = await requireUser({ value: itemId, badMessage: "볼 수 없는 항목이에요." });
+  if (!access.ok) return { status: "error", message: access.message };
 
-  // 내 항목이 아니면 DB 권한(RLS) 때문에 바뀌는 줄이 없다.
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("items")
-    .update({ active })
-    .eq("id", itemId)
-    .select("id");
-
-  if (error || !data || data.length === 0) {
+  const { updated, error } = await updateOwned("items", itemId, { active });
+  if (!updated) {
     return {
       status: "error",
       message: error
-        ? `바꾸지 못했어요. 잠시 뒤에 다시 시도해 주세요. (${error.code ?? "오류"})`
+        ? withCode("바꾸지 못했어요. 잠시 뒤에 다시 시도해 주세요.", error)
         : "바꾸지 못했어요. 이 항목을 바꿀 수 없어요.",
     };
   }

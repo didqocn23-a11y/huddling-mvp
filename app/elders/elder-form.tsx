@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { AGE_BANDS, CONTACT_TIMES, type ElderFormValues } from "@/lib/elders";
 import type { ElderFormState } from "./actions";
+import { Button, ErrorText, Field, INPUT_CLASS, SavedText } from "@/components/ui";
 
 type Props = {
   action: (prev: ElderFormState, formData: FormData) => Promise<ElderFormState>;
@@ -27,34 +28,31 @@ export function ElderForm({ action, submitLabel, initial, phoneHint }: Props) {
       action={formAction}
       className="flex flex-col gap-3 rounded border border-gray-300 p-3"
     >
-      <label className="flex flex-col gap-1">
-        <span className="font-medium">부르는 이름</span>
+      <Field label="부르는 이름">
         <input
           name="call_name"
           defaultValue={v.call_name ?? ""}
           placeholder="예: 김순자"
-          className="rounded border border-gray-400 px-3 py-2"
+          className={INPUT_CLASS}
         />
-      </label>
+      </Field>
 
-      <label className="flex flex-col gap-1">
-        <span className="font-medium">전화번호</span>
+      <Field label="전화번호">
         <input
           name="phone"
           type="tel"
           inputMode="numeric"
           defaultValue={v.phone ?? ""}
           placeholder={phoneHint ?? "01012345678"}
-          className="rounded border border-gray-400 px-3 py-2"
+          className={INPUT_CLASS}
         />
-      </label>
+      </Field>
 
-      <label className="flex flex-col gap-1">
-        <span className="font-medium">연락 편한 시간</span>
+      <Field label="연락 편한 시간">
         <select
           name="contact_time"
           defaultValue={v.contact_time ?? "19:00"}
-          className="rounded border border-gray-400 px-3 py-2"
+          className={INPUT_CLASS}
         >
           {CONTACT_TIMES.map((time) => (
             <option key={time} value={time}>
@@ -62,7 +60,7 @@ export function ElderForm({ action, submitLabel, initial, phoneHint }: Props) {
             </option>
           ))}
         </select>
-      </label>
+      </Field>
 
       <fieldset className="flex flex-col gap-1">
         <legend className="font-medium">지정인 첫 알림</legend>
@@ -113,7 +111,7 @@ export function ElderForm({ action, submitLabel, initial, phoneHint }: Props) {
         <select
           name="age_band"
           defaultValue={v.age_band ?? ""}
-          className="rounded border border-gray-400 px-3 py-2"
+          className={INPUT_CLASS}
         >
           <option value="">나이대 모름</option>
           {AGE_BANDS.map((band) => (
@@ -141,23 +139,18 @@ export function ElderForm({ action, submitLabel, initial, phoneHint }: Props) {
       </fieldset>
 
       {state.status === "error" && (
-        <p role="alert" className="text-red-700">
-          {state.message}
-        </p>
+        <ErrorText>{state.message}</ErrorText>
       )}
       {state.status === "saved" && (
-        <p role="status" className="text-green-800">
-          {state.message}
-        </p>
+        <SavedText>{state.message}</SavedText>
       )}
 
-      <button
+      <Button
         type="submit"
         disabled={pending}
-        className="rounded bg-black px-3 py-2 text-white disabled:opacity-50"
       >
         {pending ? "저장하는 중…" : submitLabel}
-      </button>
+      </Button>
     </form>
   );
 }

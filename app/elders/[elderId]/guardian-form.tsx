@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { RELATIONS } from "@/lib/guardians";
 import type { GuardianFormState } from "./guardian-actions";
+import { Button, ErrorText, Field, INPUT_CLASS, SavedText } from "@/components/ui";
 
 type Props = {
   action: (
@@ -25,18 +26,16 @@ export function GuardianForm({ action }: Props) {
       action={formAction}
       className="flex flex-col gap-3 rounded border border-gray-300 p-3"
     >
-      <label className="flex flex-col gap-1">
-        <span className="font-medium">지정인 부르는 이름</span>
+      <Field label="지정인 부르는 이름">
         <input
           name="call_name"
           defaultValue={v.call_name ?? ""}
           autoComplete="off"
           placeholder="예: 김영희"
-          className="rounded border border-gray-400 px-3 py-2"
+          className={INPUT_CLASS}
         />
-      </label>
-      <label className="flex flex-col gap-1">
-        <span className="font-medium">지정인 전화번호</span>
+      </Field>
+      <Field label="지정인 전화번호">
         <input
           name="phone"
           type="tel"
@@ -44,15 +43,14 @@ export function GuardianForm({ action }: Props) {
           autoComplete="off"
           defaultValue={v.phone ?? ""}
           placeholder="01012345678"
-          className="rounded border border-gray-400 px-3 py-2"
+          className={INPUT_CLASS}
         />
-      </label>
-      <label className="flex flex-col gap-1">
-        <span className="font-medium">관계</span>
+      </Field>
+      <Field label="관계">
         <select
           name="relation"
           defaultValue={v.relation ?? ""}
-          className="rounded border border-gray-400 px-3 py-2"
+          className={INPUT_CLASS}
         >
           <option value="">고르세요</option>
           {RELATIONS.map((r) => (
@@ -61,35 +59,29 @@ export function GuardianForm({ action }: Props) {
             </option>
           ))}
         </select>
-      </label>
-      <label className="flex flex-col gap-1">
-        <span className="font-medium">지정인 본인이 동의한 날 (나중에 넣어도 돼요)</span>
+      </Field>
+      <Field label="지정인 본인이 동의한 날 (나중에 넣어도 돼요)">
         <input
           name="consent_date"
           type="date"
           defaultValue={v.consent_date ?? ""}
-          className="rounded border border-gray-400 px-3 py-2"
+          className={INPUT_CLASS}
         />
-      </label>
+      </Field>
 
       {state.status === "error" && (
-        <p role="alert" className="text-red-700">
-          {state.message}
-        </p>
+        <ErrorText>{state.message}</ErrorText>
       )}
       {state.status === "saved" && (
-        <p role="status" className="text-green-800">
-          {state.message}
-        </p>
+        <SavedText>{state.message}</SavedText>
       )}
 
-      <button
+      <Button
         type="submit"
         disabled={pending}
-        className="rounded bg-black px-3 py-2 text-white disabled:opacity-50"
       >
         {pending ? "넣는 중…" : "지정인 넣기"}
-      </button>
+      </Button>
     </form>
   );
 }

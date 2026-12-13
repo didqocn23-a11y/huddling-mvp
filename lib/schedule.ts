@@ -3,6 +3,8 @@
 // - D+1, D+3 … 은 D0부터 달력 날짜로 센다.
 // - 그달에 없는 날(31일 등)은 그달 마지막 날로 본다.
 
+import { todayKst } from "./dates";
+
 // 시점표 숫자는 여기 한 곳에 모은다 (PRD 3장, 14 조사). 숫자가 바뀌면 여기만 고친다.
 export const TIMELINE = {
   taxNotice: -3,
@@ -54,10 +56,23 @@ function lastDayOf(year: number, month: number) {
 }
 
 // 그 해·그 달에 이 항목이 나가는 원래 날. 그 달에 안 나가면 null.
+// 그달에 없는 날(31일 등)은 그달 마지막 날로 본다.
 export function dueDateInMonth(item: Item, year: number, month: number) {
   if (item.repeat === "yearly" && item.due_month !== month) return null;
   const day = Math.min(item.due_day, lastDayOf(year, month));
   return `${year}-${pad(month)}-${pad(day)}`;
+}
+
+// 항목의 다음 나가는 날 (오늘 포함, 주말·공휴일로 옮기기 전 원래 날)
+export function nextDueDate(item: Item, today: string = todayKst()) {
+  const [ty, tm] = today.split("-").map(Number);
+  const candidates: string[] = [];
+  for (let i = 0; i < 13; i++) {
+    const total = ty * 12 + (tm - 1) + i;
+    const dueDate = dueDateInMonth(item, Math.floor(total / 12), (total % 12) + 1);
+    if (dueDate) candidates.push(dueDate);
+  }
+  return candidates.find((date) => date >= today) ?? candidates[0];
 }
 
 // 원래 나가는 날 → D0 (주말·공휴일이면 다음 영업일)

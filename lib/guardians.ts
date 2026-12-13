@@ -1,6 +1,8 @@
 // 지정인 입력값의 선택지와 검사. 화면과 서버가 같이 쓴다.
 
-import { normalizePhone } from "./elders";
+import { MAX_NAME_LENGTH, normalizePhone, PHONE_MESSAGE } from "./elders";
+import { readFormValues } from "./form";
+import { DATE_PATTERN } from "./schedule";
 
 export const MAX_GUARDIANS = 2;
 
@@ -18,8 +20,6 @@ export const RELATIONS = [
 export function relationLabel(value: string) {
   return RELATIONS.find((r) => r.value === value)?.label ?? value;
 }
-
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 export type GuardianFormValues = Record<string, string>;
 
@@ -45,26 +45,19 @@ export function parseGuardianForm(
 ):
   | { ok: true; input: GuardianInput }
   | { ok: false; message: string; values: GuardianFormValues } {
-  const values: GuardianFormValues = {};
-  formData.forEach((value, key) => {
-    if (typeof value === "string") values[key] = value;
-  });
+  const values: GuardianFormValues = readFormValues(formData);
 
   const callName = (values.call_name ?? "").trim();
   if (callName.length === 0) {
     return { ok: false, message: "지정인 이름을 넣어 주세요.", values };
   }
-  if (callName.length > 20) {
-    return { ok: false, message: "이름은 20자까지 넣을 수 있어요.", values };
+  if (callName.length > MAX_NAME_LENGTH) {
+    return { ok: false, message: `이름은 ${MAX_NAME_LENGTH}자까지 넣을 수 있어요.`, values };
   }
 
   const phone = normalizePhone((values.phone ?? "").trim());
   if (!phone) {
-    return {
-      ok: false,
-      message: "전화번호는 숫자 10~11자리로 넣어 주세요.",
-      values,
-    };
+    return { ok: false, message: PHONE_MESSAGE, values };
   }
 
   if (!RELATIONS.some((r) => r.value === values.relation)) {

@@ -1,16 +1,15 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { createClient, getCurrentUser } from "@/lib/supabase/server";
+import { createClient, requirePageUser } from "@/lib/supabase/server";
+import { isUuid } from "@/lib/form";
 import { AGE_BANDS, maskPhone, STATUS_LABELS } from "@/lib/elders";
 import { updateElder } from "../actions";
 import { ElderForm } from "../elder-form";
 import { ItemsSection } from "./items";
 import { GuardiansSection } from "./guardians";
 import { ConnectSection } from "./connect";
+import { ErrorText } from "@/components/ui";
 
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default function ElderPage({ params }: PageProps<"/elders/[elderId]">) {
   return (
@@ -28,12 +27,10 @@ export default function ElderPage({ params }: PageProps<"/elders/[elderId]">) {
 }
 
 async function ElderDetail({ elderId }: { elderId: string }) {
-  // proxy.ts가 먼저 막지만, 화면에서도 한 번 더 확인한다.
-  const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  await requirePageUser();
 
   // 주소가 ID 모양이 아니면 DB에 묻지 않고 바로 "볼 수 없음"
-  if (!UUID_PATTERN.test(elderId)) return <NotAllowed />;
+  if (!isUuid(elderId)) return <NotAllowed />;
 
   // 내 어르신이 아니면 DB 권한(RLS) 때문에 아무 줄도 오지 않는다.
   const supabase = await createClient();
@@ -47,9 +44,7 @@ async function ElderDetail({ elderId }: { elderId: string }) {
 
   if (error) {
     return (
-      <p role="alert" className="text-red-700">
-        어르신 정보를 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요.
-      </p>
+      <ErrorText>어르신 정보를 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요.</ErrorText>
     );
   }
   if (!elder) return <NotAllowed />;

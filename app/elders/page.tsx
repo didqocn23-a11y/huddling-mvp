@@ -1,10 +1,10 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { createClient, getCurrentUser } from "@/lib/supabase/server";
+import { createClient, requirePageUser } from "@/lib/supabase/server";
 import { maskPhone, STATUS_LABELS } from "@/lib/elders";
 import { createElder } from "./actions";
 import { ElderForm } from "./elder-form";
+import { ErrorText } from "@/components/ui";
 
 export default function EldersPage() {
   return (
@@ -24,9 +24,7 @@ export default function EldersPage() {
 
 // 내가 등록한 어르신만 보인다. 걸러 내는 일은 DB 권한(RLS)이 한다.
 async function ElderList() {
-  // proxy.ts가 먼저 막지만, 화면에서도 한 번 더 확인한다.
-  const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  await requirePageUser();
 
   const supabase = await createClient();
   const { data: elders, error } = await supabase
@@ -36,9 +34,7 @@ async function ElderList() {
 
   if (error) {
     return (
-      <p role="alert" className="text-red-700">
-        어르신 목록을 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요.
-      </p>
+      <ErrorText>어르신 목록을 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요.</ErrorText>
     );
   }
 

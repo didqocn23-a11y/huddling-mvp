@@ -1,7 +1,8 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { createClient, getCurrentUser } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
+import { readFormValues, requireUser, updateOwned, withCode } from "@/lib/action-helpers";
 import { todayKst } from "@/lib/dates";
 import {
   NEED_SAMPLE_CONSENT,
@@ -20,36 +21,14 @@ export type SimpleState =
   | { status: "saved" }
   | { status: "error"; message: string };
 
-function formValues(formData: FormData): GuardianFormValues {
-  const values: GuardianFormValues = {};
-  formData.forEach((value, key) => {
-    if (typeof value === "string") values[key] = value;
-  });
-  return values;
-}
-
-// 원인을 찾을 수 있게 오류 코드를 붙인다
-function withCode(message: string, error: { code?: string; message?: string }) {
-  return `${message} (오류 코드: ${error.code ?? "없음"})`;
-}
-
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 // 지정인을 넣는다. 한 어르신에 2명까지 (DB 권한 규칙도 막는다).
 export async function createGuardian(
   elderId: string,
   _prev: GuardianFormState,
   formData: FormData,
 ): Promise<GuardianFormState> {
-  // 서버 함수는 화면 밖에서도 불릴 수 있으니, 여기서도 로그인을 확인한다.
-  const user = await getCurrentUser();
-  if (!user) {
-    return { status: "error", message: "다시 로그인해 주세요.", values: {} };
-  }
-  if (!UUID_PATTERN.test(elderId)) {
-    return { status: "error", message: "볼 수 없는 어르신이에요.", values: {} };
-  }
+  const access = await requireUser({ value: elderId, badMessage: "볼 수 없는 어르신이에요." });
+  if (!access.ok) return { status: "error", message: access.message, values: {} };
 
   const parsed = parseGuardianForm(formData);
   if (!parsed.ok) {
@@ -70,16 +49,16 @@ export async function createGuardian(
       message: elderError
         ? withCode("어르신 정보를 불러오지 못했어요.", elderError)
         : "볼 수 없는 어르신이에요.",
-      values: formValues(formData),
+      values: readFormValues(formData),
     };
   }
   if (!elder.sample_consent_date) {
-    return { status: "error", message: NEED_SAMPLE_CONSENT, values: formValues(formData) };
+    return { status: "error", message: NEED_SAMPLE_CONSENT, values: readFormValues(formData) };
   }
 
   const { error } = await supabase
     .from("guardians")
-    .insert({ ...parsed.input, elder_id: elderId, operator_id: user.id });
+    .insert({ ...parsed.input, elder_id: elderId, operator_id: access.user.id });
 
   if (error) {
     return {
@@ -89,7 +68,7 @@ export async function createGuardian(
         error.code === "42501"
           ? "지정인은 2명까지 넣을 수 있어요."
           : withCode("지정인을 넣지 못했어요. 잠시 뒤에 다시 시도해 주세요.", error),
-      values: formValues(formData),
+      values: readFormValues(formData),
     };
   }
 
@@ -103,25 +82,18 @@ export async function setGuardianConsent(
   _prev: SimpleState,
   formData: FormData,
 ): Promise<SimpleState> {
-  const user = await getCurrentUser();
-  if (!user) return { status: "error", message: "다시 로그인해 주세요." };
-  if (!UUID_PATTERN.test(guardianId)) {
-    return { status: "error", message: "볼 수 없는 지정인이에요." };
-  }
+  const access = await requireUser({ value: guardianId, badMessage: "볼 수 없는 지정인이에요." });
+  if (!access.ok) return { status: "error", message: access.message };
 
   const consent = parseConsentDate(String(formData.get("consent_date") ?? ""));
   if (!consent.ok) {
     return { status: "error", message: "동의 날짜를 다시 골라 주세요." };
   }
 
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("guardians")
-    .update({ consent_date: consent.date })
-    .eq("id", guardianId)
-    .select("id");
-
-  if (error || !data || data.length === 0) {
+  const { updated, error } = await updateOwned("guardians", guardianId, {
+    consent_date: consent.date,
+  });
+  if (!updated) {
     return {
       status: "error",
       message: error
@@ -141,11 +113,8 @@ export async function saveSampleConsent(
   _prev: SimpleState,
   formData: FormData,
 ): Promise<SimpleState> {
-  const user = await getCurrentUser();
-  if (!user) return { status: "error", message: "다시 로그인해 주세요." };
-  if (!UUID_PATTERN.test(elderId)) {
-    return { status: "error", message: "볼 수 없는 어르신이에요." };
-  }
+  const access = await requireUser({ value: elderId, badMessage: "볼 수 없는 어르신이에요." });
+  if (!access.ok) return { status: "error", message: access.message };
 
   const hideItemName = formData.get("hide_item_name") === "on";
   const intent = String(formData.get("intent") ?? "");
@@ -182,13 +151,8 @@ export async function saveSampleConsent(
     changes.sample_consent_date = null;
   }
 
-  const { data, error } = await supabase
-    .from("elders")
-    .update(changes)
-    .eq("id", elderId)
-    .select("id");
-
-  if (error || !data || data.length === 0) {
+  const { updated, error } = await updateOwned("elders", elderId, changes);
+  if (!updated) {
     return {
       status: "error",
       message: error

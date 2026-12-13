@@ -3,6 +3,7 @@ import { formatDue } from "@/lib/items";
 import { createItem } from "./item-actions";
 import { ItemForm } from "./item-form";
 import { ItemToggle } from "./item-toggle";
+import { ErrorText } from "@/components/ui";
 
 // 어르신 한 분의 '꼬박꼬박 나가는 돈' 칸
 export async function ItemsSection({ elderId }: { elderId: string }) {
@@ -19,9 +20,7 @@ export async function ItemsSection({ elderId }: { elderId: string }) {
       <h2 className="font-bold">꼬박꼬박 나가는 돈</h2>
 
       {error ? (
-        <p role="alert" className="text-red-700">
-          항목을 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요.
-        </p>
+        <ErrorText>항목을 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요.</ErrorText>
       ) : items.length === 0 ? (
         <p className="rounded border border-dashed border-gray-400 p-4 text-gray-600">
           처음 만날 때 목록을 함께 짚어 주세요

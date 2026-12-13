@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { formatKoreanDate } from "@/lib/dates";
 import { guardianUnpaidNotice } from "@/lib/messages";
 import { saveSampleConsent, type SimpleState } from "./guardian-actions";
+import { ErrorText } from "@/components/ui";
 
 type Props = {
   elderId: string;
@@ -103,9 +104,7 @@ export function SampleConsent(props: Props) {
         </button>
       </div>
       {state.status === "error" && (
-        <p role="alert" className="text-red-700">
-          {state.message}
-        </p>
+        <ErrorText>{state.message}</ErrorText>
       )}
     </form>
   );

@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
-import { formatKoreanDate, nextDueDate } from "@/lib/dates";
+import { formatKoreanDate } from "@/lib/dates";
+import { nextDueDate } from "@/lib/schedule";
 import { maskPhone } from "@/lib/elders";
 import {
   canNotify,
@@ -11,6 +12,7 @@ import { createGuardian } from "./guardian-actions";
 import { GuardianConsent } from "./guardian-consent";
 import { GuardianForm } from "./guardian-form";
 import { SampleConsent } from "./sample-consent";
+import { ErrorText } from "@/components/ui";
 
 type Elder = {
   id: string;
@@ -95,9 +97,7 @@ export async function GuardiansSection({ elder }: { elder: Elder }) {
       {/* 3단계: 지정인 본인 동의 */}
       <Step number={3} title="지정인 본인에게 동의받기" done={null}>
         {error ? (
-          <p role="alert" className="text-red-700">
-            지정인을 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요.
-          </p>
+          <ErrorText>지정인을 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요.</ErrorText>
         ) : guardians.length === 0 ? (
           <p className="text-gray-600">아직 넣은 지정인이 없어요.</p>
         ) : (
