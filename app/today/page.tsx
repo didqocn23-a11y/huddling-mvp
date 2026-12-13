@@ -81,12 +81,13 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
       .lte("send_date", sunday)
       .eq("kind", "ask_d1")
       .is("guardian_id", null),
-    // 어르신마다 바로 전에 보낸 안부 문장 (겹치지 않게)
+    // 어르신마다 바로 전에 보낸 안부 문장 (겹치지 않게).
+    // 실제 보내기(lib/send-asks.ts)와 같이 '보냄'인 문자만 센다 → 미리 보기 = 실제 문장 (12/14 사용자 결정)
     supabase
       .from("messages")
       .select("elder_id, greeting_line_id, send_date")
       .lte("send_date", sunday)
-      .in("status", ["scheduled", "sent"])
+      .eq("status", "sent")
       .not("greeting_line_id", "is", null)
       .order("send_date", { ascending: false }),
   ]);

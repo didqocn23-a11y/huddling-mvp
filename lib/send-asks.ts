@@ -119,6 +119,7 @@ export async function sendDueAsks(db: SupabaseClient, now = new Date()): Promise
   ]);
   for (const r of [items, holidays, greetings, lastSent, todays]) if (r.error) throw r.error;
 
+  // '보냄'인 문자만 지난번으로 센다. '오늘' 화면 미리 보기도 같은 기준 (12/14 사용자 결정)
   const lastGreetings = lastGreetingByElder(lastSent.data ?? []);
   const todayByElder = new Map((todays.data ?? []).map((m) => [m.elder_id as string, m]));
 
