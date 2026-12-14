@@ -12,11 +12,10 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* 어두운 화면 모드는 아직 따르지 않는다: 흰 바탕 버튼에 밝은 글씨가 되어 안 보였다 (12/14).
+   지금은 흑백 구조만, 색·모드는 디자인 때 (D33). */
+:root {
+  color-scheme: light;
 }
 
 body {

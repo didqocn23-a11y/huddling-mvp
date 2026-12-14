@@ -127,6 +127,7 @@ export type ReasonCode = (typeof REASON_BUTTONS)[number]["reason"];
 
 export const REASON_QUESTION = "왜 그런지 골라 주세요. 몰라도 괜찮아요.";
 export const SKIP_REASON = "건너뛰기";
+export const ANSWER_SENDING = "알려 드리는 중…";
 
 // 답을 받으면 (PRD 3장). 조언·훈계는 하지 않는다.
 export const PAID_THANKS = "네, 알겠어요. 고맙습니다. 따뜻한 저녁 보내세요!";

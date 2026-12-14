@@ -6,13 +6,14 @@ import {
   PAID_THANKS,
   REASON_BUTTONS,
   REASON_QUESTION,
+  ANSWER_SENDING,
   SKIP_REASON,
   unknownThanks,
   unpaidThanks,
   type AnswerKind,
   type ReasonCode,
 } from "@/lib/messages";
-import { ELDER_LINK, ELDER_MAIN, ELDER_OTHER } from "@/components/elder-ui";
+import { ELDER_LINK, ELDER_MAIN, ELDER_OTHER, tapFeedback } from "@/components/elder-ui";
 import { answerQuestion } from "./actions";
 
 // 어르신 화면: 물음 하나와 큰 답 버튼 (S12).
@@ -34,14 +35,19 @@ export function AnswerItem({
 }) {
   const [step, setStep] = useState<Step>({ name: "ask" });
   const [sending, setSending] = useState(false);
+  // 누른 버튼 (검게 바꾸고 ✓를 붙여 무엇을 눌렀는지 보이게)
+  const [chosen, setChosen] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function send(kind: AnswerKind, reason: ReasonCode | null) {
+  async function send(kind: AnswerKind, reason: ReasonCode | null, pressed: string) {
+    tapFeedback();
+    setChosen(pressed);
     setSending(true);
     setError(null);
     const result = await answerQuestion(occurrenceId, kind, reason);
     setSending(false);
     if (result.status !== "ok") {
+      setChosen(null);
       setError(result.message);
       return;
     }
@@ -55,8 +61,10 @@ export function AnswerItem({
   }
 
   function press(kind: AnswerKind) {
-    if (kind === "unpaid") setStep({ name: "reason" });
-    else send(kind, null);
+    if (kind === "unpaid") {
+      tapFeedback();
+      setStep({ name: "reason" });
+    } else send(kind, null, kind);
   }
 
   return (
@@ -70,10 +78,10 @@ export function AnswerItem({
               key={b.kind}
               type="button"
               disabled={sending}
-              className={b.kind === "paid" ? ELDER_MAIN : ELDER_OTHER}
+              className={b.kind === "paid" || chosen === b.kind ? ELDER_MAIN : ELDER_OTHER}
               onClick={() => press(b.kind)}
             >
-              {b.label}
+              {chosen === b.kind ? `✓ ${b.label}` : b.label}
             </button>
           ))}
         </div>
@@ -87,21 +95,27 @@ export function AnswerItem({
               key={r.reason}
               type="button"
               disabled={sending}
-              className={ELDER_OTHER}
-              onClick={() => send("unpaid", r.reason)}
+              className={chosen === r.reason ? ELDER_MAIN : ELDER_OTHER}
+              onClick={() => send("unpaid", r.reason, r.reason)}
             >
-              {r.label}
+              {chosen === r.reason ? `✓ ${r.label}` : r.label}
             </button>
           ))}
           <button
             type="button"
             disabled={sending}
             className={ELDER_LINK}
-            onClick={() => send("unpaid", null)}
+            onClick={() => send("unpaid", null, "skip")}
           >
             {SKIP_REASON}
           </button>
         </div>
+      )}
+
+      {sending && (
+        <p role="status" className="text-2xl font-medium">
+          {ANSWER_SENDING}
+        </p>
       )}
 
       {error && (
