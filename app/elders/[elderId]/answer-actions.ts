@@ -4,7 +4,8 @@ import { refresh } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser, withCode } from "@/lib/action-helpers";
 import type { ActionState } from "@/lib/form";
-import { ANSWER_BUTTONS, REASON_BUTTONS, RECORD_NOTE_MAX } from "@/lib/messages";
+import { RECORD_NOTE_MAX } from "@/lib/messages";
+import { parseAnswer } from "@/lib/answers";
 
 export type RecordState = ActionState;
 
@@ -27,17 +28,13 @@ export async function recordAnswer(
   });
   if (!access.ok) return { status: "error", message: access.message };
 
-  const kind = String(formData.get("kind") ?? "");
-  const rawReason = String(formData.get("reason") ?? "");
+  const answer = parseAnswer(formData.get("kind"), formData.get("reason"));
   const note = String(formData.get("note") ?? "").trim();
   const elderInitiated = formData.get("elder_initiated") === "on";
 
-  if (!ANSWER_BUTTONS.some((b) => b.kind === kind)) {
+  if (!answer) {
     return { status: "error", message: "어르신 답을 골라 주세요." };
   }
-  // '나갔어요'에는 까닭이 없다
-  const reason =
-    kind !== "paid" && REASON_BUTTONS.some((r) => r.reason === rawReason) ? rawReason : null;
   if (note.length > RECORD_NOTE_MAX) {
     return { status: "error", message: `메모는 ${RECORD_NOTE_MAX}자까지 쓸 수 있어요.` };
   }
@@ -45,8 +42,8 @@ export async function recordAnswer(
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("sender_record", {
     p_occurrence_id: occurrenceId,
-    p_kind: kind,
-    p_reason: reason,
+    p_kind: answer.kind,
+    p_reason: answer.reason,
     p_note: note || null,
     p_elder_initiated: elderInitiated,
   });

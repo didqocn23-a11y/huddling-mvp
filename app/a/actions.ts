@@ -6,13 +6,16 @@ import { createClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/form";
 import { notifySenderOfHelp } from "@/lib/sender-push";
 import {
-  ANSWER_BUTTONS,
+  ANSWER_REFUSED,
+  CONNECT_ERRORS,
+  ELDER_NOT_CONNECTED,
+  ELDER_PRESS_LATER,
   PRESS_AGAIN,
-  REASON_BUTTONS,
   UNDO_NOT_ALLOWED,
   type AnswerKind,
   type ReasonCode,
 } from "@/lib/messages";
+import { parseAnswer } from "@/lib/answers";
 import {
   currentDeviceHash,
   deviceCookieOptions,
@@ -23,12 +26,6 @@ import {
 
 export type ConnectState = { status: "idle" } | { status: "error"; message: string };
 
-const MESSAGES: Record<string, string> = {
-  wrong: "코드가 맞지 않아요. 다시 넣어 주세요.",
-  expired: "코드 시간이 지났어요. 새 코드를 받아 주세요.",
-  busy: "잠시 뒤에 다시 넣어 주세요.",
-};
-
 // 어르신이 연결 코드 6자리를 넣으면 이 기기를 그분 것으로 연결한다 (로그인 없음).
 export async function connectWithCode(
   _prev: ConnectState,
@@ -36,7 +33,7 @@ export async function connectWithCode(
 ): Promise<ConnectState> {
   const code = String(formData.get("code") ?? "").replace(/\D/g, "");
   if (code.length !== 6) {
-    return { status: "error", message: "숫자 6자리를 넣어 주세요." };
+    return { status: "error", message: CONNECT_ERRORS.digits };
   }
 
   const token = newDeviceToken();
@@ -49,13 +46,13 @@ export async function connectWithCode(
   if (error) {
     return {
       status: "error",
-      message: "연결하지 못했어요. 잠시 뒤에 다시 해 주세요.", // 오류 코드는 어르신께 보이지 않는다 (G6)
+      message: CONNECT_ERRORS.failed, // 오류 코드는 어르신께 보이지 않는다 (G6)
     };
   }
   if (data !== "ok") {
     return {
       status: "error",
-      message: MESSAGES[String(data)] ?? MESSAGES.wrong,
+      message: CONNECT_ERRORS[String(data)] ?? CONNECT_ERRORS.wrong,
     };
   }
 
@@ -98,9 +95,6 @@ export type AnswerResult = { status: "ok" } | { status: "error"; message: string
 
 export type StopResult = AnswerResult;
 
-const NOT_CONNECTED = "이 휴대폰이 연결되어 있지 않아요.";
-const TRY_AGAIN = "잠시 뒤에 다시 눌러 주세요.";
-
 type RpcOutcome =
   | { status: "ok"; data: unknown; deviceHash: string }
   | { status: "error"; message: string };
@@ -110,7 +104,7 @@ type RpcOutcome =
 async function callElderRpc(
   fn: string,
   args: Record<string, unknown>,
-  notConnected = NOT_CONNECTED,
+  notConnected = ELDER_NOT_CONNECTED,
 ): Promise<RpcOutcome> {
   const deviceHash = await currentDeviceHash();
   if (!deviceHash) return { status: "error", message: notConnected };
@@ -122,17 +116,11 @@ async function callElderRpc(
   // 오류 코드는 어르신께 보이지 않는다 (G6). 원인은 서버 기록에서 찾는다.
   if (error) {
     console.error(`elder rpc ${fn} failed`, error.code, error.message);
-    return { status: "error", message: TRY_AGAIN };
+    return { status: "error", message: ELDER_PRESS_LATER };
   }
   if (data === "not_connected") return { status: "error", message: notConnected };
   return { status: "ok", data, deviceHash };
 }
-
-const ANSWER_MESSAGES: Record<string, string> = {
-  not_connected: "연결이 끊겼어요. 통장안부를 함께 챙겨 드리는 분께 도움을 청해 주세요.",
-  not_found: "이 물음은 지금 답할 수 없어요.",
-  already: "이미 답해 주셨어요. 고맙습니다.",
-};
 
 // 어르신이 물음에 답하신다 (S12). 기기 열쇠가 맞는 자기 회차에만 DB 함수가 받는다.
 // 잘못 누르셨으면 '잘못 눌렀어요'로 되돌리신다 (undoAnswer, 가이드라인 2-4·G1).
@@ -141,24 +129,21 @@ export async function answerQuestion(
   kind: AnswerKind,
   reason: ReasonCode | null,
 ): Promise<AnswerResult> {
-  if (
-    !isUuid(occurrenceId) ||
-    !ANSWER_BUTTONS.some((b) => b.kind === kind) ||
-    (reason !== null && (kind === "paid" || !REASON_BUTTONS.some((r) => r.reason === reason)))
-  ) {
+  const answer = parseAnswer(kind, reason);
+  if (!isUuid(occurrenceId) || !answer) {
     return { status: "error", message: PRESS_AGAIN };
   }
 
   const result = await callElderRpc(
     "elder_answer",
-    { p_occurrence_id: occurrenceId, p_kind: kind, p_reason: reason },
-    ANSWER_MESSAGES.not_connected,
+    { p_occurrence_id: occurrenceId, p_kind: answer.kind, p_reason: answer.reason },
+    ANSWER_REFUSED.not_connected,
   );
   if (result.status === "error") return result;
   if (result.data === "ok") return { status: "ok" };
   return {
     status: "error",
-    message: ANSWER_MESSAGES[String(result.data)] ?? PRESS_AGAIN,
+    message: ANSWER_REFUSED[String(result.data)] ?? PRESS_AGAIN,
   };
 }
 
@@ -169,7 +154,7 @@ export async function undoAnswer(occurrenceId: string): Promise<AnswerResult> {
   const result = await callElderRpc(
     "elder_undo",
     { p_occurrence_id: occurrenceId },
-    ANSWER_MESSAGES.not_connected,
+    ANSWER_REFUSED.not_connected,
   );
   if (result.status === "error") return result;
   if (result.data === "ok") return { status: "ok" };
@@ -198,5 +183,5 @@ export async function askHelp(): Promise<StopResult> {
     return { status: "ok" };
   }
   if (result.data === "already") return { status: "ok" };
-  return { status: "error", message: NOT_CONNECTED };
+  return { status: "error", message: ELDER_NOT_CONNECTED };
 }

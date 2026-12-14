@@ -117,6 +117,45 @@ export function pickGreeting(
 // ---------- 어르신 답 (S12, decisions D9·D21) ----------
 
 // 어르신 화면 답 버튼 (항목마다)
+// ── 어르신 화면 /a 의 문장 (12/15 정리: 화면 파일에 흩어져 있던 것을 여기로, D26) ──
+export const ELDER_HELPER = "통장안부를 함께 챙겨 드리는 분께 도움을 청해 주세요.";
+export const ELDER_LOADING = "불러오는 중…";
+export const elderHello = (callName: string) => `${callName}님, 안녕하세요.`;
+export const elderConnected = (callName: string) => `${callName}님, 연결됐어요`;
+export const QUESTIONS_LOAD_FAILED = "물음을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.";
+export const ELDER_NOT_CONNECTED = "이 휴대폰이 연결되어 있지 않아요.";
+export const ELDER_PRESS_LATER = "잠시 뒤에 다시 눌러 주세요.";
+
+// 연결 코드 넣기
+export const CONNECT_LABEL = "연결 코드 6자리를 넣어 주세요";
+export const CONNECT_BUTTON = "연결하기";
+export const CONNECT_SENDING = "연결하는 중…";
+export const CONNECT_WHO_GIVES =
+  "6자리 숫자는 가족이나 복지관 담당자처럼 통장안부를 함께 챙겨 드리는 분이 알려 드려요.";
+export const CONNECT_ERRORS: Record<string, string> = {
+  digits: "숫자 6자리를 넣어 주세요.",
+  wrong: "코드가 맞지 않아요. 다시 넣어 주세요.",
+  expired: "코드 시간이 지났어요. 새 코드를 받아 주세요.",
+  busy: "잠시 뒤에 다시 넣어 주세요.",
+  failed: "연결하지 못했어요. 잠시 뒤에 다시 해 주세요.",
+};
+
+// 알림 받기
+export const PUSH_BUTTON = "알림 받기";
+export const PUSH_WORKING = "알림을 켜는 중…";
+export const PUSH_ON = "알림을 받을 수 있어요";
+export const PUSH_DENIED = "알림이 꺼져 있어요.";
+export const PUSH_UNSUPPORTED = "이 화면에서는 알림을 켤 수 없어요.";
+export const PUSH_FAILED = "알림을 켜지 못했어요. 잠시 뒤에 다시 눌러 주세요.";
+export const PUSH_HOW = "누르신 다음 ‘허용’을 눌러 주세요. 돈이 잘 나갔는지 여쭐 때 알림이 와요.";
+
+// 답을 보냈는데 DB가 받지 않았을 때
+export const ANSWER_REFUSED: Record<string, string> = {
+  not_connected: `연결이 끊겼어요. ${ELDER_HELPER}`,
+  not_found: "이 물음은 지금 답할 수 없어요.",
+  already: "이미 답해 주셨어요. 고맙습니다.",
+};
+
 export const ANSWER_BUTTONS = [
   { kind: "paid", label: "나갔어요" },
   { kind: "unpaid", label: "아직 안 냈어요" },

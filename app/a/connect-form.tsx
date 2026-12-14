@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { CONNECT_BUTTON, CONNECT_LABEL, CONNECT_SENDING, CONNECT_WHO_GIVES } from "@/lib/messages";
 import { connectWithCode, type ConnectState } from "./actions";
 
 const initialState: ConnectState = { status: "idle" };
@@ -12,7 +13,7 @@ export function ConnectForm() {
   return (
     <form action={formAction} className="flex flex-col gap-5">
       <label htmlFor="code" className="text-2xl font-bold leading-snug">
-        연결 코드 6자리를 넣어 주세요
+        {CONNECT_LABEL}
       </label>
       <input
         id="code"
@@ -33,11 +34,9 @@ export function ConnectForm() {
         disabled={pending}
         className="rounded-lg bg-black px-4 py-5 text-2xl font-bold text-white disabled:opacity-50"
       >
-        {pending ? "연결하는 중…" : "연결하기"}
+        {pending ? CONNECT_SENDING : CONNECT_BUTTON}
       </button>
-      <p className="text-lg text-gray-600">
-        6자리 숫자는 가족이나 복지관 담당자처럼 통장안부를 함께 챙겨 드리는 분이 알려 드려요.
-      </p>
+      <p className="text-lg text-gray-600">{CONNECT_WHO_GIVES}</p>
     </form>
   );
 }

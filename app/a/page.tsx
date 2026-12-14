@@ -10,10 +10,14 @@ import {
   ALL_ANSWERED,
   ANSWER_LINE,
   askLine,
+  ELDER_LOADING,
   ELDER_TRY_LATER,
+  elderConnected,
+  elderHello,
   guardianNotifiedNote,
   NOTHING_TO_ASK,
   PAUSED_NOTE,
+  QUESTIONS_LOAD_FAILED,
   stoppedNote,
 } from "@/lib/messages";
 import { formatKoreanMonthDay, todayKst } from "@/lib/dates";
@@ -27,7 +31,7 @@ export default function ElderHome({ searchParams }: PageProps<"/a">) {
   return (
     <main className="mx-auto flex w-full max-w-md flex-col gap-6 p-6 text-xl">
       <h1 className="text-3xl font-bold">통장안부</h1>
-      <Suspense fallback={<p>불러오는 중…</p>}>
+      <Suspense fallback={<p>{ELDER_LOADING}</p>}>
         {searchParams.then(({ connected }) => (
           <ElderContent justConnected={connected === "1"} />
         ))}
@@ -68,7 +72,7 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
   if (status === "stopped") {
     return (
       <section className="flex flex-col gap-5">
-        <p className="text-2xl font-bold">{callName}님, 안녕하세요.</p>
+        <p className="text-2xl font-bold">{elderHello(callName)}</p>
         <p data-testid="stopped-note" className={ELDER_NOTE}>
           {stoppedNote(senderLabel)}
         </p>
@@ -99,10 +103,10 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
     <section className="flex flex-col gap-5">
       {justConnected && (
         <p role="status" className={`${ELDER_NOTE} font-bold`}>
-          {callName}님, 연결됐어요
+          {elderConnected(callName)}
         </p>
       )}
-      <p className="text-2xl font-bold">{callName}님, 안녕하세요.</p>
+      <p className="text-2xl font-bold">{elderHello(callName)}</p>
       {notifiedNames.map((n) => (
         <p key={n} data-testid="guardian-notice" className={ELDER_NOTE}>
           {guardianNotifiedNote(n)}
@@ -115,7 +119,7 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
       )}
       {todayError ? (
         <p role="alert" className="text-2xl font-medium">
-          물음을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.
+          {QUESTIONS_LOAD_FAILED}
         </p>
       ) : pending.length > 0 ? (
         <>
