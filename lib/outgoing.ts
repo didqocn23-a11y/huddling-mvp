@@ -95,7 +95,8 @@ export function buildAskD1Previews(input: {
         if (!sent && state && state !== "pending") return null;
         return { item, ...occ, reask: false };
       }),
-      // D+3 다시 묻기: 아직 답이 없는 회차만 (S16, D10).
+      // D+3 다시 묻기: 답이 없거나 '아직 안 냈어요'·'모르겠어요'인 회차 (S16, PRD 3장 시점표, 12/14 사용자 결정).
+      // '나갔어요'면 끝이라 묻지 않는다.
       // 저장된 회차가 없으면 D+1이 아직 안 온 경우만 '답이 없으면'으로 미리 보여 준다.
       ...elderItems.map((item) => {
         const occ = occurrenceForDay(item, input.date, TIMELINE.askAgain, input.holidays);
@@ -105,7 +106,8 @@ export function buildAskD1Previews(input: {
         const sent = input.locked?.has(`${input.date}|${key}`);
         if (sent) return { item, ...occ, reask: true };
         if (input.date < input.today) return null; // 지난날인데 보낸 문자에 없으면 안 물은 것
-        if (state ? state !== "pending" : addDays(occ.d0, TIMELINE.askFirst) < input.today) {
+        const open = state === "pending" || state === "unpaid";
+        if (state ? !open : addDays(occ.d0, TIMELINE.askFirst) < input.today) {
           return null;
         }
         return { item, ...occ, reask: true };

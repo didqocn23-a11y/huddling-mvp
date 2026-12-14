@@ -81,7 +81,8 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
   const notifiedNames = [
     ...new Set(((noticeRows ?? []) as { guardian_name: string }[]).map((n) => n.guardian_name)),
   ];
-  const pending = questions.filter((q) => q.state === "pending");
+  // 답할 수 있는 물음: 아직 답이 없거나, '아직 안 냈어요' 뒤에 다시 여쭌 것 (S16)
+  const pending = questions.filter((q) => q.answerable);
   const today = todayKst();
 
   return (
@@ -152,4 +153,5 @@ type TodayRow = {
   d0: string;
   greeting: string;
   state: string;
+  answerable: boolean;
 };
