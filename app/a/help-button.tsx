@@ -22,13 +22,13 @@ export function HelpButton({ senderLabel }: { senderLabel: string | null }) {
 
   if (done) {
     return (
-      <div className="flex flex-col gap-3 rounded-lg border-2 border-red-700 bg-red-50 p-4">
-        <p role="status" data-testid="help-sent" className="text-2xl font-bold text-red-900">
+      <div className="flex flex-col gap-3 rounded-lg border-2 p-4">
+        <p role="status" data-testid="help-sent" className="text-2xl font-bold">
           {helpSentNote(senderLabel)}
         </p>
         <a
           href="tel:119"
-          className="rounded-lg bg-red-700 px-4 py-5 text-center text-2xl font-bold text-white"
+          className="rounded-lg bg-black px-4 py-5 text-center text-2xl font-bold text-white"
         >
           {CALL_119}
         </a>
@@ -42,12 +42,12 @@ export function HelpButton({ senderLabel }: { senderLabel: string | null }) {
         type="button"
         disabled={sending}
         onClick={press}
-        className="rounded-lg border-2 border-red-700 bg-white px-4 py-5 text-2xl font-bold text-red-800 disabled:opacity-50"
+        className="rounded-lg border-2 bg-white px-4 py-5 text-2xl font-bold disabled:opacity-50"
       >
         {HELP_BUTTON}
       </button>
       {error && (
-        <p role="alert" className="text-xl font-medium text-red-700">
+        <p role="alert" className="text-xl font-medium">
           {error}
         </p>
       )}

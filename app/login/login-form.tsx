@@ -14,7 +14,7 @@ export function LoginForm({ linkError }: { linkError: boolean }) {
 
   if (state.status === "sent") {
     return (
-      <p className="rounded border border-green-600 bg-green-50 p-3 text-green-800">
+      <p className="rounded border p-3">
         {state.email}로 메일을 보냈어요. 메일함을 확인해 주세요.
       </p>
     );
@@ -23,7 +23,7 @@ export function LoginForm({ linkError }: { linkError: boolean }) {
   return (
     <form action={formAction} className="flex flex-col gap-3">
       {linkError && state.status === "idle" && (
-        <p className="rounded border border-red-600 bg-red-50 p-3 text-red-800">
+        <p className="rounded border p-3">
           링크가 만료됐어요. 이메일을 다시 넣어 주세요.
         </p>
       )}

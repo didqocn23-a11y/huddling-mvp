@@ -122,7 +122,7 @@ async function ElderDetail({ elderId }: { elderId: string }) {
 
 function NotAllowed() {
   return (
-    <p className="rounded border border-red-600 bg-red-50 p-3 text-red-800">
+    <p className="rounded border p-3">
       볼 수 없는 어르신이에요
     </p>
   );

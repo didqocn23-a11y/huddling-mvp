@@ -59,7 +59,7 @@ export function WeekList({
                     ? findForbidden(editedByElder.get(p.elderId)!.body)
                     : p.forbidden
                   ).length > 0,
-              ) && <span className="ml-2 font-medium text-red-700">보낼 수 없는 문자 있음</span>}
+              ) && <span className="ml-2 font-medium">보낼 수 없는 문자 있음</span>}
             </summary>
             {previews.length > 0 && (
               <ul className="flex flex-col gap-3 p-3 pt-0">

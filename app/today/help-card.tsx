@@ -53,7 +53,7 @@ export function HelpCard({
     <div
       role="alert"
       data-testid="help-card"
-      className="flex flex-col gap-3 rounded border-2 border-red-700 bg-red-50 p-3 text-red-950"
+      className="flex flex-col gap-3 rounded border-2 p-3"
     >
       <p className="font-bold">
         <Link href={`/elders/${elderId}`} className="underline">
@@ -80,7 +80,7 @@ export function HelpCard({
                   {SMS_OPEN}
                 </a>
                 {g.sentTime ? (
-                  <span className="text-sm text-green-800">
+                  <span className="text-sm">
                     {SMS_SENT} ({g.sentTime})
                   </span>
                 ) : (

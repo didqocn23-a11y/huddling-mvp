@@ -34,7 +34,7 @@ export function ItemForm({ action }: Props) {
         <ErrorText>{state.message}</ErrorText>
       )}
       {state.status === "confirm" && (
-        <p role="alert" data-testid="duplicate-confirm" className="font-medium text-amber-800">
+        <p role="alert" data-testid="duplicate-confirm" className="font-medium">
           {state.message}
         </p>
       )}

@@ -9,7 +9,7 @@ export const INPUT_CLASS = "rounded border border-gray-400 px-3 py-2";
 // 오류 안내 (빨간 글씨). small이면 작은 글씨.
 export function ErrorText({ children, small }: { children: ReactNode; small?: boolean }) {
   return (
-    <p role="alert" className={small ? "text-sm text-red-700" : "text-red-700"}>
+    <p role="alert" className={small ? "text-sm" : ""}>
       {children}
     </p>
   );
@@ -18,7 +18,7 @@ export function ErrorText({ children, small }: { children: ReactNode; small?: bo
 // 저장했다는 안내 (초록 글씨)
 export function SavedText({ children }: { children: ReactNode }) {
   return (
-    <p role="status" className="text-green-800">
+    <p role="status" className="">
       {children}
     </p>
   );

@@ -98,7 +98,7 @@ export function PushSetup() {
       <p
         role="status"
         data-testid="push-on"
-        className="rounded-lg border-2 border-green-700 bg-green-50 p-4 text-2xl font-bold text-green-900"
+        className="rounded-lg border-2 p-4 text-2xl font-bold"
       >
         알림을 받을 수 있어요
       </p>
@@ -110,7 +110,7 @@ export function PushSetup() {
       <p
         role="alert"
         data-testid="push-off"
-        className="rounded-lg border-2 border-amber-600 bg-amber-50 p-4 text-2xl font-bold leading-snug text-amber-900"
+        className="rounded-lg border-2 p-4 text-2xl font-bold leading-snug"
       >
         {state === "denied" ? "알림이 꺼져 있어요." : "이 화면에서는 알림을 켤 수 없어요."}{" "}
         {HELPER}
@@ -124,12 +124,12 @@ export function PushSetup() {
         type="button"
         onClick={turnOn}
         disabled={state === "working"}
-        className="rounded-lg bg-green-700 px-4 py-5 text-2xl font-bold text-white disabled:opacity-50"
+        className="rounded-lg bg-black px-4 py-5 text-2xl font-bold text-white disabled:opacity-50"
       >
         {state === "working" ? "알림을 켜는 중…" : "알림 받기"}
       </button>
       {state === "error" ? (
-        <p role="alert" className="text-2xl font-medium text-red-700">
+        <p role="alert" className="text-2xl font-medium">
           알림을 켜지 못했어요. 잠시 뒤에 다시 눌러 주세요.
         </p>
       ) : (

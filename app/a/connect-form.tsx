@@ -24,7 +24,7 @@ export function ConnectForm() {
         className="rounded-lg border-2 border-gray-500 px-4 py-4 text-center text-4xl tracking-[0.4em]"
       />
       {state.status === "error" && (
-        <p role="alert" className="text-2xl font-medium text-red-700">
+        <p role="alert" className="text-2xl font-medium">
           {state.message}
         </p>
       )}

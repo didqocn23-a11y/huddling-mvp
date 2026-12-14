@@ -30,8 +30,8 @@ type Line = {
 };
 
 const TONE = {
-  amber: "border-amber-600 bg-amber-50 text-amber-900",
-  red: "border-red-600 bg-red-50 text-red-900",
+  amber: "",
+  red: "",
   gray: "border-gray-300 bg-white text-gray-900",
 } as const;
 

@@ -43,17 +43,17 @@ const STATUS_VIEW: Record<
   { label: (p: Pick<Props, "sentAt" | "failReason">) => string; color: string }
 > = {
   preview: { label: () => "미리 보기", color: "bg-gray-100 text-gray-700" },
-  scheduled: { label: () => "보내는 중", color: "bg-blue-100 text-blue-900" },
+  scheduled: { label: () => "보내는 중", color: "" },
   sent: {
     label: ({ sentAt }) => `보냄${sentAt ? ` (${formatTimeKst(sentAt)})` : ""}`,
-    color: "bg-green-100 text-green-900",
+    color: "",
   },
   failed: {
     label: ({ failReason }) =>
       `안 닿음 · ${FAIL_REASON[failReason ?? ""] ?? "보내지 못했어요"} — 전화로 여쭤 주세요`,
-    color: "bg-amber-100 text-amber-900",
+    color: "",
   },
-  needs_review: { label: () => "금지어로 막힘 (보내지 않았어요)", color: "bg-red-100 text-red-900" },
+  needs_review: { label: () => "금지어로 막힘 (보내지 않았어요)", color: "" },
 };
 
 function StatusBadge({ status, sentAt, failReason }: Pick<Props, "status" | "sentAt" | "failReason">) {
@@ -92,7 +92,7 @@ export function MessageCard(props: Props) {
     <li
       data-testid="outgoing-message"
       className={`flex flex-col gap-2 rounded border p-3 ${
-        blocked ? "border-red-600 bg-red-50" : "border-gray-300"
+        blocked ? "" : "border-gray-300"
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -104,7 +104,7 @@ export function MessageCard(props: Props) {
       </div>
 
       {blocked && (
-        <p role="alert" className="font-medium text-red-700">
+        <p role="alert" className="font-medium">
           보낼 수 없어요. 금지어·링크: {props.forbidden.join(", ")}
         </p>
       )}
@@ -158,7 +158,7 @@ export function MessageCard(props: Props) {
             </button>
             {props.editedMessageId && (
               <>
-                <span className="text-sm text-orange-700">고친 문안</span>
+                <span className="text-sm">고친 문안</span>
                 <form action={revertAction}>
                   <button
                     type="submit"
@@ -177,7 +177,7 @@ export function MessageCard(props: Props) {
       {props.answerLines.length > 0 && (
         <ul data-testid="answer-lines" className="flex flex-col gap-1 text-sm">
           {props.answerLines.map((line) => (
-            <li key={line} className="rounded bg-blue-50 px-2 py-1 text-blue-900">
+            <li key={line} className="rounded px-2 py-1">
               답 · {line}
             </li>
           ))}

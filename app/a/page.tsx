@@ -43,7 +43,7 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
     const { data, error } = await supabase.rpc("elder_me", { p_token_hash: deviceHash });
     if (error) {
       return (
-        <p role="alert" className="text-red-700">
+        <p role="alert" className="">
           잠시 뒤에 다시 열어 주세요. (오류 코드: {error.code ?? "없음"})
         </p>
       );
@@ -90,14 +90,14 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
       {justConnected && (
         <p
           role="status"
-          className="rounded-lg border-2 border-green-700 bg-green-50 p-4 text-2xl font-bold text-green-900"
+          className="rounded-lg border-2 p-4 text-2xl font-bold"
         >
           {callName}님, 연결됐어요
         </p>
       )}
       <p className="text-2xl font-bold">{callName}님, 안녕하세요.</p>
       {notifiedNames.map((n) => (
-        <p key={n} data-testid="guardian-notice" className="rounded-lg bg-blue-50 p-4 text-2xl">
+        <p key={n} data-testid="guardian-notice" className="rounded-lg p-4 text-2xl">
           {guardianNotifiedNote(n)}
         </p>
       ))}
@@ -107,7 +107,7 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
         </p>
       )}
       {todayError ? (
-        <p role="alert" className="text-2xl font-medium text-red-700">
+        <p role="alert" className="text-2xl font-medium">
           물음을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.
         </p>
       ) : pending.length > 0 ? (

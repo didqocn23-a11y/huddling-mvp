@@ -78,7 +78,7 @@ export function SampleConsent(props: Props) {
         )}
       </p>
       {changedAfterConsent && (
-        <p className="text-sm text-orange-700">
+        <p className="text-sm">
           견본이 바뀌어요. 저장하면 동의를 다시 받아야 해요.
         </p>
       )}

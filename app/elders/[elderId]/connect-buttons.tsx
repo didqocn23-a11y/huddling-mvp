@@ -66,12 +66,12 @@ export function TestPushButton({ deviceId }: { deviceId: string }) {
       <button
         type="submit"
         disabled={pending}
-        className="rounded border border-green-700 px-2 py-1 text-sm text-green-800 disabled:opacity-50"
+        className="rounded border px-2 py-1 text-sm disabled:opacity-50"
       >
         {pending ? "보내는 중…" : "시험 알림 보내기"}
       </button>
       {state.status === "sent" && (
-        <p role="status" className="text-sm text-green-800">
+        <p role="status" className="text-sm">
           보냈어요. 휴대폰에 알림이 왔는지 봐 주세요.
         </p>
       )}

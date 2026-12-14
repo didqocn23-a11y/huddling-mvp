@@ -22,7 +22,7 @@ export function ItemToggle({ itemId, active }: { itemId: string; active: boolean
         {pending ? "바꾸는 중…" : active ? "끄기" : "켜기"}
       </button>
       {state.status === "error" && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm">
           {state.message}
         </p>
       )}

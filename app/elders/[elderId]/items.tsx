@@ -47,7 +47,7 @@ export async function ItemsSection({ elderId }: { elderId: string }) {
                 ·{" "}
                 {item.institution} · {formatDue(item)}
                 {item.is_tax && (
-                  <span className="ml-2 rounded bg-yellow-100 px-1 text-sm text-yellow-900">
+                  <span className="ml-2 rounded px-1 text-sm">
                     세금
                   </span>
                 )}

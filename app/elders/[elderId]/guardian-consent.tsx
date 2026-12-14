@@ -37,7 +37,7 @@ export function GuardianConsent({
         {pending ? "저장 중…" : "저장"}
       </button>
       {state.status === "error" && (
-        <span role="alert" className="text-red-700">
+        <span role="alert" className="">
           {state.message}
         </span>
       )}

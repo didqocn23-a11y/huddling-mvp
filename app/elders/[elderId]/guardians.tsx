@@ -87,7 +87,7 @@ export async function GuardiansSection({ elder }: { elder: Elder }) {
         ) : (
           <p
             data-testid="need-sample-consent"
-            className="rounded border border-orange-400 bg-orange-50 p-3 text-orange-900"
+            className="rounded border p-3"
           >
             {NEED_SAMPLE_CONSENT}
           </p>
@@ -117,7 +117,7 @@ export async function GuardiansSection({ elder }: { elder: Elder }) {
                     <span
                       className={`rounded px-2 py-0.5 text-sm ${
                         notify
-                          ? "bg-green-100 text-green-900"
+                          ? ""
                           : "bg-gray-100 text-gray-700"
                       }`}
                     >
@@ -158,7 +158,7 @@ function Step({
       <h3 className="flex flex-wrap items-center gap-2 font-medium">
         <span className="rounded-full bg-black px-2 text-sm text-white">{number}단계</span>
         {title}
-        {done && <span className="text-sm text-green-800">✓ {done}</span>}
+        {done && <span className="text-sm">✓ {done}</span>}
       </h3>
       {children}
     </div>

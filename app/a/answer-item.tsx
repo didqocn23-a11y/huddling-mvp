@@ -17,7 +17,7 @@ import { answerQuestion } from "./actions";
 // 한 번 답하면 고맙다는 말만 남는다. 바꾸는 버튼은 두지 않는다 (12/14 사용자 결정).
 
 const BIG = "rounded-lg px-4 py-5 text-2xl font-bold disabled:opacity-50";
-const MAIN = `${BIG} bg-green-700 text-white`;
+const MAIN = `${BIG} bg-black text-white`;
 const OTHER = `${BIG} border-2 border-gray-500 bg-white text-gray-900`;
 
 type Step =
@@ -99,14 +99,14 @@ export function AnswerItem({
         <p
           role="status"
           data-testid="answer-thanks"
-          className="rounded-lg border-2 border-green-700 bg-green-50 p-4 text-2xl font-bold leading-snug text-green-900"
+          className="rounded-lg border-2 p-4 text-2xl font-bold leading-snug"
         >
           {step.text}
         </p>
       )}
 
       {error && (
-        <p role="alert" className="text-2xl font-medium text-red-700">
+        <p role="alert" className="text-2xl font-medium">
           {error}
         </p>
       )}

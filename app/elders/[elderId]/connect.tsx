@@ -111,8 +111,8 @@ export async function ConnectSection({ elderId }: { elderId: string }) {
                         data-testid="push-status"
                         className={
                           push === "on"
-                            ? "text-sm font-medium text-green-800"
-                            : "text-sm font-medium text-amber-800"
+                            ? "text-sm font-medium"
+                            : "text-sm font-medium"
                         }
                       >
                         {push === "on"

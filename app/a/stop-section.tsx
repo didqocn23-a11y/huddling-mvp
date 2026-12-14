@@ -70,12 +70,12 @@ export function StopSection() {
         type="button"
         disabled={sending}
         onClick={() => setAsking(false)}
-        className={`${BIG} bg-green-700 text-white`}
+        className={`${BIG} bg-black text-white`}
       >
         {STOP_CANCEL}
       </button>
       {error && (
-        <p role="alert" className="text-xl font-medium text-red-700">
+        <p role="alert" className="text-xl font-medium">
           {error}
         </p>
       )}
