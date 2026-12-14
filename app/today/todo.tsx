@@ -1,0 +1,151 @@
+import Link from "next/link";
+import { createClient, requirePageUser } from "@/lib/supabase/server";
+import { formatMonthDay, todayKst } from "@/lib/dates";
+import { addDays, ELDER_ANSWER_DAYS } from "@/lib/schedule";
+import {
+  replyLabel,
+  TODO_NONE,
+  TODO_NOT_DELIVERED,
+  TODO_TITLE,
+  TODO_UNPAID,
+  TODO_WAITING,
+} from "@/lib/messages";
+import { ErrorText } from "@/components/ui";
+import { withCode } from "@/lib/form";
+
+type Reply = { kind: string; reason: string | null; source: string; recorded_at: string };
+type LinkedMessage = { kind: string; status: string; send_date: string; guardian_id: string | null };
+
+type Line = {
+  key: string;
+  elderId: string;
+  text: string;
+  tone: "amber" | "red" | "gray";
+  testId: string;
+};
+
+const TONE = {
+  amber: "border-amber-600 bg-amber-50 text-amber-900",
+  red: "border-red-600 bg-red-50 text-red-900",
+  gray: "border-gray-300 bg-white text-gray-900",
+} as const;
+
+// 발신인 '오늘' 맨 위: 지금 할 일 (S13).
+// - 알림 안 닿음: 오늘 다음 날 묻기가 안 닿은 분 (S11) → 전화로 여쭙는다
+// - 미납 확인 ★: '아직 안 냈어요'·'모르겠어요'인 회차. '나갔어요'가 기록될 때까지 남는다 (12/14 사용자 결정)
+// - 답 기다림: 물음이 나갔는데(또는 안 닿았는데) 아직 답이 없는 회차 (최근 14일, 어르신 화면과 같게)
+export async function TodoNow() {
+  await requirePageUser();
+
+  const today = todayKst();
+  const supabase = await createClient();
+  const [elders, failedToday, occurrences] = await Promise.all([
+    supabase.from("elders").select("id, call_name"),
+    supabase
+      .from("messages")
+      .select("elder_id")
+      .eq("send_date", today)
+      .eq("kind", "ask_d1")
+      .is("guardian_id", null)
+      .eq("status", "failed"),
+    supabase
+      .from("occurrences")
+      .select(
+        "id, elder_id, d0, state, items(name, institution), replies(kind, reason, source, recorded_at), message_occurrences(messages(kind, status, send_date, guardian_id))",
+      )
+      .in("state", ["pending", "unpaid"])
+      .order("d0", { ascending: true }),
+  ]);
+
+  const failed = [elders, failedToday, occurrences].find((r) => r.error);
+  if (failed?.error) {
+    return (
+      <ErrorText>
+        {withCode("지금 할 일을 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요.", failed.error)}
+      </ErrorText>
+    );
+  }
+
+  const name = new Map((elders.data ?? []).map((e) => [e.id, `${e.call_name}님`]));
+  const since = addDays(today, -ELDER_ANSWER_DAYS);
+  const lines: Line[] = [];
+
+  for (const m of failedToday.data ?? []) {
+    lines.push({
+      key: `failed-${m.elder_id}`,
+      elderId: m.elder_id,
+      text: `${name.get(m.elder_id) ?? "?"} — ${TODO_NOT_DELIVERED}`,
+      tone: "amber",
+      testId: "not-delivered-banner",
+    });
+  }
+
+  for (const o of occurrences.data ?? []) {
+    const item = (Array.isArray(o.items) ? o.items[0] : o.items) as
+      | { name: string; institution: string }
+      | null;
+    const what = `${name.get(o.elder_id) ?? "?"} · ${item ? `${item.name}(${item.institution})` : "?"} ${formatMonthDay(o.d0)}`;
+
+    if (o.state === "unpaid") {
+      const latest = ((o.replies ?? []) as Reply[])
+        .slice()
+        .sort((a, b) => b.recorded_at.localeCompare(a.recorded_at))[0];
+      lines.push({
+        key: o.id,
+        elderId: o.elder_id,
+        text: `${TODO_UNPAID} ${what}${latest ? ` — ${replyLabel(latest.kind, latest.reason, latest.source)}` : ""}`,
+        tone: "red",
+        testId: "todo-unpaid",
+      });
+      continue;
+    }
+
+    // 답 기다림: 이미 여쭌 회차만 (미리 보기·보내는 중은 아직 아님)
+    const asked = ((o.message_occurrences ?? []) as { messages: LinkedMessage | LinkedMessage[] | null }[])
+      .flatMap((mo) => (Array.isArray(mo.messages) ? mo.messages : mo.messages ? [mo.messages] : []))
+      .some(
+        (m) =>
+          m.kind === "ask_d1" &&
+          m.guardian_id === null &&
+          (m.status === "sent" || m.status === "failed") &&
+          m.send_date >= since,
+      );
+    if (asked) {
+      lines.push({
+        key: o.id,
+        elderId: o.elder_id,
+        text: `${TODO_WAITING} ${what}`,
+        tone: "gray",
+        testId: "todo-waiting",
+      });
+    }
+  }
+
+  // 안 닿음 → 미납 ★ → 답 기다림 순서
+  const order: Line["tone"][] = ["amber", "red", "gray"];
+  lines.sort((a, b) => order.indexOf(a.tone) - order.indexOf(b.tone));
+
+  return (
+    <section className="flex flex-col gap-2" data-testid="todo-now">
+      <h2 className="font-bold">{TODO_TITLE}</h2>
+      {lines.length === 0 ? (
+        <p className="text-gray-600">{TODO_NONE}</p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {lines.map((line) => (
+            <li key={line.key}>
+              <Link
+                href={`/elders/${line.elderId}#answers`}
+                data-testid={line.testId}
+                role={line.tone === "amber" ? "alert" : undefined}
+                className={`block rounded border-2 p-3 font-medium ${TONE[line.tone]}`}
+              >
+                {line.text}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

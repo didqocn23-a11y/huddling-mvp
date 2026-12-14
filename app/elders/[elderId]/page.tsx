@@ -8,6 +8,7 @@ import { ElderForm } from "../elder-form";
 import { ItemsSection } from "./items";
 import { GuardiansSection } from "./guardians";
 import { ConnectSection } from "./connect";
+import { AnswersSection } from "./answers";
 import { ErrorText } from "@/components/ui";
 
 
@@ -80,6 +81,8 @@ async function ElderDetail({ elderId }: { elderId: string }) {
           {marks.length > 0 ? ` · ${marks.join(" · ")}` : ""}
         </dd>
       </dl>
+
+      <AnswersSection elderId={elder.id} />
 
       <ItemsSection elderId={elder.id} />
 

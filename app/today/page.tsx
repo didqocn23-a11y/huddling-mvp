@@ -8,6 +8,7 @@ import { NO_REPLY_YET, replyLabel } from "@/lib/messages";
 import { addDays, isValidDate, weekday } from "@/lib/schedule";
 import { signOut } from "../login/actions";
 import { WeekList } from "./week-list";
+import { TodoNow } from "./todo";
 import { Button, ErrorText } from "@/components/ui";
 import { withCode } from "@/lib/form";
 
@@ -23,6 +24,9 @@ export default function TodayPage({ searchParams }: PageProps<"/today">) {
           어르신 목록
         </Link>
       </nav>
+      <Suspense fallback={<p>불러오는 중…</p>}>
+        <TodoNow />
+      </Suspense>
       <Suspense fallback={<p>불러오는 중…</p>}>
         {searchParams.then(({ date }) => (
           <Outgoing date={typeof date === "string" ? date : undefined} />
@@ -101,7 +105,7 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
     .lte("d0", sunday);
   const replies = await supabase
     .from("replies")
-    .select("occurrence_id, kind, reason, recorded_at")
+    .select("occurrence_id, kind, reason, source, recorded_at")
     .in("occurrence_id", (occurrences.data ?? []).map((o) => o.id))
     .order("recorded_at", { ascending: false });
 
@@ -151,7 +155,10 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
   });
 
   // 회차(항목·나가는 날)마다 어르신 답. 답이 여러 번이면 가장 나중 것 (S12)
-  const latestReply = new Map<string, { kind: string; reason: string | null }>();
+  const latestReply = new Map<
+    string,
+    { kind: string; reason: string | null; source: string | null }
+  >();
   for (const r of replies.data ?? []) {
     if (!latestReply.has(r.occurrence_id)) latestReply.set(r.occurrence_id, r);
   }
@@ -160,29 +167,12 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
     const reply = latestReply.get(o.id);
     answers.set(
       `${o.item_id}|${o.due_date}`,
-      reply ? replyLabel(reply.kind, reply.reason) : NO_REPLY_YET,
+      reply ? replyLabel(reply.kind, reply.reason, reply.source) : NO_REPLY_YET,
     );
   }
 
-  // 오늘 알림이 안 닿은 어르신 (S11, decisions D20: 발신인이 전화로 여쭙는다)
-  const elderName = new Map((elders.data ?? []).map((e) => [e.id, e.call_name as string]));
-  const notDelivered = (edited.data ?? []).filter(
-    (m) => m.send_date === today && m.status === "failed",
-  );
-
   return (
     <section className="flex flex-col gap-3">
-      {notDelivered.length > 0 && (
-        <p
-          role="alert"
-          data-testid="not-delivered-banner"
-          className="rounded border-2 border-amber-600 bg-amber-50 p-3 font-medium text-amber-900"
-        >
-          알림이 안 닿은 어르신이 있어요:{" "}
-          {notDelivered.map((m) => `${elderName.get(m.elder_id) ?? "?"}님`).join(", ")} (전화로
-          여쭤 주세요)
-        </p>
-      )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-bold">
           {formatMonthDay(monday)} ~ {formatMonthDay(sunday)}

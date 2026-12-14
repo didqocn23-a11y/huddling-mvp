@@ -120,8 +120,8 @@ export const NOTHING_TO_ASK = "오늘은 여쭐 게 없어요.";
 
 export const NO_REPLY_YET = "아직 답 없음";
 
-// 발신인 화면에 보이는 답 ('미납 확인 ★ · 잊음')
-export function replyLabel(kind: string, reason: string | null) {
+// 발신인 화면에 보이는 답 ('미납 확인 ★ · 잊음', 발신인이 적었으면 '(손 기록)')
+export function replyLabel(kind: string, reason: string | null, source?: string | null) {
   const base =
     kind === "paid"
       ? "나갔어요"
@@ -131,8 +131,33 @@ export function replyLabel(kind: string, reason: string | null) {
           ? "미납 확인 ★ (모르겠어요)"
           : kind;
   const reasonLabel = REASON_BUTTONS.find((r) => r.reason === reason)?.label;
-  return reasonLabel ? `${base} · ${reasonLabel}` : base;
+  const label = reasonLabel ? `${base} · ${reasonLabel}` : base;
+  return source === "sender" ? `${label} (손 기록)` : label;
 }
+
+// ---------- 발신인 대신 기록·답 현황 (S13, decisions D9·D24) ----------
+
+export const RECORD_TITLE = "회차와 답";
+export const RECORD_EMPTY = "아직 여쭌 회차가 없어요. 다음 날 묻기가 나가면 여기에 생겨요.";
+export const RECORD_OPEN = "대신 기록하기";
+export const RECORD_FIX = "답 고치기";
+export const RECORD_CLOSE = "닫기";
+export const RECORD_SAVE = "기록하기";
+export const RECORD_SAVED = "기록했어요.";
+export const RECORD_KIND_LABEL = "어르신 답";
+export const RECORD_REASON_LABEL = "까닭 (몰라도 괜찮아요)";
+export const RECORD_NO_REASON = "모름·안 물음";
+export const RECORD_NOTE_LABEL = "메모 (그분 말을 짧게, 100자까지)";
+export const RECORD_NOTE_HINT = "금액·계좌번호는 적지 마세요.";
+export const RECORD_NOTE_MAX = 100;
+export const RECORD_HISTORY = "앞선 답";
+
+// '지금 할 일' (/today 맨 위)
+export const TODO_TITLE = "지금 할 일";
+export const TODO_NONE = "지금 할 일이 없어요.";
+export const TODO_WAITING = "답 기다림";
+export const TODO_UNPAID = "미납 확인 ★";
+export const TODO_NOT_DELIVERED = "알림 안 닿음 — 전화로 여쭤 주세요";
 
 // ---------- 금지어·링크 검사 (지킬 것 2, decisions D14) ----------
 

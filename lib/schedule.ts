@@ -16,6 +16,9 @@ export const TIMELINE = {
   last: 45,
 } as const;
 
+// 어르신 화면에 물음이 남는 날수. DB 함수 elder_today·elder_answer의 14와 같게 둔다 (S12).
+export const ELDER_ANSWER_DAYS = 14;
+
 type Item = { repeat: string; due_day: number; due_month: number | null };
 
 const pad = (n: number) => String(n).padStart(2, "0");
