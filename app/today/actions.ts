@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isUuid, requireUser, withCode } from "@/lib/action-helpers";
 import { linkOccurrences, saveOccurrences, type AskItemRef } from "@/lib/ask-messages";
 import { isValidDate } from "@/lib/schedule";
+import { ASK_KINDS } from "@/lib/outgoing";
 
 export type EditState =
   | { status: "idle" }
@@ -28,6 +29,8 @@ export async function saveMessageEdit(
   const sendTime = String(formData.get("send_time") ?? "");
   const greetingLineId = String(formData.get("greeting_line_id") ?? "");
   const body = String(formData.get("body") ?? "").trim();
+  const rawKind = String(formData.get("kind") ?? "");
+  const kind = (ASK_KINDS as readonly string[]).includes(rawKind) ? rawKind : "ask_d1";
 
   let items: AskItemRef[] = [];
   try {
@@ -74,7 +77,7 @@ export async function saveMessageEdit(
     .select("id, status")
     .eq("elder_id", elderId)
     .eq("send_date", sendDate)
-    .eq("kind", "ask_d1")
+    .in("kind", ASK_KINDS)
     .is("guardian_id", null)
     .maybeSingle();
   if (findError) {
@@ -98,7 +101,7 @@ export async function saveMessageEdit(
       .insert({
         operator_id: user.id,
         elder_id: elderId,
-        kind: "ask_d1",
+        kind,
         send_date: sendDate,
         send_time: sendTime,
         body,

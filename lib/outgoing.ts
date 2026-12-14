@@ -2,7 +2,11 @@
 // DB를 읽지 않는 순수 계산이다. 읽어 온 값을 넘겨받는다.
 
 import { elderAskBody, findForbidden, pickGreeting } from "./messages";
-import { occurrenceForDay, statusOn, TIMELINE } from "./schedule";
+import { addDays, occurrenceForDay, statusOn, TIMELINE } from "./schedule";
+
+// 어르신께 묻는 문자 종류. 하루 한 통에 처음 묻기와 3일째 다시 묻기를 묶는다 (S16).
+// 다시 묻기만 있는 날은 'ask_d3', 하나라도 처음 묻기가 있으면 'ask_d1'.
+export const ASK_KINDS = ["ask_d1", "ask_d3"] as const;
 
 type Elder = {
   id: string;
@@ -22,13 +26,23 @@ type Item = {
   kind: string; // 항목 종류 (D25)
 };
 type Greeting = { id: string; item_kind: string | null; text: string };
+// 이미 저장된 회차 (상태를 보려고)
+type KnownOccurrence = { item_id: string; due_date: string; state: string };
 
 export type AskPreview = {
   elderId: string;
   elderName: string;
   sendDate: string;
   sendTime: string; // "HH:MM"
-  items: { itemId: string; name: string; institution: string; dueDate: string; d0: string }[];
+  kind: (typeof ASK_KINDS)[number];
+  items: {
+    itemId: string;
+    name: string;
+    institution: string;
+    dueDate: string;
+    d0: string;
+    reask: boolean; // 3일째 다시 여쭘 (S16)
+  }[];
   greetingLineId: string | null;
   body: string;
   forbidden: string[];
@@ -54,19 +68,49 @@ export function buildAskD1Previews(input: {
   greetings: Greeting[];
   // 어르신마다 바로 전에 보낸 안부 문장 ID
   lastGreetingByElder: Map<string, string>;
+  // 저장된 회차 (그날 앞뒤 회차가 들어 있으면 된다). 답한 회차는 다시 묻지 않는다.
+  occurrences: KnownOccurrence[];
+  // 오늘 (아직 안 온 날의 다시 묻기를 '답이 없으면'으로 미리 보여 주려고)
+  today: string;
+  // 이미 보냈거나 보내는 중인 문자에 묶인 회차 "보낸날|항목ID|나가는날".
+  // 그 뒤에 답했어도 보낸 문자는 목록에서 사라지지 않게 그대로 둔다.
+  locked?: Set<string>;
 }): AskPreview[] {
+  const known = new Map(input.occurrences.map((o) => [`${o.item_id}|${o.due_date}`, o.state]));
   const previews: AskPreview[] = [];
 
   for (const elder of input.elders) {
     // 그날 '진행 중'인 어르신에게만 묻는다 (decisions D12, S14: 이번 달만 쉬면 다음 달부터 다시)
     if (statusOn(elder, input.date) !== "active") continue;
 
-    const hits = input.items
-      .filter((item) => item.elder_id === elder.id)
-      .map((item) => {
+    const elderItems = input.items.filter((item) => item.elder_id === elder.id);
+    const hits = [
+      // D+1 처음 묻기. 그 전에 답이 기록됐으면(발신인 대신 기록) 묻지 않는다 (D10)
+      ...elderItems.map((item) => {
         const occ = occurrenceForDay(item, input.date, TIMELINE.askFirst, input.holidays);
-        return occ ? { item, ...occ } : null;
-      })
+        if (!occ) return null;
+        const key = `${item.id}|${occ.dueDate}`;
+        const state = known.get(key);
+        const sent = input.locked?.has(`${input.date}|${key}`);
+        if (!sent && state && state !== "pending") return null;
+        return { item, ...occ, reask: false };
+      }),
+      // D+3 다시 묻기: 아직 답이 없는 회차만 (S16, D10).
+      // 저장된 회차가 없으면 D+1이 아직 안 온 경우만 '답이 없으면'으로 미리 보여 준다.
+      ...elderItems.map((item) => {
+        const occ = occurrenceForDay(item, input.date, TIMELINE.askAgain, input.holidays);
+        if (!occ) return null;
+        const key = `${item.id}|${occ.dueDate}`;
+        const state = known.get(key);
+        const sent = input.locked?.has(`${input.date}|${key}`);
+        if (sent) return { item, ...occ, reask: true };
+        if (input.date < input.today) return null; // 지난날인데 보낸 문자에 없으면 안 물은 것
+        if (state ? state !== "pending" : addDays(occ.d0, TIMELINE.askFirst) < input.today) {
+          return null;
+        }
+        return { item, ...occ, reask: true };
+      }),
+    ]
       .filter((x) => x !== null)
       .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
     if (hits.length === 0) continue;
@@ -83,19 +127,21 @@ export function buildAskD1Previews(input: {
       d0: h.d0,
       kind: h.item.kind,
     }));
-    const body = elderAskBody(greeting?.text ?? "", askItems).trim();
+    const body = elderAskBody(greeting?.text ?? "", askItems, input.date).trim();
 
     previews.push({
       elderId: elder.id,
       elderName: elder.call_name,
       sendDate: input.date,
       sendTime: String(elder.contact_time).slice(0, 5),
+      kind: hits.every((h) => h.reask) ? "ask_d3" : "ask_d1",
       items: hits.map((h) => ({
         itemId: h.item.id,
         name: h.item.name,
         institution: h.item.institution,
         dueDate: h.dueDate,
         d0: h.d0,
+        reask: h.reask,
       })),
       greetingLineId: greeting?.id ?? null,
       body,

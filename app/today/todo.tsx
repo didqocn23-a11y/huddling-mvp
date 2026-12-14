@@ -3,6 +3,7 @@ import { createClient, requirePageUser } from "@/lib/supabase/server";
 import { formatMonthDay, formatTimeKst, todayKst, toKstDate } from "@/lib/dates";
 import { maskPhone } from "@/lib/elders";
 import { HelpCard } from "./help-card";
+import { ASK_KINDS } from "@/lib/outgoing";
 import { addDays, ELDER_ANSWER_DAYS, STOP_NOTICE_DAYS } from "@/lib/schedule";
 import {
   guardianHelpText,
@@ -49,7 +50,7 @@ export async function TodoNow() {
       .from("messages")
       .select("elder_id")
       .eq("send_date", today)
-      .eq("kind", "ask_d1")
+      .in("kind", ASK_KINDS)
       .is("guardian_id", null)
       .eq("status", "failed"),
     supabase
@@ -147,7 +148,7 @@ export async function TodoNow() {
       .flatMap((mo) => (Array.isArray(mo.messages) ? mo.messages : mo.messages ? [mo.messages] : []))
       .some(
         (m) =>
-          m.kind === "ask_d1" &&
+          (ASK_KINDS as readonly string[]).includes(m.kind) &&
           m.guardian_id === null &&
           (m.status === "sent" || m.status === "failed") &&
           m.send_date >= since,

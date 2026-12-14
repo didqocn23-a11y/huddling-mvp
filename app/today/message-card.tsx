@@ -14,6 +14,7 @@ type Props = {
   elderName: string;
   sendDate: string;
   sendTime: string;
+  kind: string; // ask_d1 / ask_d3 (S16)
   body: string;
   forbidden: string[];
   itemsLabel: string;
@@ -113,6 +114,7 @@ export function MessageCard(props: Props) {
           <input type="hidden" name="elder_id" value={props.elderId} />
           <input type="hidden" name="send_date" value={props.sendDate} />
           <input type="hidden" name="send_time" value={props.sendTime} />
+          <input type="hidden" name="kind" value={props.kind} />
           <input type="hidden" name="greeting_line_id" value={props.greetingLineId ?? ""} />
           <input type="hidden" name="items" value={JSON.stringify(props.items)} />
           <textarea

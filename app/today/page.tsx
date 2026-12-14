@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { createClient, requirePageUser } from "@/lib/supabase/server";
 import { formatMonthDay, todayKst } from "@/lib/dates";
-import { buildAskD1Previews } from "@/lib/outgoing";
+import { ASK_KINDS, buildAskD1Previews } from "@/lib/outgoing";
 import { lastGreetingByElder } from "@/lib/ask-messages";
 import { NO_REPLY_YET, replyLabel } from "@/lib/messages";
 import { addDays, isValidDate, statusOn, weekday } from "@/lib/schedule";
@@ -84,7 +84,7 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
       .select("id, elder_id, body, send_date, status, edited, sent_at, fail_reason")
       .gte("send_date", monday)
       .lte("send_date", sunday)
-      .eq("kind", "ask_d1")
+      .in("kind", ASK_KINDS)
       .is("guardian_id", null),
     // 어르신마다 바로 전에 보낸 안부 문장 (겹치지 않게).
     // 실제 보내기(lib/send-asks.ts)와 같이 '보냄'인 문자만 센다 → 미리 보기 = 실제 문장 (12/14 사용자 결정)
@@ -100,7 +100,7 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
   // 이번 주 문자에 묶인 회차와 어르신 답 (S12). 회차의 나간 날(D0)은 보낸 날보다 앞선다.
   const occurrences = await supabase
     .from("occurrences")
-    .select("id, item_id, due_date, state")
+    .select("id, item_id, due_date, state, message_occurrences(messages(send_date, status, kind, guardian_id))")
     .gte("d0", addDays(monday, -31))
     .lte("d0", sunday);
   const replies = await supabase
@@ -121,6 +121,20 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
   }
 
   const holidaySet = new Set((holidays.data ?? []).map((h) => h.date));
+
+  // 이미 보냈거나 보내는 중인 묻기 문자에 묶인 회차 (그 뒤 답했어도 그날 목록에 남긴다, S16)
+  const locked = new Set<string>();
+  for (const o of occurrences.data ?? []) {
+    for (const mo of (o.message_occurrences ?? []) as { messages: unknown }[]) {
+      const list = (Array.isArray(mo.messages) ? mo.messages : [mo.messages]) as
+        | { send_date: string; status: string; kind: string; guardian_id: string | null }[];
+      for (const m of list) {
+        if (!m || m.guardian_id !== null || m.status === "preview") continue;
+        if (!(ASK_KINDS as readonly string[]).includes(m.kind)) continue;
+        locked.add(`${m.send_date}|${o.item_id}|${o.due_date}`);
+      }
+    }
+  }
   const activeElders = (elders.data ?? []).filter((e) => statusOn(e, today) === "active");
   const activeElderIds = new Set(activeElders.map((e) => e.id));
   const activeItems = (items.data ?? []).filter((i) => activeElderIds.has(i.elder_id));
@@ -150,6 +164,9 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
       holidays: holidaySet,
       greetings: greetings.data ?? [],
       lastGreetingByElder: lastGreetings,
+      occurrences: occurrences.data ?? [],
+      today,
+      locked,
     });
     return { date, previews, editedByElder };
   });

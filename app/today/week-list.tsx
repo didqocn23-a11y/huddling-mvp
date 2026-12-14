@@ -1,4 +1,4 @@
-import { findForbidden, NO_REPLY_YET } from "@/lib/messages";
+import { findForbidden, NO_REPLY_YET, REASK_LABEL } from "@/lib/messages";
 import type { AskPreview } from "@/lib/outgoing";
 import { formatDateWithWeekday } from "@/lib/schedule";
 import { MessageCard } from "./message-card";
@@ -73,10 +73,13 @@ export function WeekList({
                       elderName={p.elderName}
                       sendDate={p.sendDate}
                       sendTime={p.sendTime}
+                      kind={p.kind}
                       body={body}
                       forbidden={saved ? findForbidden(body) : p.forbidden}
                       itemsLabel={p.items
-                        .map((i) => `${i.name}(${i.institution})`)
+                        .map(
+                          (i) => `${i.name}(${i.institution})${i.reask ? ` · ${REASK_LABEL}` : ""}`,
+                        )
                         .join(", ")}
                       items={p.items.map(({ itemId, dueDate, d0 }) => ({
                         itemId,

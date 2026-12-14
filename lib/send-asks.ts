@@ -2,10 +2,10 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { todayKst } from "./dates";
 import { findForbidden } from "./messages";
-import { buildAskD1Previews } from "./outgoing";
+import { ASK_KINDS, buildAskD1Previews } from "./outgoing";
 import { lastGreetingByElder, linkOccurrences, saveOccurrences } from "./ask-messages";
 import { sendToSubscriptions } from "./push";
-import { statusOn } from "./schedule";
+import { addDays, statusOn } from "./schedule";
 
 // S11. 10분마다 불려서, 지금부터 10분 안에 연락 시간이 오는 '진행 중' 어르신께
 // 그날 '다음 날 안부' 알림을 보낸다. 계산은 S7 미리 보기와 같은 buildAskD1Previews.
@@ -95,7 +95,7 @@ export async function sendDueAsks(db: SupabaseClient, now = new Date()): Promise
   const elderIds = dueElders.map((e) => e.id);
   const operatorIds = [...new Set(dueElders.map((e) => e.operator_id))];
 
-  const [items, holidays, greetings, lastSent, todays] = await Promise.all([
+  const [items, holidays, greetings, lastSent, todays, occurrences] = await Promise.all([
     db
       .from("items")
       .select("id, elder_id, name, institution, repeat, due_day, due_month, kind")
@@ -117,10 +117,18 @@ export async function sendDueAsks(db: SupabaseClient, now = new Date()): Promise
       .select("id, elder_id, body, status")
       .in("elder_id", elderIds)
       .eq("send_date", date)
-      .eq("kind", "ask_d1")
+      .in("kind", ASK_KINDS)
       .is("guardian_id", null),
+    // 답한 회차는 다시 묻지 않으려고 (S16). D+3을 넉넉히 덮는다.
+    db
+      .from("occurrences")
+      .select("item_id, due_date, state")
+      .in("elder_id", elderIds)
+      .gte("d0", addDays(date, -40)),
   ]);
-  for (const r of [items, holidays, greetings, lastSent, todays]) if (r.error) throw r.error;
+  for (const r of [items, holidays, greetings, lastSent, todays, occurrences]) {
+    if (r.error) throw r.error;
+  }
 
   // '보냄'인 문자만 지난번으로 센다. '오늘' 화면 미리 보기도 같은 기준 (12/14 사용자 결정)
   const lastGreetings = lastGreetingByElder(lastSent.data ?? []);
@@ -142,6 +150,8 @@ export async function sendDueAsks(db: SupabaseClient, now = new Date()): Promise
         (g) => g.operator_id === null || g.operator_id === operatorId,
       ),
       lastGreetingByElder: lastGreetings,
+      occurrences: occurrences.data ?? [],
+      today: date,
     });
 
     for (const preview of previews) {
@@ -198,7 +208,7 @@ async function sendOne(
       .insert({
         operator_id: operatorId,
         elder_id: preview.elderId,
-        kind: "ask_d1",
+        kind: preview.kind,
         send_date: preview.sendDate,
         send_time: preview.sendTime,
         body: preview.body,

@@ -59,8 +59,9 @@ export function askLine(item: AskItem, today?: string) {
 export const ANSWER_LINE = "아래 버튼을 눌러 알려 주세요.";
 
 // 다음 날 묻는 문자: [1] 안부 / [2] 항목마다 한 줄 / [3] 답하는 법
-export function elderAskBody(greeting: string, items: AskItem[]) {
-  return [greeting, ...items.map((item) => askLine(item)), ANSWER_LINE].join("\n");
+// sendDate: 보내는 날. D+1이면 "어제(12/15)", 다시 묻기(D+3)면 "12/15에"
+export function elderAskBody(greeting: string, items: AskItem[], sendDate?: string) {
+  return [greeting, ...items.map((item) => askLine(item, sendDate)), ANSWER_LINE].join("\n");
 }
 
 type GreetingLine = { id: string; item_kind: string | null; text: string };
@@ -119,6 +120,9 @@ export const ALL_ANSWERED = "오늘은 다 됐어요.";
 export const NOTHING_TO_ASK = "오늘은 여쭐 게 없어요.";
 
 export const NO_REPLY_YET = "아직 답 없음";
+
+// 발신인 미리 보기: 3일째 다시 여쭙는 항목 (S16)
+export const REASK_LABEL = "다시 여쭘(3일째)";
 
 // 발신인 화면에 보이는 답 ('미납 확인 ★ · 잊음', 발신인이 적었으면 '(손 기록)')
 export function replyLabel(kind: string, reason: string | null, source?: string | null) {
