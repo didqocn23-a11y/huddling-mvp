@@ -157,6 +157,33 @@ export const RESUME_BUTTON = "다시 시작";
 export const RESUMED = "다시 시작했어요. 다음 물음부터 나가요.";
 export const TODO_STOPPED = "알림을 아예 끄셨어요 — 다시 시작은 어르신이 말씀하실 때만";
 
+// ---------- 도와주세요 (S15, decisions D13·D22) ----------
+
+// 어르신 화면
+export const HELP_BUTTON = "도와주세요";
+export const CALL_119 = "119 전화";
+export function helpSentNote(senderLabel: string | null) {
+  return `${senderLabel || SENDER_FALLBACK}께 알렸어요. 몸이 많이 아프시면 119에 전화하세요.`;
+}
+
+// 정해 두신 지정인께 연락드린 일 (몰래 알리지 않기, D13)
+export function guardianNotifiedNote(guardianName: string) {
+  return `정해 두신 대로 ${guardianName}님께 연락드렸어요.`;
+}
+
+// 지정인 문자 (발신인 휴대폰에서 보냄). 금액 없음.
+export function guardianHelpText(elderName: string) {
+  return `${elderName}님이 도와 달라고 하셨어요. 오늘 안부 전화 한번 부탁드려요.`;
+}
+
+// 발신인 '지금 할 일' 맨 위 빨간 칸
+export const TODO_HELP = "도와 달라고 하셨어요";
+export const HELP_NO_GUARDIAN = "동의한 지정인이 없어요 — 어디에 전화하면 되는지 함께 찾기";
+export const SMS_OPEN = "문자 보내기";
+export const SMS_MARK_SENT = "보냄";
+export const SMS_SENT = "보냄";
+export const HELP_HANDLED = "확인함";
+
 // ---------- 발신인 대신 기록·답 현황 (S13, decisions D9·D24) ----------
 
 export const RECORD_TITLE = "회차와 답";

@@ -161,3 +161,18 @@ export async function stopAlerts(mode: "month" | "all"): Promise<StopResult> {
     message: data === "not_connected" ? "이 휴대폰이 연결되어 있지 않아요." : "다시 눌러 주세요.",
   };
 }
+
+// 어르신이 "도와주세요"를 누르신다 (S15, decisions D13). 발신인 '지금 할 일' 맨 위에 빨갛게 뜬다.
+export async function askHelp(): Promise<StopResult> {
+  const deviceHash = await currentDeviceHash();
+  if (!deviceHash) {
+    return { status: "error", message: "이 휴대폰이 연결되어 있지 않아요." };
+  }
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("elder_help", { p_token_hash: deviceHash });
+  if (error) {
+    return { status: "error", message: withCode("잠시 뒤에 다시 눌러 주세요.", error) };
+  }
+  if (data === "ok") return { status: "ok" };
+  return { status: "error", message: "이 휴대폰이 연결되어 있지 않아요." };
+}

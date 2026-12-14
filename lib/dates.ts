@@ -16,6 +16,25 @@ export function toKstDate(iso: string) {
   }).format(new Date(iso));
 }
 
+// 저장된 때(timestamptz) → "오후 7:00" (한국 시간)
+export function formatTimeKst(iso: string) {
+  return new Intl.DateTimeFormat("ko-KR", {
+    timeZone: "Asia/Seoul",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(iso));
+}
+
+// 지금 한국 시간 "HH:MM"
+export function nowTimeKst() {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Seoul",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date());
+}
+
 // "2027-01-15" → "1/15"
 export function formatMonthDay(isoDate: string) {
   const [, m, d] = isoDate.split("-").map(Number);

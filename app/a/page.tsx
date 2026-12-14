@@ -5,10 +5,12 @@ import { ConnectForm } from "./connect-form";
 import { PushSetup } from "./push-setup";
 import { AnswerItem } from "./answer-item";
 import { StopSection } from "./stop-section";
+import { HelpButton } from "./help-button";
 import {
   ALL_ANSWERED,
   ANSWER_LINE,
   askLine,
+  guardianNotifiedNote,
   NOTHING_TO_ASK,
   PAUSED_NOTE,
   stoppedNote,
@@ -62,6 +64,8 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
         <p data-testid="stopped-note" className="rounded-lg bg-gray-100 p-4 text-2xl">
           {stoppedNote(senderLabel)}
         </p>
+        {/* 멈추셔도 도움 요청은 하실 수 있게 둔다 (S15, 안전) [가정] */}
+        <HelpButton senderLabel={senderLabel} />
       </section>
     );
   }
@@ -72,6 +76,11 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
     p_token_hash: deviceHash,
   });
   const questions = ((rows ?? []) as TodayRow[]).sort((a, b) => a.d0.localeCompare(b.d0));
+  // 정해 두신 지정인께 연락드린 일 (S15·S17, 몰래 알리지 않기 D13)
+  const { data: noticeRows } = await supabase.rpc("elder_notices", { p_token_hash: deviceHash });
+  const notifiedNames = [
+    ...new Set(((noticeRows ?? []) as { guardian_name: string }[]).map((n) => n.guardian_name)),
+  ];
   const pending = questions.filter((q) => q.state === "pending");
   const today = todayKst();
 
@@ -86,6 +95,11 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
         </p>
       )}
       <p className="text-2xl font-bold">{callName}님, 안녕하세요.</p>
+      {notifiedNames.map((n) => (
+        <p key={n} data-testid="guardian-notice" className="rounded-lg bg-blue-50 p-4 text-2xl">
+          {guardianNotifiedNote(n)}
+        </p>
+      ))}
       {status === "paused_month" && (
         <p data-testid="paused-note" className="rounded-lg bg-gray-100 p-4 text-2xl">
           {PAUSED_NOTE}
@@ -123,6 +137,7 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
           {questions.length > 0 ? ALL_ANSWERED : NOTHING_TO_ASK}
         </p>
       )}
+      <HelpButton senderLabel={senderLabel} />
       <PushSetup />
       {status === "active" && <StopSection />}
     </section>

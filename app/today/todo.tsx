@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { createClient, requirePageUser } from "@/lib/supabase/server";
-import { formatMonthDay, todayKst, toKstDate } from "@/lib/dates";
+import { formatMonthDay, formatTimeKst, todayKst, toKstDate } from "@/lib/dates";
+import { maskPhone } from "@/lib/elders";
+import { HelpCard } from "./help-card";
 import { addDays, ELDER_ANSWER_DAYS, STOP_NOTICE_DAYS } from "@/lib/schedule";
 import {
+  guardianHelpText,
   replyLabel,
   TODO_NONE,
   TODO_NOT_DELIVERED,
@@ -40,7 +43,7 @@ export async function TodoNow() {
 
   const today = todayKst();
   const supabase = await createClient();
-  const [elders, failedToday, occurrences] = await Promise.all([
+  const [elders, failedToday, occurrences, helps] = await Promise.all([
     supabase.from("elders").select("id, call_name, status, stopped_at"),
     supabase
       .from("messages")
@@ -56,9 +59,33 @@ export async function TodoNow() {
       )
       .in("state", ["pending", "unpaid"])
       .order("d0", { ascending: true }),
+    // 아직 '확인함'이 안 된 도움 요청 (S15)
+    supabase
+      .from("help_requests")
+      .select("id, elder_id, requested_at")
+      .is("handled_at", null)
+      .order("requested_at", { ascending: true }),
   ]);
 
-  const failed = [elders, failedToday, occurrences].find((r) => r.error);
+  // 도움 요청이 있는 어르신의 동의한 지정인과, 이미 '보냄'을 누른 문자
+  const helpIds = (helps.data ?? []).map((h) => h.id);
+  const helpElderIds = [...new Set((helps.data ?? []).map((h) => h.elder_id))];
+  const [guardians, helpSent] = await Promise.all([
+    supabase
+      .from("guardians")
+      .select("id, elder_id, call_name, phone")
+      .in("elder_id", helpElderIds)
+      .not("consent_date", "is", null)
+      .order("created_at", { ascending: true }),
+    supabase
+      .from("messages")
+      .select("help_request_id, guardian_id, sent_at")
+      .in("help_request_id", helpIds),
+  ]);
+
+  const failed = [elders, failedToday, occurrences, helps, guardians, helpSent].find(
+    (r) => r.error,
+  );
   if (failed?.error) {
     return (
       <ErrorText>
@@ -140,10 +167,39 @@ export async function TodoNow() {
   const order: Line["tone"][] = ["amber", "red", "gray"];
   lines.sort((a, b) => order.indexOf(a.tone) - order.indexOf(b.tone));
 
+  // 맨 위: 도와 달라고 하신 분 (D13)
+  const helpCards = (helps.data ?? []).map((h) => {
+    const elderName = (elders.data ?? []).find((e) => e.id === h.elder_id)?.call_name ?? "?";
+    return {
+      helpRequestId: h.id,
+      elderId: h.elder_id,
+      elderName,
+      requestedTime: formatTimeKst(h.requested_at),
+      smsText: guardianHelpText(elderName),
+      guardians: (guardians.data ?? [])
+        .filter((g) => g.elder_id === h.elder_id)
+        .map((g) => {
+          const sent = (helpSent.data ?? []).find(
+            (m) => m.help_request_id === h.id && m.guardian_id === g.id,
+          );
+          return {
+            id: g.id,
+            name: g.call_name,
+            phone: g.phone,
+            maskedPhone: maskPhone(g.phone),
+            sentTime: sent?.sent_at ? formatTimeKst(sent.sent_at) : null,
+          };
+        }),
+    };
+  });
+
   return (
     <section className="flex flex-col gap-2" data-testid="todo-now">
       <h2 className="font-bold">{TODO_TITLE}</h2>
-      {lines.length === 0 ? (
+      {helpCards.map((card) => (
+        <HelpCard key={card.helpRequestId} {...card} />
+      ))}
+      {lines.length === 0 && helpCards.length === 0 ? (
         <p className="text-gray-600">{TODO_NONE}</p>
       ) : (
         <ul className="flex flex-col gap-2">

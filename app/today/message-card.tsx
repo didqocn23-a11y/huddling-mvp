@@ -7,6 +7,7 @@ import {
   type EditState,
 } from "./actions";
 import { Button, ErrorText } from "@/components/ui";
+import { formatTimeKst } from "@/lib/dates";
 
 type Props = {
   elderId: string;
@@ -28,14 +29,6 @@ type Props = {
   answerLines: string[];
 };
 
-// "2026-12-11T10:00:00Z" → "오후 7:00" (한국 시간)
-function formatTimeKst(iso: string) {
-  return new Intl.DateTimeFormat("ko-KR", {
-    timeZone: "Asia/Seoul",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(new Date(iso));
-}
 
 const FAIL_REASON: Record<string, string> = {
   no_device: "연결된 휴대폰이 없거나 알림이 꺼져 있어요",
