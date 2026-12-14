@@ -16,7 +16,7 @@ import {
   monthStart,
   type MonthStatus,
 } from "./messages";
-import { d0Of, dueDateInMonth, nextDueDate } from "./schedule";
+import { addDays, d0Of, dueDateInMonth, nextDueDate } from "./schedule";
 
 export type MonthItem = {
   id: string;
@@ -98,6 +98,8 @@ export function buildMonthSummary(
       if (!due) return null;
       const d0 = d0Of(due, holidays);
       const o = data.occurrences.find((x) => x.item_id === item.id && x.due_date === due);
+      // 여쭙는 날(나간 다음 날)이 지났는데 회차가 없으면 앱이 아는 게 없다 (늦게 등록함, 쉬던 달 등) → 빼고 센다
+      if (!o && d0 < addDays(today, -1)) return null;
       return {
         d0,
         name: item.name,
