@@ -3,7 +3,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { nowTimeKst, todayKst } from "./dates";
 import { elderPushBody, findForbidden } from "./messages";
 import { ASK_KINDS, buildAskD1Previews } from "./outgoing";
-import { lastGreetingByElder, linkOccurrences, saveOccurrences } from "./ask-messages";
+import {
+  lastGreetingByElder,
+  linkOccurrences,
+  saveOccurrences,
+} from "./ask-messages";
 import { sendToSubscriptions } from "./push";
 import { addDays, statusOn } from "./schedule";
 
@@ -11,7 +15,7 @@ import { addDays, statusOn } from "./schedule";
 // 그날 '다음 날 안부' 알림을 보낸다. 계산은 S7 미리 보기와 같은 buildAskD1Previews.
 // - 이미 보냈거나 보내는 중인 것은 다시 보내지 않는다 (DB의 '하루 한 통' 규칙도 막는다).
 // - 금지어·링크가 있으면 보내지 않고 '금지어로 막힘'으로 남긴다 (지킬 것 2).
-// - 알림 글은 [1] 안부 + 첫 물음 한 줄 (D31, elderPushBody). 링크 없음. 누르면 어르신 화면(/a)이 열린다.
+// - 알림 글은 [1] 안부 + 첫 물음 한 줄, 은행 이름 없이 (D31, elderPushBody). 링크 없음. 누르면 어르신 화면(/a)이 열린다.
 // - 연결된 기기가 없거나 알림이 안 닿으면 '안 닿음'으로 남기고, 발신인이 전화로 여쭙는다 (D20).
 
 // 연락 시간이 지났는데 못 보낸 것(앞선 실행이 빠졌을 때)은 2시간까지만 따라잡는다 [가정]
@@ -50,10 +54,15 @@ function timeMinutes(time: string) {
 // 이 어르신의 연락 시간이 이번에 보낼 차례인가
 export function isDueNow(contactTime: string, nowMinutes: number) {
   const t = timeMinutes(contactTime);
-  return t <= nowMinutes + LOOK_AHEAD_MINUTES && t > nowMinutes - CATCH_UP_MINUTES;
+  return (
+    t <= nowMinutes + LOOK_AHEAD_MINUTES && t > nowMinutes - CATCH_UP_MINUTES
+  );
 }
 
-export async function sendDueAsks(db: SupabaseClient, now = new Date()): Promise<SendSummary> {
+export async function sendDueAsks(
+  db: SupabaseClient,
+  now = new Date(),
+): Promise<SendSummary> {
   const date = todayKst();
   const nowMinutes = nowKstMinutes(now);
   const summary: SendSummary = {
@@ -73,51 +82,58 @@ export async function sendDueAsks(db: SupabaseClient, now = new Date()): Promise
   if (elderError) throw elderError;
   // 아예 멈추신 분은 위에서 빠지고, 이번 달만 쉬시는 분은 쉰 달이 지났을 때만 (S14)
   const dueElders = (eldersData as ElderRow[]).filter(
-    (e) => statusOn(e, date) === "active" && isDueNow(String(e.contact_time), nowMinutes),
+    (e) =>
+      statusOn(e, date) === "active" &&
+      isDueNow(String(e.contact_time), nowMinutes),
   );
   if (dueElders.length === 0) return summary;
 
   const elderIds = dueElders.map((e) => e.id);
   const operatorIds = [...new Set(dueElders.map((e) => e.operator_id))];
 
-  const [items, holidays, greetings, lastSent, todays, occurrences] = await Promise.all([
-    db
-      .from("items")
-      .select("id, elder_id, name, institution, repeat, due_day, due_month, kind")
-      .eq("active", true)
-      .in("elder_id", elderIds),
-    db.from("holidays").select("date, operator_id"),
-    db.from("greeting_lines").select("id, item_kind, text, operator_id"),
-    db
-      .from("messages")
-      .select("elder_id, greeting_line_id, send_date")
-      .in("elder_id", elderIds)
-      .lt("send_date", date)
-      .eq("status", "sent")
-      .not("greeting_line_id", "is", null)
-      .order("send_date", { ascending: false }),
-    // 발신인이 고쳐 둔 오늘 문자와, 이미 보냈거나 보내는 중인 오늘 문자
-    db
-      .from("messages")
-      .select("id, elder_id, body, status")
-      .in("elder_id", elderIds)
-      .eq("send_date", date)
-      .in("kind", ASK_KINDS)
-      .is("guardian_id", null),
-    // 답한 회차는 다시 묻지 않으려고 (S16). D+3을 넉넉히 덮는다.
-    db
-      .from("occurrences")
-      .select("item_id, due_date, state")
-      .in("elder_id", elderIds)
-      .gte("d0", addDays(date, -40)),
-  ]);
+  const [items, holidays, greetings, lastSent, todays, occurrences] =
+    await Promise.all([
+      db
+        .from("items")
+        .select(
+          "id, elder_id, name, institution, repeat, due_day, due_month, kind",
+        )
+        .eq("active", true)
+        .in("elder_id", elderIds),
+      db.from("holidays").select("date, operator_id"),
+      db.from("greeting_lines").select("id, item_kind, text, operator_id"),
+      db
+        .from("messages")
+        .select("elder_id, greeting_line_id, send_date")
+        .in("elder_id", elderIds)
+        .lt("send_date", date)
+        .eq("status", "sent")
+        .not("greeting_line_id", "is", null)
+        .order("send_date", { ascending: false }),
+      // 발신인이 고쳐 둔 오늘 문자와, 이미 보냈거나 보내는 중인 오늘 문자
+      db
+        .from("messages")
+        .select("id, elder_id, body, status")
+        .in("elder_id", elderIds)
+        .eq("send_date", date)
+        .in("kind", ASK_KINDS)
+        .is("guardian_id", null),
+      // 답한 회차는 다시 묻지 않으려고 (S16). D+3을 넉넉히 덮는다.
+      db
+        .from("occurrences")
+        .select("item_id, due_date, state")
+        .in("elder_id", elderIds)
+        .gte("d0", addDays(date, -40)),
+    ]);
   for (const r of [items, holidays, greetings, lastSent, todays, occurrences]) {
     if (r.error) throw r.error;
   }
 
   // '보냄'인 문자만 지난번으로 센다. '오늘' 화면 미리 보기도 같은 기준 (12/14 사용자 결정)
   const lastGreetings = lastGreetingByElder(lastSent.data ?? []);
-  const todayByElder = new Map((todays.data ?? []).map((m) => [m.elder_id as string, m]));
+  const todayByElder = new Map(
+    (todays.data ?? []).map((m) => [m.elder_id as string, m]),
+  );
 
   // 공휴일·안부 예시는 기본 목록 + 그 발신인 것
   for (const operatorId of operatorIds) {
@@ -142,7 +158,12 @@ export async function sendDueAsks(db: SupabaseClient, now = new Date()): Promise
     for (const preview of previews) {
       summary.due += 1;
       try {
-        const result = await sendOne(db, operatorId, preview, todayByElder.get(preview.elderId));
+        const result = await sendOne(
+          db,
+          operatorId,
+          preview,
+          todayByElder.get(preview.elderId),
+        );
         summary[result] += 1;
       } catch {
         summary.errors += 1;
@@ -239,13 +260,28 @@ async function sendOne(
   if (subError) throw subError;
 
   if (!subs || subs.length === 0) {
-    await finish({ status: "failed", channel: "push", fail_reason: "no_device" });
+    await finish({
+      status: "failed",
+      channel: "push",
+      fail_reason: "no_device",
+    });
     return "notDelivered";
   }
 
-  const result = await sendToSubscriptions(db, subs, elderPushBody(body));
+  const result = await sendToSubscriptions(
+    db,
+    subs,
+    elderPushBody(
+      body,
+      preview.items.map((i) => i.institution),
+    ),
+  );
   if (result.anySent) {
-    await finish({ status: "sent", channel: "push", sent_at: new Date().toISOString() });
+    await finish({
+      status: "sent",
+      channel: "push",
+      sent_at: new Date().toISOString(),
+    });
     return "sent";
   }
   await finish({
@@ -255,4 +291,3 @@ async function sendOne(
   });
   return "notDelivered";
 }
-
