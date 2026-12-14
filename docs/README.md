@@ -9,7 +9,7 @@
 | [02_interview.md](02_interview.md) | 사용자 인터뷰: 질문지와 설문으로 채운 기록 |
 | [03_domain-story.md](03_domain-story.md) | 도메인 스토리: 지금 방식과 바뀐 방식 |
 | [04_prd.md](04_prd.md) | PRD 1페이지: 무엇을 왜 만드는지 |
-| [decisions.md](decisions.md) | 구현 전 결정 사항 (D1~D29) |
+| [decisions.md](decisions.md) | 구현 전 결정 사항 (D1~D33) |
 | [slices.md](slices.md) | 버티컬 슬라이스 목록 (S1~S26, 만드는 순서) |
 | [screen-check.md](screen-check.md) | main 배포 뒤 화면 확인 순서 (S12~S16) |
 | [research/](research) | 설문 원문·결과(자녀 8명, 어르신 10명), 외부 리뷰, 미납 뒤 시간표 조사, 합성 페르소나 대화 계획(15) |

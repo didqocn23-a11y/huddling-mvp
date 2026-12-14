@@ -8,7 +8,7 @@
 
 ## 2. 어디에 무엇이
 * 사이트 https://huddling-mvp-delta.vercel.app (main에 올리면 자동 배포). DB·로그인 Supabase.
-* 결정 `decisions.md` (D1~D29). 순서 `slices.md`. 화면 확인 순서 `screen-check.md`.
+* 결정 `decisions.md` (D1~D33). 순서 `slices.md`. 화면 확인 순서 `screen-check.md`.
 * DB: `supabase/migrations/` 15개 **모두 적용됨**. 허락받고 적용 → 되돌리는 시험.
 
 ## 3. 지금 상태 (중요)
