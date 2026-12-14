@@ -232,8 +232,9 @@ export const TODO_STOPPED =
 // 어르신 화면
 export const HELP_BUTTON = "도와주세요";
 export const CALL_119 = "119 전화";
+// 밤·주말엔 발신인이 바로 못 볼 수 있어 미리 말씀드린다 (가이드라인 (다), 12/14)
 export function helpSentNote(senderLabel: string | null) {
-  return `${senderLabel || SENDER_FALLBACK}께 알렸어요. 몸이 많이 아프시면 119에 전화하세요.`;
+  return `${senderLabel || SENDER_FALLBACK}께 알렸어요. 바로 연락이 안 될 수도 있어요. 급하시면 119에 전화하세요.`;
 }
 
 // 정해 두신 지정인께 연락드린 일 (몰래 알리지 않기, D13)
