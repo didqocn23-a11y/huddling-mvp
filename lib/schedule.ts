@@ -24,10 +24,7 @@ export const STOP_NOTICE_DAYS = 7;
 
 // 그날 기준 어르신 상태 (S14, decisions D12).
 // '이번 달만 쉼'은 쉰 달(paused_month = 그달 1일)이 지나면 저절로 '진행 중'으로 본다.
-export function statusOn(
-  elder: { status: string; paused_month?: string | null },
-  date: string,
-) {
+export function statusOn(elder: { status: string; paused_month?: string | null }, date: string) {
   if (elder.status !== "paused_month") return elder.status;
   const monthStart = `${date.slice(0, 7)}-01`;
   return !elder.paused_month || elder.paused_month < monthStart ? "active" : "paused_month";
@@ -72,6 +69,19 @@ function lastDayOf(year: number, month: number) {
   return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 
+// 그 날짜가 든 달에서 offset 달 뒤(앞이면 음수)의 [연, 월] (12/15 중복 정리: 달 계산은 여기 한 곳)
+export function monthAt(date: string, offset = 0): [number, number] {
+  const [y, m] = date.split("-").map(Number);
+  const total = y * 12 + (m - 1) + offset;
+  return [Math.floor(total / 12), (total % 12) + 1];
+}
+
+// 그 달의 1일 ("2026-12-20", 1 → "2027-01-01")
+export function monthStartAt(date: string, offset = 0) {
+  const [y, m] = monthAt(date, offset);
+  return `${y}-${pad(m)}-01`;
+}
+
 // 그 해·그 달에 이 항목이 나가는 원래 날. 그 달에 안 나가면 null.
 // 그달에 없는 날(31일 등)은 그달 마지막 날로 본다.
 export function dueDateInMonth(item: Item, year: number, month: number) {
@@ -82,11 +92,9 @@ export function dueDateInMonth(item: Item, year: number, month: number) {
 
 // 항목의 다음 나가는 날 (오늘 포함, 주말·공휴일로 옮기기 전 원래 날)
 export function nextDueDate(item: Item, today: string = todayKst()) {
-  const [ty, tm] = today.split("-").map(Number);
   const candidates: string[] = [];
   for (let i = 0; i < 13; i++) {
-    const total = ty * 12 + (tm - 1) + i;
-    const dueDate = dueDateInMonth(item, Math.floor(total / 12), (total % 12) + 1);
+    const dueDate = dueDateInMonth(item, ...monthAt(today, i));
     if (dueDate) candidates.push(dueDate);
   }
   return candidates.find((date) => date >= today) ?? candidates[0];
@@ -105,11 +113,9 @@ export function occurrenceForDay<T extends Item>(
   offset: number,
   holidays: Set<string>,
 ): { dueDate: string; d0: string } | null {
-  const [y, m] = date.split("-").map(Number);
   const monthsBack = Math.ceil(Math.max(offset, 0) / 28) + 1;
   for (let i = monthsBack; i >= -1; i--) {
-    const total = y * 12 + (m - 1) - i;
-    const dueDate = dueDateInMonth(item, Math.floor(total / 12), (total % 12) + 1);
+    const dueDate = dueDateInMonth(item, ...monthAt(date, -i));
     if (!dueDate) continue;
     const d0 = d0Of(dueDate, holidays);
     if (addDays(d0, offset) === date) return { dueDate, d0 };

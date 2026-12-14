@@ -15,6 +15,7 @@ import {
   type ReasonCode,
 } from "@/lib/messages";
 import { ELDER_GAP, ELDER_LINK, ELDER_MAIN, ELDER_OTHER, tapFeedback } from "@/components/elder-ui";
+import { useAction } from "@/lib/use-action";
 import { answerQuestion } from "./actions";
 
 // 어르신 화면: 물음 하나와 큰 답 버튼 (S12).
@@ -39,21 +40,16 @@ export function AnswerItem({
   onDone: (done: AnswerDone) => void;
 }) {
   const [step, setStep] = useState<Step>({ name: "ask" });
-  const [sending, setSending] = useState(false);
+  const { busy: sending, error, run } = useAction();
   // 누른 버튼 (검게 바꾸고 ✓를 붙여 무엇을 눌렀는지 보이게)
   const [chosen, setChosen] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
   async function send(kind: AnswerKind, reason: ReasonCode | null, pressed: string) {
     tapFeedback();
     setChosen(pressed);
-    setSending(true);
-    setError(null);
-    const result = await answerQuestion(occurrenceId, kind, reason);
-    setSending(false);
+    const result = await run(() => answerQuestion(occurrenceId, kind, reason));
     if (result.status !== "ok") {
       setChosen(null);
-      setError(result.message);
       return;
     }
     const label = ANSWER_BUTTONS.find((b) => b.kind === kind)?.label ?? "";

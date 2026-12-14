@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useAction } from "@/lib/use-action";
 import Link from "next/link";
 import { markGuardianSent, markHelpHandled } from "./help-actions";
 import { Button, ErrorText } from "@/components/ui";
@@ -38,23 +38,10 @@ export function HelpCard({
   smsText: string;
   guardians: HelpGuardian[];
 }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function run(action: () => Promise<{ status: string; message?: string }>) {
-    setBusy(true);
-    setError(null);
-    const result = await action();
-    setBusy(false);
-    if (result.status === "error") setError(result.message ?? null);
-  }
+  const { busy, error, run } = useAction();
 
   return (
-    <div
-      role="alert"
-      data-testid="help-card"
-      className="flex flex-col gap-3 rounded border-2 p-3"
-    >
+    <div role="alert" data-testid="help-card" className="flex flex-col gap-3 rounded border-2 p-3">
       <p className="font-bold">
         <Link href={`/elders/${elderId}`} className="underline">
           {elderName}님

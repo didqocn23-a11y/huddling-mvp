@@ -6,7 +6,7 @@ export const SAVE_FAILED = "저장하지 못했어요.";
 export const PRESS_AGAIN = "다시 눌러 주세요.";
 // 지정인 문안에는 금액·잔액·계좌 칸이 없다 (지킬 것 1).
 
-import { formatMonthDay } from "./dates";
+import { dayOfMonth, formatKoreanMonth, formatKoreanMonthDay, formatMonthDay } from "./dates";
 import { addDays } from "./schedule";
 
 type GuardianNoticeInput = {
@@ -143,7 +143,7 @@ export const PAID_THANKS = "네, 알겠어요. 고맙습니다. 따뜻한 저녁
 
 // "○일에 다시 여쭐게요": 다시 묻는 날이 이미 지났으면 날짜 없이
 function askAgainWhen(askAgainDate: string | null) {
-  return askAgainDate ? `${Number(askAgainDate.split("-")[2])}일에` : "며칠 뒤에";
+  return askAgainDate ? `${dayOfMonth(askAgainDate)}일에` : "며칠 뒤에";
 }
 
 export function unpaidThanks(askAgainDate: string | null) {
@@ -185,13 +185,8 @@ export const ELDER_TRY_LATER = "잠시 뒤에 다시 열어 주세요.";
 
 export type MonthStatus = "paid" | "resolved" | "unpaid" | "unknown" | "upcoming" | "checking";
 
-// "12월 10일"
-export function monthDayKo(isoDate: string) {
-  const [, m, d] = isoDate.split("-").map(Number);
-  return `${m}월 ${d}일`;
-}
-
-const monthKo = (isoDate: string) => `${Number(isoDate.split("-")[1])}월`;
+const monthDayKo = formatKoreanMonthDay;
+const monthKo = formatKoreanMonth;
 
 // "관리비와 통신료" / "관리비, 통신료와 보험료"
 function joinNames(names: string[]) {

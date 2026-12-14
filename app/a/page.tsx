@@ -11,13 +11,12 @@ import {
   ANSWER_LINE,
   askLine,
   ELDER_TRY_LATER,
-  monthDayKo,
   guardianNotifiedNote,
   NOTHING_TO_ASK,
   PAUSED_NOTE,
   stoppedNote,
 } from "@/lib/messages";
-import { todayKst } from "@/lib/dates";
+import { formatKoreanMonthDay, todayKst } from "@/lib/dates";
 import { addDays, TIMELINE } from "@/lib/schedule";
 import { ELDER_NOTE } from "@/components/elder-ui";
 import { buildMonthSummary, type MonthData } from "@/lib/month-summary";
@@ -138,7 +137,7 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
                   },
                   today,
                 ),
-                itemLabel: `${monthDayKo(q.d0)} ${q.item_name}`,
+                itemLabel: `${formatKoreanMonthDay(q.d0)} ${q.item_name}`,
                 askAgainDate: askAgain > today ? askAgain : null,
               };
             })}

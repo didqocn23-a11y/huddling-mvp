@@ -52,6 +52,22 @@ export function formatMonthDay(isoDate: string) {
   return `${m}/${d}`;
 }
 
+// "2027-01-15" → "1월 15일" (어르신 화면: 날짜는 달까지, 가이드라인 2-9)
+export function formatKoreanMonthDay(isoDate: string) {
+  const [, m, d] = isoDate.split("-").map(Number);
+  return `${m}월 ${d}일`;
+}
+
+// "2027-01-15" → "1월"
+export function formatKoreanMonth(isoDate: string) {
+  return `${Number(isoDate.split("-")[1])}월`;
+}
+
+// "2027-01-15" → 15
+export function dayOfMonth(isoDate: string) {
+  return Number(isoDate.split("-")[2]);
+}
+
 // "2027-01-15" → "2027년 1월 15일"
 export function formatKoreanDate(isoDate: string) {
   const [y, m, d] = isoDate.split("-").map(Number);

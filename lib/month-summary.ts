@@ -16,7 +16,7 @@ import {
   monthStart,
   type MonthStatus,
 } from "./messages";
-import { addDays, d0Of, dueDateInMonth, nextDueDate } from "./schedule";
+import { addDays, d0Of, dueDateInMonth, monthAt, monthStartAt, nextDueDate } from "./schedule";
 
 export type MonthItem = {
   id: string;
@@ -76,8 +76,8 @@ export function buildMonthSummary(
   senderLabel: string | null,
 ): MonthSummary | null {
   if (data.items.length === 0) return null;
-  const [y, m] = today.split("-").map(Number);
-  const monthDate = `${today.slice(0, 7)}-01`;
+  const [y, m] = monthAt(today);
+  const monthDate = monthStartAt(today);
   const holidays = new Set(data.holidays);
 
   // 지난달까지 끝나지 않은 것 (해결될 때까지 남는다)
@@ -186,8 +186,7 @@ export function buildMonthSummary(
 
 // 다음 달부터 가장 먼저 나가는 것
 function nextAfterMonth(items: MonthItem[], today: string, holidays: Set<string>) {
-  const [y, m] = today.split("-").map(Number);
-  const nextMonth = m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, "0")}-01`;
+  const nextMonth = monthStartAt(today, 1);
   return items
     .map((item) => ({
       name: item.name,

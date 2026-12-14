@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ALL_ANSWERED, questionProgress, UNDO_BUTTON, UNDO_DONE } from "@/lib/messages";
 import { ELDER_NOTE, ELDER_OTHER, tapFeedback } from "@/components/elder-ui";
 import { AnswerItem, type AnswerDone } from "./answer-item";
+import { useAction } from "@/lib/use-action";
 import { undoAnswer } from "./actions";
 
 // 물음이 여럿이면 한 번에 하나씩 보여 드린다 (B 묶음, 세 역할 검토).
@@ -23,21 +24,14 @@ export function QuestionQueue({ questions }: { questions: QueueQuestion[] }) {
   const [index, setIndex] = useState(0);
   const [last, setLast] = useState<Last | null>(null);
   const [note, setNote] = useState<string | null>(null);
-  const [undoing, setUndoing] = useState(false);
-  const [undoError, setUndoError] = useState<string | null>(null);
+  const { busy: undoing, error: undoError, run, clearError } = useAction();
   const current = questions[index];
 
   async function undo() {
     if (!last) return;
     tapFeedback();
-    setUndoing(true);
-    setUndoError(null);
-    const result = await undoAnswer(questions[last.index].occurrenceId);
-    setUndoing(false);
-    if (result.status !== "ok") {
-      setUndoError(result.message);
-      return;
-    }
+    const result = await run(() => undoAnswer(questions[last.index].occurrenceId));
+    if (result.status !== "ok") return;
     setIndex(last.index);
     setLast(null);
     setNote(UNDO_DONE);
@@ -88,7 +82,7 @@ export function QuestionQueue({ questions }: { questions: QueueQuestion[] }) {
             onDone={(done) => {
               setLast({ ...done, index });
               setNote(null);
-              setUndoError(null);
+              clearError();
               setIndex((i) => i + 1);
             }}
           />

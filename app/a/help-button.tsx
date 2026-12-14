@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CALL_119, HELP_BUTTON, HELP_WHEN, helpSentNote } from "@/lib/messages";
 import { ELDER_MAIN, ELDER_QUIET } from "@/components/elder-ui";
+import { useAction } from "@/lib/use-action";
 import { askHelp } from "./actions";
 
 // 어르신 화면 "도와주세요" (S15). 누르면 발신인께 알리고 119 안내를 보여 드린다.
@@ -10,16 +11,11 @@ import { askHelp } from "./actions";
 // 언제 누르는지 한 줄을 붙이고, 답 버튼보다 덜 눈에 띄게 둔다. 숨기지는 않는다 (G14, 가이드라인 4-1).
 export function HelpButton({ senderLabel }: { senderLabel: string | null }) {
   const [done, setDone] = useState(false);
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { busy: sending, error, run } = useAction();
 
   async function press() {
-    setSending(true);
-    setError(null);
-    const result = await askHelp();
-    setSending(false);
+    const result = await run(askHelp);
     if (result.status === "ok") setDone(true);
-    else setError(result.message);
   }
 
   if (done) {
