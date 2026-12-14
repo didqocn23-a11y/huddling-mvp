@@ -7,31 +7,36 @@ import {
   REASON_BUTTONS,
   REASON_QUESTION,
   ANSWER_SENDING,
+  answerReadBack,
   SKIP_REASON,
   unknownThanks,
   unpaidThanks,
   type AnswerKind,
   type ReasonCode,
 } from "@/lib/messages";
-import { ELDER_LINK, ELDER_MAIN, ELDER_OTHER, tapFeedback } from "@/components/elder-ui";
+import { ELDER_GAP, ELDER_LINK, ELDER_MAIN, ELDER_OTHER, tapFeedback } from "@/components/elder-ui";
 import { answerQuestion } from "./actions";
 
 // 어르신 화면: 물음 하나와 큰 답 버튼 (S12).
-// 한 번 답하면 고맙다는 말을 돌려주고(onDone) 다음 물음으로 넘어간다 (B 묶음).
+// 한 번 답하면 누른 것을 다시 읽어 드리고 고맙다는 말을 돌려주고(onDone) 다음 물음으로 넘어간다 (B 묶음, G2).
 // 까닭은 '아직 안 냈어요'에만 묻는다. '모르겠어요'는 바로 끝 (B 묶음).
 
 type Step = { name: "ask" } | { name: "reason" };
 
+export type AnswerDone = { readBack: string; thanks: string };
+
 export function AnswerItem({
   occurrenceId,
   question,
+  itemLabel,
   askAgainDate,
   onDone,
 }: {
   occurrenceId: string;
   question: string;
+  itemLabel: string; // "12월 10일 관리비"
   askAgainDate: string | null;
-  onDone: (thanks: string) => void;
+  onDone: (done: AnswerDone) => void;
 }) {
   const [step, setStep] = useState<Step>({ name: "ask" });
   const [sending, setSending] = useState(false);
@@ -51,13 +56,16 @@ export function AnswerItem({
       setError(result.message);
       return;
     }
-    onDone(
-      kind === "paid"
-        ? PAID_THANKS
-        : kind === "unknown"
-          ? unknownThanks(askAgainDate)
-          : unpaidThanks(askAgainDate),
-    );
+    const label = ANSWER_BUTTONS.find((b) => b.kind === kind)?.label ?? "";
+    onDone({
+      readBack: answerReadBack(itemLabel, label),
+      thanks:
+        kind === "paid"
+          ? PAID_THANKS
+          : kind === "unknown"
+            ? unknownThanks(askAgainDate)
+            : unpaidThanks(askAgainDate),
+    });
   }
 
   function press(kind: AnswerKind) {
@@ -72,7 +80,7 @@ export function AnswerItem({
       <p className="text-2xl leading-snug">{question}</p>
 
       {step.name === "ask" && (
-        <div className="flex flex-col gap-3">
+        <div className={`flex flex-col ${ELDER_GAP}`}>
           {ANSWER_BUTTONS.map((b) => (
             <button
               key={b.kind}
@@ -88,7 +96,7 @@ export function AnswerItem({
       )}
 
       {step.name === "reason" && (
-        <div className="flex flex-col gap-3">
+        <div className={`flex flex-col ${ELDER_GAP}`}>
           <p className="text-2xl font-medium">{REASON_QUESTION}</p>
           {REASON_BUTTONS.map((r) => (
             <button

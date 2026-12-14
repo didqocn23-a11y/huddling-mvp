@@ -3,12 +3,13 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { isUuid, withCode } from "@/lib/form";
+import { isUuid } from "@/lib/form";
 import { notifySenderOfHelp } from "@/lib/sender-push";
 import {
   ANSWER_BUTTONS,
   PRESS_AGAIN,
   REASON_BUTTONS,
+  UNDO_NOT_ALLOWED,
   type AnswerKind,
   type ReasonCode,
 } from "@/lib/messages";
@@ -20,9 +21,7 @@ import {
   newDeviceToken,
 } from "@/lib/elder-device";
 
-export type ConnectState =
-  | { status: "idle" }
-  | { status: "error"; message: string };
+export type ConnectState = { status: "idle" } | { status: "error"; message: string };
 
 const MESSAGES: Record<string, string> = {
   wrong: "코드가 맞지 않아요. 다시 넣어 주세요.",
@@ -50,11 +49,14 @@ export async function connectWithCode(
   if (error) {
     return {
       status: "error",
-      message: `연결하지 못했어요. 잠시 뒤에 다시 해 주세요. (오류 코드: ${error.code ?? "없음"})`,
+      message: "연결하지 못했어요. 잠시 뒤에 다시 해 주세요.", // 오류 코드는 어르신께 보이지 않는다 (G6)
     };
   }
   if (data !== "ok") {
-    return { status: "error", message: MESSAGES[String(data)] ?? MESSAGES.wrong };
+    return {
+      status: "error",
+      message: MESSAGES[String(data)] ?? MESSAGES.wrong,
+    };
   }
 
   (await cookies()).set(ELDER_DEVICE_COOKIE, token, deviceCookieOptions());
@@ -92,9 +94,7 @@ export async function savePushSubscription(sub: {
   return "error";
 }
 
-export type AnswerResult =
-  | { status: "ok" }
-  | { status: "error"; message: string };
+export type AnswerResult = { status: "ok" } | { status: "error"; message: string };
 
 export type StopResult = AnswerResult;
 
@@ -115,8 +115,15 @@ async function callElderRpc(
   const deviceHash = await currentDeviceHash();
   if (!deviceHash) return { status: "error", message: notConnected };
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc(fn, { p_token_hash: deviceHash, ...args });
-  if (error) return { status: "error", message: withCode(TRY_AGAIN, error) };
+  const { data, error } = await supabase.rpc(fn, {
+    p_token_hash: deviceHash,
+    ...args,
+  });
+  // 오류 코드는 어르신께 보이지 않는다 (G6). 원인은 서버 기록에서 찾는다.
+  if (error) {
+    console.error(`elder rpc ${fn} failed`, error.code, error.message);
+    return { status: "error", message: TRY_AGAIN };
+  }
   if (data === "not_connected") return { status: "error", message: notConnected };
   return { status: "ok", data, deviceHash };
 }
@@ -128,7 +135,7 @@ const ANSWER_MESSAGES: Record<string, string> = {
 };
 
 // 어르신이 물음에 답하신다 (S12). 기기 열쇠가 맞는 자기 회차에만 DB 함수가 받는다.
-// 한 번 답하면 어르신 화면에서는 바꾸지 않는다. 잘못 누르셨으면 발신인이 고친다 (12/14 사용자 결정).
+// 잘못 누르셨으면 '잘못 눌렀어요'로 되돌리신다 (undoAnswer, 가이드라인 2-4·G1).
 export async function answerQuestion(
   occurrenceId: string,
   kind: AnswerKind,
@@ -153,6 +160,20 @@ export async function answerQuestion(
     status: "error",
     message: ANSWER_MESSAGES[String(result.data)] ?? PRESS_AGAIN,
   };
+}
+
+// 어르신이 '잘못 눌렀어요'를 누르신다 (G1). 시간 제한은 없다.
+// 발신인이 그 답으로 이미 움직였으면(대신 기록, 지정인 문자) DB 함수가 'not_allowed'를 돌려준다.
+export async function undoAnswer(occurrenceId: string): Promise<AnswerResult> {
+  if (!isUuid(occurrenceId)) return { status: "error", message: PRESS_AGAIN };
+  const result = await callElderRpc(
+    "elder_undo",
+    { p_occurrence_id: occurrenceId },
+    ANSWER_MESSAGES.not_connected,
+  );
+  if (result.status === "error") return result;
+  if (result.data === "ok") return { status: "ok" };
+  return { status: "error", message: UNDO_NOT_ALLOWED };
 }
 
 // 어르신이 "이제 그만 받을래요" → 이번 달만 / 아예 (S14, decisions D12). 다시 시작은 발신인만.

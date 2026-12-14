@@ -10,6 +10,8 @@ import {
   ALL_ANSWERED,
   ANSWER_LINE,
   askLine,
+  ELDER_TRY_LATER,
+  monthDayKo,
   guardianNotifiedNote,
   NOTHING_TO_ASK,
   PAUSED_NOTE,
@@ -18,6 +20,8 @@ import {
 import { todayKst } from "@/lib/dates";
 import { addDays, TIMELINE } from "@/lib/schedule";
 import { ELDER_NOTE } from "@/components/elder-ui";
+import { buildMonthSummary, type MonthData } from "@/lib/month-summary";
+import { MonthSummaryView } from "./month-summary";
 
 // 어르신 화면. 로그인 없이 열리고, 연결된 기기만 자기 화면을 본다 (decisions D17·D18).
 export default function ElderHome({ searchParams }: PageProps<"/a">) {
@@ -41,11 +45,15 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
 
   if (deviceHash) {
     const supabase = await createClient();
-    const { data, error } = await supabase.rpc("elder_me", { p_token_hash: deviceHash });
+    const { data, error } = await supabase.rpc("elder_me", {
+      p_token_hash: deviceHash,
+    });
     if (error) {
+      // 오류 코드는 어르신께 보이지 않는다 (G6)
+      console.error("elder_me failed", error.code, error.message);
       return (
-        <p role="alert" className="">
-          잠시 뒤에 다시 열어 주세요. (오류 코드: {error.code ?? "없음"})
+        <p role="alert" className="text-2xl font-medium">
+          {ELDER_TRY_LATER}
         </p>
       );
     }
@@ -78,7 +86,9 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
   });
   const questions = ((rows ?? []) as TodayRow[]).sort((a, b) => a.d0.localeCompare(b.d0));
   // 정해 두신 지정인께 연락드린 일 (S15·S17, 몰래 알리지 않기 D13)
-  const { data: noticeRows } = await supabase.rpc("elder_notices", { p_token_hash: deviceHash });
+  const { data: noticeRows } = await supabase.rpc("elder_notices", {
+    p_token_hash: deviceHash,
+  });
   const notifiedNames = [
     ...new Set(((noticeRows ?? []) as { guardian_name: string }[]).map((n) => n.guardian_name)),
   ];
@@ -112,7 +122,7 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
         <>
           {/* [1] 안부 한 줄: 보낸 문자의 첫 줄 */}
           <p className="text-2xl leading-snug">{pending[0].greeting}</p>
-          <p className="text-lg text-gray-600">{ANSWER_LINE}</p>
+          <p className="text-xl font-medium">{ANSWER_LINE}</p>
           <QuestionQueue
             questions={pending.map((q) => {
               const askAgain = addDays(q.d0, TIMELINE.askAgain);
@@ -120,18 +130,28 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
                 occurrenceId: q.occurrence_id,
                 // [2] 항목마다 한 줄 (보낸 문자와 같은 틀)
                 question: askLine(
-                  { name: q.item_name, institution: q.institution, d0: q.d0, kind: q.item_kind },
+                  {
+                    name: q.item_name,
+                    institution: q.institution,
+                    d0: q.d0,
+                    kind: q.item_kind,
+                  },
                   today,
                 ),
+                itemLabel: `${monthDayKo(q.d0)} ${q.item_name}`,
                 askAgainDate: askAgain > today ? askAgain : null,
               };
             })}
           />
         </>
       ) : (
-        <p className={ELDER_NOTE}>
-          {questions.length > 0 ? ALL_ANSWERED : NOTHING_TO_ASK}
-        </p>
+        // 물음이 없는 날: 이번 달 요약 (D34). 못 불러오면 예전 한 줄.
+        <MonthOrFallback
+          deviceHash={deviceHash!}
+          today={today}
+          senderLabel={senderLabel}
+          fallback={questions.length > 0 ? ALL_ANSWERED : NOTHING_TO_ASK}
+        />
       )}
       {/* 답 버튼과 떨어뜨려 잘못 누르지 않게 (B 묶음). 누르면 바로 알린다 (S15). */}
       <div className="mt-10 flex flex-col gap-6 border-t-2 pt-8">
@@ -141,6 +161,27 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
       </div>
     </section>
   );
+}
+
+async function MonthOrFallback({
+  deviceHash,
+  today,
+  senderLabel,
+  fallback,
+}: {
+  deviceHash: string;
+  today: string;
+  senderLabel: string | null;
+  fallback: string;
+}) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("elder_month", {
+    p_token_hash: deviceHash,
+  });
+  if (error) console.error("elder_month failed", error.code, error.message);
+  const summary = !error && data ? buildMonthSummary(data as MonthData, today, senderLabel) : null;
+  if (!summary) return <p className={ELDER_NOTE}>{fallback}</p>;
+  return <MonthSummaryView summary={summary} senderLabel={senderLabel} />;
 }
 
 type TodayRow = {

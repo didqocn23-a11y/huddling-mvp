@@ -11,6 +11,11 @@ export const ELDER_OTHER = `${BASE} border-2 border-black bg-white text-black`;
 export const ELDER_LINK = "self-start px-1 py-3 text-xl underline disabled:opacity-50";
 // 안내 상자
 export const ELDER_NOTE = "rounded-lg border-2 p-4 text-2xl leading-snug";
+// 늘 있지만 덜 눈에 띄게 둘 버튼 (도와주세요, G14). 숨기지는 않는다 (가이드라인 4-1 안전).
+export const ELDER_QUIET =
+  "rounded-lg border-2 border-black bg-white px-4 py-3 text-xl font-bold text-black disabled:opacity-50";
+// 답 버튼 사이 간격 (G3: 노인은 터치 실수가 많다)
+export const ELDER_GAP = "gap-6";
 
 // 누른 것을 몸으로도 알 수 있게 짧게 진동 (안드로이드. 아이폰은 조용히 넘어간다)
 export function tapFeedback() {

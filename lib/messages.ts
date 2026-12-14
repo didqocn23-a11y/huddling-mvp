@@ -21,10 +21,7 @@ type GuardianNoticeInput = {
 // "12/15 농협 관리비 자동이체 출금" / 항목 이름을 빼면 "12/15 농협 자동이체 출금"
 // 무엇이 확인되지 않았는지 정확히 말한다 (은행 안내에서 쓰는 '자동이체 출금')
 export function paymentLabel(
-  input: Pick<
-    GuardianNoticeInput,
-    "d0" | "institution" | "itemName" | "hideItemName"
-  >,
+  input: Pick<GuardianNoticeInput, "d0" | "institution" | "itemName" | "hideItemName">,
 ) {
   const date = formatMonthDay(input.d0);
   return input.hideItemName
@@ -56,8 +53,7 @@ type AskItem = { name: string; institution: string; d0: string; kind: string };
 // 문자는 D+1에 나가므로 "어제(12/15)". 어르신 화면을 며칠 뒤에 여시면 그날(today)을 넘겨 "12/15에"로 바꾼다.
 export function askLine(item: AskItem, today?: string) {
   const date = formatMonthDay(item.d0);
-  const when =
-    today && addDays(item.d0, 1) !== today ? `${date}에` : `어제(${date})`;
+  const when = today && addDays(item.d0, 1) !== today ? `${date}에` : `어제(${date})`;
   if (item.kind === "card") {
     return `${when} ${item.name}${josa(item.name, "이", "가")} 잘 인출되었나요?`;
   }
@@ -69,16 +65,8 @@ export const ANSWER_LINE = "아래 버튼을 눌러 알려 주세요.";
 
 // 다음 날 묻는 문자: [1] 안부 / [2] 항목마다 한 줄 / [3] 답하는 법
 // sendDate: 보내는 날. D+1이면 "어제(12/15)", 다시 묻기(D+3)면 "12/15에"
-export function elderAskBody(
-  greeting: string,
-  items: AskItem[],
-  sendDate?: string,
-) {
-  return [
-    greeting,
-    ...items.map((item) => askLine(item, sendDate)),
-    ANSWER_LINE,
-  ].join("\n");
+export function elderAskBody(greeting: string, items: AskItem[], sendDate?: string) {
+  return [greeting, ...items.map((item) => askLine(item, sendDate)), ANSWER_LINE].join("\n");
 }
 
 // 휴대폰 알림 글 (D31): [1] 안부 + 첫 물음 한 줄. 물음이 더 있으면 몇 가지 더인지.
@@ -87,10 +75,7 @@ export function elderAskBody(
 // 앱 안 물음에는 은행 이름이 그대로 있다.
 export const PUSH_FALLBACK = "오늘 여쭐 것이 있어요.";
 
-export function elderPushBody(
-  messageBody: string,
-  institutions: string[] = [],
-) {
+export function elderPushBody(messageBody: string, institutions: string[] = []) {
   const lines = messageBody
     .split("\n")
     .map((l) => withoutInstitution(l.trim(), institutions))
@@ -158,9 +143,7 @@ export const PAID_THANKS = "네, 알겠어요. 고맙습니다. 따뜻한 저녁
 
 // "○일에 다시 여쭐게요": 다시 묻는 날이 이미 지났으면 날짜 없이
 function askAgainWhen(askAgainDate: string | null) {
-  return askAgainDate
-    ? `${Number(askAgainDate.split("-")[2])}일에`
-    : "며칠 뒤에";
+  return askAgainDate ? `${Number(askAgainDate.split("-")[2])}일에` : "며칠 뒤에";
 }
 
 export function unpaidThanks(askAgainDate: string | null) {
@@ -178,6 +161,121 @@ export function questionProgress(index: number, total: number) {
 }
 
 export const ALL_ANSWERED = "오늘은 다 됐어요.";
+
+// 방금 누른 답을 다시 읽어 드린다 (가이드라인 2-3, G2). "12월 10일 관리비: '모르겠어요'라고 알려 주셨어요."
+export function answerReadBack(itemLabel: string, buttonLabel: string) {
+  return `${itemLabel}: '${buttonLabel}'라고 알려 주셨어요.`;
+}
+
+// '잘못 눌렀어요' 되돌리기 (가이드라인 2-4, G1)
+export const UNDO_BUTTON = "잘못 눌렀어요";
+export const UNDO_DONE = "되돌렸어요. 다시 골라 주세요.";
+export const UNDO_NOT_ALLOWED =
+  "이미 전해 드려서 여기서는 되돌릴 수 없어요. 도와주세요를 눌러 말씀해 주세요.";
+
+// '도와주세요'를 언제 누르는지 (가이드라인 G14)
+export const HELP_WHEN = "급한 일이나 혼자 하기 어려운 일이 있을 때만 눌러 주세요.";
+
+// 어르신 화면에 오류 코드는 보이지 않는다 (가이드라인 2-8, G6)
+export const ELDER_TRY_LATER = "잠시 뒤에 다시 열어 주세요.";
+
+// ---------- 이번 달 요약 (D34, 물음이 없는 날 어르신 화면 맨 위) ----------
+// 문장은 편집자 검토(12/15)와 토스 방식(잡초 뽑기, 다음을 예측하게)을 따른다 [가정: 실제 편집자 확인 전].
+// 앱은 통장을 보지 않으니 "알려 주신 대로 적었어요"를 늘 붙인다 (가이드라인 3-6).
+
+export type MonthStatus = "paid" | "resolved" | "unpaid" | "unknown" | "upcoming" | "checking";
+
+// "12월 10일"
+export function monthDayKo(isoDate: string) {
+  const [, m, d] = isoDate.split("-").map(Number);
+  return `${m}월 ${d}일`;
+}
+
+const monthKo = (isoDate: string) => `${Number(isoDate.split("-")[1])}월`;
+
+// "관리비와 통신료" / "관리비, 통신료와 보험료"
+function joinNames(names: string[]) {
+  if (names.length <= 1) return names.join("");
+  const head = names.slice(0, -1).join(", ");
+  return `${head}${josa(head, "과", "와")} ${names[names.length - 1]}`;
+}
+
+const isNoun = (name: string, done: string, notDone: string) => josa(name, done, notDone);
+
+export const MONTH_BASIS = "알려 주신 대로 적었어요.";
+export const MONTH_LIST_TITLE = (monthDate: string) => `${monthKo(monthDate)}에 낼 돈`;
+
+export const MONTH_STATUS_TEXT: Record<MonthStatus, string> = {
+  paid: "나갔어요",
+  resolved: "챙겨 주셨어요",
+  unpaid: "아직 안 나갔어요",
+  unknown: "나갔는지 아직 몰라요",
+  upcoming: "아직 날이 안 됐어요",
+  checking: "곧 여쭐게요",
+};
+
+export function monthSenderCheck(senderLabel: string | null) {
+  return `${senderLabel || SENDER_FALLBACK}께서 확인`;
+}
+
+// 확인이 안 된 돈 (지난달 것 포함). 하나면 이름까지, 여럿이면 몇 가지인지.
+export function monthProblemHeadline(
+  problems: { d0: string; name: string; status: MonthStatus }[],
+) {
+  if (problems.length > 1) return `아직 확인 안 된 돈이 ${problems.length}가지 있어요.`;
+  const p = problems[0];
+  const subject = `${monthKo(p.d0)} ${p.name}${isNoun(p.name, "이", "가")}`;
+  return p.status === "unpaid"
+    ? `${subject} 아직 안 나갔어요.`
+    : `${subject} 나갔는지 아직 몰라요.`;
+}
+
+export function monthProblemHelp(senderLabel: string | null) {
+  return `${senderLabel || SENDER_FALLBACK}께서 함께 챙겨 주실 거예요.`;
+}
+
+// 이번 달 것이 모두 끝남
+export function monthAllDone(monthDate: string, names: string[]) {
+  if (names.length === 1)
+    return `${monthKo(monthDate)} ${names[0]}${isNoun(names[0], "이", "가")} 나갔어요.`;
+  return `${monthKo(monthDate)}에 낼 돈 ${names.length}가지가 모두 나갔어요.`;
+}
+
+// 지금까지 날이 지난 것은 나감
+export function monthSoFar(monthDate: string, doneNames: string[], total: number) {
+  if (doneNames.length <= 2) {
+    const last = doneNames[doneNames.length - 1];
+    return `${monthKo(monthDate)} ${joinNames(doneNames)}${isNoun(last, "이", "가")} 나갔어요.`;
+  }
+  return `${monthKo(monthDate)}에 낼 돈 ${total}가지 중 ${doneNames.length}가지가 나갔어요.`;
+}
+
+export const MONTH_NOTHING_LEFT = "아직 안 나간 돈은 없어요.";
+
+// 월초: 아직 나간 것이 없음
+export function monthStart(monthDate: string, total: number) {
+  return `${monthKo(monthDate)}에 낼 돈은 ${total}가지예요.`;
+}
+
+export function monthFirst(d0: string, name: string, checking: boolean) {
+  return checking
+    ? `${monthDayKo(d0)} ${name}${isNoun(name, "은", "는")} 곧 여쭐게요.`
+    : `가장 먼저 ${monthDayKo(d0)}에 ${name}${isNoun(name, "이", "가")} 나가요.`;
+}
+
+export const MONTH_ASK_AFTER = "나간 다음 날 여쭐게요.";
+
+// 다음에 나갈 것 (Predictable hint)
+export function monthNext(d0: string, name: string, checking: boolean) {
+  return checking
+    ? `${monthDayKo(d0)} ${name}${isNoun(name, "은", "는")} 곧 여쭐게요.`
+    : `다음은 ${monthDayKo(d0)} ${name}${isNoun(name, "이에요", "예요")}.`;
+}
+
+// 이번 달에 나갈 것이 없음
+export function monthNone(monthDate: string) {
+  return `${monthKo(monthDate)}에는 낼 돈이 없어요.`;
+}
 export const NOTHING_TO_ASK = "오늘은 여쭐 게 없어요.";
 
 export const NO_REPLY_YET = "아직 답 없음";
@@ -186,11 +284,7 @@ export const NO_REPLY_YET = "아직 답 없음";
 export const REASK_LABEL = "다시 여쭘(3일째)";
 
 // 발신인 화면에 보이는 답 ('미납 확인 ★ · 잊음', 발신인이 적었으면 '(손 기록)')
-export function replyLabel(
-  kind: string,
-  reason: string | null,
-  source?: string | null,
-) {
+export function replyLabel(kind: string, reason: string | null, source?: string | null) {
   const base =
     kind === "paid"
       ? "나갔어요"
@@ -224,8 +318,7 @@ export function stoppedNote(senderLabel: string | null) {
 // 발신인 화면
 export const RESUME_BUTTON = "다시 시작";
 export const RESUMED = "다시 시작했어요. 다음 물음부터 나가요.";
-export const TODO_STOPPED =
-  "알림을 아예 끄셨어요 — 다시 시작은 어르신이 말씀하실 때만";
+export const TODO_STOPPED = "알림을 아예 끄셨어요 — 다시 시작은 어르신이 말씀하실 때만";
 
 // ---------- 도와주세요 (S15, decisions D13·D22) ----------
 
@@ -249,8 +342,7 @@ export function guardianHelpText(elderName: string) {
 
 // 발신인 '지금 할 일' 맨 위 빨간 칸
 export const TODO_HELP = "도와 달라고 하셨어요";
-export const HELP_NO_GUARDIAN =
-  "동의한 지정인이 없어요 — 어디에 전화하면 되는지 함께 찾기";
+export const HELP_NO_GUARDIAN = "동의한 지정인이 없어요 — 어디에 전화하면 되는지 함께 찾기";
 export const SMS_OPEN = "문자 보내기";
 export const SMS_MARK_SENT = "보냄";
 export const SMS_SENT = "보냄";
@@ -261,22 +353,19 @@ export function senderHelpPush(elderName: string) {
   return `${elderName}님이 도와 달라고 하셨어요. 통장안부 '오늘' 화면을 열어 주세요.`;
 }
 export const SENDER_PUSH_TITLE = "'도와주세요' 알림";
-export const SENDER_PUSH_HINT =
-  "어르신이 '도와주세요'를 누르시면 이 휴대폰으로 알림이 와요.";
+export const SENDER_PUSH_HINT = "어르신이 '도와주세요'를 누르시면 이 휴대폰으로 알림이 와요.";
 export const SENDER_PUSH_ON_BUTTON = "이 휴대폰으로 받기";
 export const SENDER_PUSH_ON = "이 휴대폰으로 받고 있어요.";
 export const SENDER_PUSH_DENIED =
   "이 브라우저에서 알림이 막혀 있어요. 브라우저 설정에서 허용해 주세요.";
 export const SENDER_PUSH_UNSUPPORTED =
   "이 브라우저에서는 알림을 받을 수 없어요. 휴대폰 홈 화면에 추가한 뒤 다시 열어 주세요.";
-export const SENDER_PUSH_FAILED =
-  "알림을 켜지 못했어요. 잠시 뒤에 다시 눌러 주세요.";
+export const SENDER_PUSH_FAILED = "알림을 켜지 못했어요. 잠시 뒤에 다시 눌러 주세요.";
 
 // ---------- 발신인 대신 기록·답 현황 (S13, decisions D9·D24) ----------
 
 export const RECORD_TITLE = "회차와 답";
-export const RECORD_EMPTY =
-  "아직 여쭌 회차가 없어요. 다음 날 묻기가 나가면 여기에 생겨요.";
+export const RECORD_EMPTY = "아직 여쭌 회차가 없어요. 다음 날 묻기가 나가면 여기에 생겨요.";
 export const RECORD_OPEN = "대신 기록하기";
 export const RECORD_FIX = "답 고치기";
 export const RECORD_CLOSE = "닫기";
@@ -289,8 +378,7 @@ export const RECORD_NOTE_LABEL = "메모 (그분 말을 짧게, 100자까지)";
 export const RECORD_NOTE_HINT = "금액·계좌번호는 적지 마세요.";
 export const RECORD_NOTE_MAX = 100;
 export const RECORD_HISTORY = "앞선 답";
-export const RECORD_INITIATED_LABEL =
-  "어르신이 먼저 연락하셨어요 (전화·문자로 먼저 물으심)";
+export const RECORD_INITIATED_LABEL = "어르신이 먼저 연락하셨어요 (전화·문자로 먼저 물으심)";
 export const RECORD_INITIATED_MARK = "먼저 연락하심";
 
 // '지금 할 일' (/today 맨 위)
