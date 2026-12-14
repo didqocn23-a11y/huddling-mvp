@@ -16,7 +16,7 @@ import {
   TODO_WAITING,
 } from "@/lib/messages";
 import { ErrorText } from "@/components/ui";
-import { withCode } from "@/lib/form";
+import { latestFirst, many, one, withCode } from "@/lib/form";
 
 type Reply = { kind: string; reason: string | null; source: string; recorded_at: string };
 type LinkedMessage = { kind: string; status: string; send_date: string; guardian_id: string | null };
@@ -124,15 +124,11 @@ export async function TodoNow() {
   }
 
   for (const o of occurrences.data ?? []) {
-    const item = (Array.isArray(o.items) ? o.items[0] : o.items) as
-      | { name: string; institution: string }
-      | null;
+    const item = one(o.items) as { name: string; institution: string } | null;
     const what = `${name.get(o.elder_id) ?? "?"} · ${item ? `${item.name}(${item.institution})` : "?"} ${formatMonthDay(o.d0)}`;
 
     if (o.state === "unpaid") {
-      const latest = ((o.replies ?? []) as Reply[])
-        .slice()
-        .sort((a, b) => b.recorded_at.localeCompare(a.recorded_at))[0];
+      const latest = latestFirst(o.replies as Reply[] | null)[0];
       lines.push({
         key: o.id,
         elderId: o.elder_id,
@@ -145,7 +141,7 @@ export async function TodoNow() {
 
     // 답 기다림: 이미 여쭌 회차만 (미리 보기·보내는 중은 아직 아님)
     const asked = ((o.message_occurrences ?? []) as { messages: LinkedMessage | LinkedMessage[] | null }[])
-      .flatMap((mo) => (Array.isArray(mo.messages) ? mo.messages : mo.messages ? [mo.messages] : []))
+      .flatMap((mo) => many(mo.messages))
       .some(
         (m) =>
           (ASK_KINDS as readonly string[]).includes(m.kind) &&

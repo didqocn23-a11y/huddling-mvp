@@ -64,6 +64,22 @@ export function elderAskBody(greeting: string, items: AskItem[], sendDate?: stri
   return [greeting, ...items.map((item) => askLine(item, sendDate)), ANSWER_LINE].join("\n");
 }
 
+// 휴대폰 알림 글 (D31): [1] 안부 + 첫 물음 한 줄. 물음이 더 있으면 몇 가지 더인지.
+// 문안(발신인이 고쳤을 수도 있음)에서 꺼낸다. 마지막 줄 '답하는 법'은 알림에 넣지 않는다.
+export const PUSH_FALLBACK = "오늘 여쭐 것이 있어요.";
+
+export function elderPushBody(messageBody: string) {
+  const lines = messageBody
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l && l !== ANSWER_LINE);
+  if (lines.length === 0) return PUSH_FALLBACK;
+  const [greeting, firstAsk, ...rest] = lines;
+  if (!firstAsk) return greeting;
+  const more = rest.length > 0 ? ` 그리고 ${rest.length}가지 더 여쭐게요.` : "";
+  return `${greeting}\n${firstAsk}${more}`;
+}
+
 type GreetingLine = { id: string; item_kind: string | null; text: string };
 
 // [1] 안부 한 줄 고르기: 항목 종류에 맞는 예시를 먼저, 바로 전에 보낸 문장(avoidId)과는 겹치지 않게.
@@ -111,9 +127,22 @@ export const SKIP_REASON = "건너뛰기";
 export const PAID_THANKS = "네, 알겠어요. 고맙습니다. 따뜻한 저녁 보내세요!";
 
 // "○일에 다시 여쭐게요": 다시 묻는 날이 이미 지났으면 날짜 없이
+function askAgainWhen(askAgainDate: string | null) {
+  return askAgainDate ? `${Number(askAgainDate.split("-")[2])}일에` : "며칠 뒤에";
+}
+
 export function unpaidThanks(askAgainDate: string | null) {
-  const when = askAgainDate ? `${Number(askAgainDate.split("-")[2])}일에` : "며칠 뒤에";
-  return `알려 주셔서 고마워요. 편하실 때 처리하시고, ${when} 다시 여쭐게요.`;
+  return `알려 주셔서 고마워요. 편하실 때 처리하시고, ${askAgainWhen(askAgainDate)} 다시 여쭐게요.`;
+}
+
+// '모르겠어요'에는 까닭을 묻지 않는다 (B 묶음)
+export function unknownThanks(askAgainDate: string | null) {
+  return `알려 주셔서 고마워요. ${askAgainWhen(askAgainDate)} 다시 여쭐게요.`;
+}
+
+// 물음이 여럿이면 한 번에 하나씩 (B 묶음): "여쭐 것 3가지 중 1번째"
+export function questionProgress(index: number, total: number) {
+  return `여쭐 것 ${total}가지 중 ${index + 1}번째`;
 }
 
 export const ALL_ANSWERED = "오늘은 다 됐어요.";
@@ -188,6 +217,18 @@ export const SMS_MARK_SENT = "보냄";
 export const SMS_SENT = "보냄";
 export const HELP_HANDLED = "확인함";
 
+// 발신인 휴대폰 알림 (B 묶음). 링크 없음. 누르면 '오늘' 화면이 열린다.
+export function senderHelpPush(elderName: string) {
+  return `${elderName}님이 도와 달라고 하셨어요. 통장안부 '오늘' 화면을 열어 주세요.`;
+}
+export const SENDER_PUSH_TITLE = "'도와주세요' 알림";
+export const SENDER_PUSH_HINT = "어르신이 '도와주세요'를 누르시면 이 휴대폰으로 알림이 와요.";
+export const SENDER_PUSH_ON_BUTTON = "이 휴대폰으로 받기";
+export const SENDER_PUSH_ON = "이 휴대폰으로 받고 있어요.";
+export const SENDER_PUSH_DENIED = "이 브라우저에서 알림이 막혀 있어요. 브라우저 설정에서 허용해 주세요.";
+export const SENDER_PUSH_UNSUPPORTED = "이 브라우저에서는 알림을 받을 수 없어요. 휴대폰 홈 화면에 추가한 뒤 다시 열어 주세요.";
+export const SENDER_PUSH_FAILED = "알림을 켜지 못했어요. 잠시 뒤에 다시 눌러 주세요.";
+
 // ---------- 발신인 대신 기록·답 현황 (S13, decisions D9·D24) ----------
 
 export const RECORD_TITLE = "회차와 답";
@@ -204,6 +245,8 @@ export const RECORD_NOTE_LABEL = "메모 (그분 말을 짧게, 100자까지)";
 export const RECORD_NOTE_HINT = "금액·계좌번호는 적지 마세요.";
 export const RECORD_NOTE_MAX = 100;
 export const RECORD_HISTORY = "앞선 답";
+export const RECORD_INITIATED_LABEL = "어르신이 먼저 연락하셨어요 (전화·문자로 먼저 물으심)";
+export const RECORD_INITIATED_MARK = "먼저 연락하심";
 
 // '지금 할 일' (/today 맨 위)
 export const TODO_TITLE = "지금 할 일";

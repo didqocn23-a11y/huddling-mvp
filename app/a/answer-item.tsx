@@ -7,32 +7,30 @@ import {
   REASON_BUTTONS,
   REASON_QUESTION,
   SKIP_REASON,
+  unknownThanks,
   unpaidThanks,
   type AnswerKind,
   type ReasonCode,
 } from "@/lib/messages";
+import { ELDER_LINK, ELDER_MAIN, ELDER_OTHER } from "@/components/elder-ui";
 import { answerQuestion } from "./actions";
 
-// 어르신 화면: 물음 하나와 큰 답 버튼 (S12). 글씨와 버튼을 크게.
-// 한 번 답하면 고맙다는 말만 남는다. 바꾸는 버튼은 두지 않는다 (12/14 사용자 결정).
+// 어르신 화면: 물음 하나와 큰 답 버튼 (S12).
+// 한 번 답하면 고맙다는 말을 돌려주고(onDone) 다음 물음으로 넘어간다 (B 묶음).
+// 까닭은 '아직 안 냈어요'에만 묻는다. '모르겠어요'는 바로 끝 (B 묶음).
 
-const BIG = "rounded-lg px-4 py-5 text-2xl font-bold disabled:opacity-50";
-const MAIN = `${BIG} bg-black text-white`;
-const OTHER = `${BIG} border-2 border-gray-500 bg-white text-gray-900`;
-
-type Step =
-  | { name: "ask" }
-  | { name: "reason"; kind: AnswerKind }
-  | { name: "done"; text: string };
+type Step = { name: "ask" } | { name: "reason" };
 
 export function AnswerItem({
   occurrenceId,
   question,
   askAgainDate,
+  onDone,
 }: {
   occurrenceId: string;
   question: string;
   askAgainDate: string | null;
+  onDone: (thanks: string) => void;
 }) {
   const [step, setStep] = useState<Step>({ name: "ask" });
   const [sending, setSending] = useState(false);
@@ -43,15 +41,26 @@ export function AnswerItem({
     setError(null);
     const result = await answerQuestion(occurrenceId, kind, reason);
     setSending(false);
-    if (result.status === "ok") {
-      setStep({ name: "done", text: kind === "paid" ? PAID_THANKS : unpaidThanks(askAgainDate) });
-    } else {
+    if (result.status !== "ok") {
       setError(result.message);
+      return;
     }
+    onDone(
+      kind === "paid"
+        ? PAID_THANKS
+        : kind === "unknown"
+          ? unknownThanks(askAgainDate)
+          : unpaidThanks(askAgainDate),
+    );
+  }
+
+  function press(kind: AnswerKind) {
+    if (kind === "unpaid") setStep({ name: "reason" });
+    else send(kind, null);
   }
 
   return (
-    <div data-testid="answer-item" className="flex flex-col gap-3 rounded-lg border-2 border-gray-300 p-4">
+    <div data-testid="answer-item" className="flex flex-col gap-3 rounded-lg border-2 p-4">
       <p className="text-2xl leading-snug">{question}</p>
 
       {step.name === "ask" && (
@@ -61,8 +70,8 @@ export function AnswerItem({
               key={b.kind}
               type="button"
               disabled={sending}
-              className={b.kind === "paid" ? MAIN : OTHER}
-              onClick={() => (b.kind === "paid" ? send("paid", null) : setStep({ name: "reason", kind: b.kind }))}
+              className={b.kind === "paid" ? ELDER_MAIN : ELDER_OTHER}
+              onClick={() => press(b.kind)}
             >
               {b.label}
             </button>
@@ -78,8 +87,8 @@ export function AnswerItem({
               key={r.reason}
               type="button"
               disabled={sending}
-              className={OTHER}
-              onClick={() => send(step.kind, r.reason)}
+              className={ELDER_OTHER}
+              onClick={() => send("unpaid", r.reason)}
             >
               {r.label}
             </button>
@@ -87,22 +96,12 @@ export function AnswerItem({
           <button
             type="button"
             disabled={sending}
-            className="px-4 py-3 text-xl text-gray-700 underline disabled:opacity-50"
-            onClick={() => send(step.kind, null)}
+            className={ELDER_LINK}
+            onClick={() => send("unpaid", null)}
           >
             {SKIP_REASON}
           </button>
         </div>
-      )}
-
-      {step.name === "done" && (
-        <p
-          role="status"
-          data-testid="answer-thanks"
-          className="rounded-lg border-2 p-4 text-2xl font-bold leading-snug"
-        >
-          {step.text}
-        </p>
       )}
 
       {error && (

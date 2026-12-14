@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { currentDeviceHash } from "@/lib/elder-device";
 import { ConnectForm } from "./connect-form";
 import { PushSetup } from "./push-setup";
-import { AnswerItem } from "./answer-item";
+import { QuestionQueue } from "./question-queue";
 import { StopSection } from "./stop-section";
 import { HelpButton } from "./help-button";
 import {
@@ -17,6 +17,7 @@ import {
 } from "@/lib/messages";
 import { todayKst } from "@/lib/dates";
 import { addDays, TIMELINE } from "@/lib/schedule";
+import { ELDER_NOTE } from "@/components/elder-ui";
 
 // 어르신 화면. 로그인 없이 열리고, 연결된 기기만 자기 화면을 본다 (decisions D17·D18).
 export default function ElderHome({ searchParams }: PageProps<"/a">) {
@@ -61,7 +62,7 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
     return (
       <section className="flex flex-col gap-5">
         <p className="text-2xl font-bold">{callName}님, 안녕하세요.</p>
-        <p data-testid="stopped-note" className="rounded-lg bg-gray-100 p-4 text-2xl">
+        <p data-testid="stopped-note" className={ELDER_NOTE}>
           {stoppedNote(senderLabel)}
         </p>
         {/* 멈추셔도 도움 요청은 하실 수 있게 둔다 (S15, 안전) [가정] */}
@@ -88,21 +89,18 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
   return (
     <section className="flex flex-col gap-5">
       {justConnected && (
-        <p
-          role="status"
-          className="rounded-lg border-2 p-4 text-2xl font-bold"
-        >
+        <p role="status" className={`${ELDER_NOTE} font-bold`}>
           {callName}님, 연결됐어요
         </p>
       )}
       <p className="text-2xl font-bold">{callName}님, 안녕하세요.</p>
       {notifiedNames.map((n) => (
-        <p key={n} data-testid="guardian-notice" className="rounded-lg p-4 text-2xl">
+        <p key={n} data-testid="guardian-notice" className={ELDER_NOTE}>
           {guardianNotifiedNote(n)}
         </p>
       ))}
       {status === "paused_month" && (
-        <p data-testid="paused-note" className="rounded-lg bg-gray-100 p-4 text-2xl">
+        <p data-testid="paused-note" className={ELDER_NOTE}>
           {PAUSED_NOTE}
         </p>
       )}
@@ -115,32 +113,32 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
           {/* [1] 안부 한 줄: 보낸 문자의 첫 줄 */}
           <p className="text-2xl leading-snug">{pending[0].greeting}</p>
           <p className="text-lg text-gray-600">{ANSWER_LINE}</p>
-          {pending.map((q) => {
-            const askAgain = addDays(q.d0, TIMELINE.askAgain);
-            return (
-              <AnswerItem
-                key={q.occurrence_id}
-                occurrenceId={q.occurrence_id}
+          <QuestionQueue
+            questions={pending.map((q) => {
+              const askAgain = addDays(q.d0, TIMELINE.askAgain);
+              return {
+                occurrenceId: q.occurrence_id,
                 // [2] 항목마다 한 줄 (보낸 문자와 같은 틀)
-                question={askLine({
-                  name: q.item_name,
-                  institution: q.institution,
-                  d0: q.d0,
-                  kind: q.item_kind,
-                }, today)}
-                askAgainDate={askAgain > today ? askAgain : null}
-              />
-            );
-          })}
+                question: askLine(
+                  { name: q.item_name, institution: q.institution, d0: q.d0, kind: q.item_kind },
+                  today,
+                ),
+                askAgainDate: askAgain > today ? askAgain : null,
+              };
+            })}
+          />
         </>
       ) : (
-        <p className="rounded-lg bg-gray-100 p-4 text-2xl">
+        <p className={ELDER_NOTE}>
           {questions.length > 0 ? ALL_ANSWERED : NOTHING_TO_ASK}
         </p>
       )}
-      <HelpButton senderLabel={senderLabel} />
-      <PushSetup />
-      {status === "active" && <StopSection />}
+      {/* 답 버튼과 떨어뜨려 잘못 누르지 않게 (B 묶음). 누르면 바로 알린다 (S15). */}
+      <div className="mt-10 flex flex-col gap-6 border-t-2 pt-8">
+        <HelpButton senderLabel={senderLabel} />
+        <PushSetup />
+        {status === "active" && <StopSection />}
+      </div>
     </section>
   );
 }

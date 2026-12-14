@@ -3,14 +3,12 @@
 import { refresh } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid, requireUser, withCode } from "@/lib/action-helpers";
+import type { ActionState } from "@/lib/form";
 import { linkOccurrences, saveOccurrences, type AskItemRef } from "@/lib/ask-messages";
 import { isValidDate } from "@/lib/schedule";
 import { ASK_KINDS } from "@/lib/outgoing";
 
-export type EditState =
-  | { status: "idle" }
-  | { status: "saved" }
-  | { status: "error"; message: string };
+export type EditState = ActionState;
 
 const TIME_PATTERN = /^\d{2}:\d{2}$/;
 

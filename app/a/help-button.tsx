@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CALL_119, HELP_BUTTON, helpSentNote } from "@/lib/messages";
+import { ELDER_MAIN, ELDER_OTHER } from "@/components/elder-ui";
 import { askHelp } from "./actions";
 
 // 어르신 화면 "도와주세요" (S15). 누르면 발신인께 알리고 119 안내를 보여 드린다.
@@ -28,7 +29,7 @@ export function HelpButton({ senderLabel }: { senderLabel: string | null }) {
         </p>
         <a
           href="tel:119"
-          className="rounded-lg bg-black px-4 py-5 text-center text-2xl font-bold text-white"
+          className={`${ELDER_MAIN} text-center`}
         >
           {CALL_119}
         </a>
@@ -42,7 +43,7 @@ export function HelpButton({ senderLabel }: { senderLabel: string | null }) {
         type="button"
         disabled={sending}
         onClick={press}
-        className="rounded-lg border-2 bg-white px-4 py-5 text-2xl font-bold disabled:opacity-50"
+        className={ELDER_OTHER}
       >
         {HELP_BUTTON}
       </button>

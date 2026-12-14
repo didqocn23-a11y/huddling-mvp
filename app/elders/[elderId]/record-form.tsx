@@ -8,6 +8,7 @@ import {
   REASON_BUTTONS,
   RECORD_CLOSE,
   RECORD_FIX,
+  RECORD_INITIATED_LABEL,
   RECORD_KIND_LABEL,
   RECORD_NO_REASON,
   RECORD_NOTE_HINT,
@@ -94,6 +95,12 @@ export function RecordForm({
         <input name="note" maxLength={RECORD_NOTE_MAX} className={INPUT_CLASS} />
         <span className="text-sm text-gray-600">{RECORD_NOTE_HINT}</span>
       </Field>
+
+      {/* 지표 3: 어르신이 먼저 전화·문자로 물으셨는지 (D32) */}
+      <label className="flex items-center gap-2">
+        <input type="checkbox" name="elder_initiated" />
+        {RECORD_INITIATED_LABEL}
+      </label>
 
       {state.status === "error" && <ErrorText small>{state.message}</ErrorText>}
 

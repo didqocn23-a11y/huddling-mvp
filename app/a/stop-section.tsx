@@ -9,12 +9,11 @@ import {
   STOP_MONTH,
   STOP_QUESTION,
 } from "@/lib/messages";
+import { ELDER_LINK, ELDER_MAIN, ELDER_OTHER } from "@/components/elder-ui";
 import { stopAlerts } from "./actions";
 
 // 어르신 화면 맨 아래 "이제 그만 받을래요" (S14). 되묻기는 한 번뿐 (지킬 것 3).
 // 고르시면 화면을 새로 그려서 '쉬어요'·'멈췄어요' 안내가 보이게 한다.
-
-const BIG = "rounded-lg px-4 py-4 text-xl font-bold disabled:opacity-50";
 
 export function StopSection() {
   const router = useRouter();
@@ -40,7 +39,7 @@ export function StopSection() {
       <button
         type="button"
         onClick={() => setAsking(true)}
-        className="self-start text-lg text-gray-600 underline"
+        className={ELDER_LINK}
       >
         {STOP_BUTTON}
       </button>
@@ -48,13 +47,13 @@ export function StopSection() {
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border-2 border-gray-400 p-4">
+    <div className="flex flex-col gap-3 rounded-lg border-2 p-4">
       <p className="text-2xl font-bold">{STOP_QUESTION}</p>
       <button
         type="button"
         disabled={sending}
         onClick={() => choose("month")}
-        className={`${BIG} border-2 border-gray-500 bg-white`}
+        className={ELDER_OTHER}
       >
         {STOP_MONTH}
       </button>
@@ -62,7 +61,7 @@ export function StopSection() {
         type="button"
         disabled={sending}
         onClick={() => choose("all")}
-        className={`${BIG} border-2 border-gray-500 bg-white`}
+        className={ELDER_OTHER}
       >
         {STOP_ALL}
       </button>
@@ -70,7 +69,7 @@ export function StopSection() {
         type="button"
         disabled={sending}
         onClick={() => setAsking(false)}
-        className={`${BIG} bg-black text-white`}
+        className={ELDER_MAIN}
       >
         {STOP_CANCEL}
       </button>

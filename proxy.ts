@@ -5,7 +5,15 @@ import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/supabase/env";
 // 로그인 없이 열 수 있는 주소. 나머지는 모두 로그인한 발신인만 본다 (decisions D1·D17).
 // /sw.js·/elder.webmanifest는 어르신 웹앱의 알림 프로그램과 앱 정보 파일이다 (S10).
 // /api/cron/은 Supabase가 10분마다 부르는 주소다. 로그인 대신 비밀 값을 확인한다 (S11).
-const PUBLIC_PATHS = ["/login", "/auth/callback", "/sw.js", "/elder.webmanifest", "/api/cron/"];
+// /sender-sw.js는 발신인 '도와주세요' 알림 프로그램이다 (B 묶음). 로그인이 풀려도 알림은 받아야 한다.
+const PUBLIC_PATHS = [
+  "/login",
+  "/auth/callback",
+  "/sw.js",
+  "/sender-sw.js",
+  "/elder.webmanifest",
+  "/api/cron/",
+];
 
 // 어르신 화면(/a, /a/…)은 로그인 없이 열린다. 연결된 기기인지는 화면이 DB 함수로 확인한다 (D18).
 function isElderPath(pathname: string) {

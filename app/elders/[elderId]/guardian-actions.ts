@@ -11,15 +11,13 @@ import {
   type GuardianFormValues,
 } from "@/lib/guardians";
 
+import type { ActionState } from "@/lib/form";
 export type GuardianFormState =
   | { status: "idle" }
   | { status: "saved"; message: string }
   | { status: "error"; message: string; values: GuardianFormValues };
 
-export type SimpleState =
-  | { status: "idle" }
-  | { status: "saved" }
-  | { status: "error"; message: string };
+export type SimpleState = ActionState;
 
 // 지정인을 넣는다. 한 어르신에 2명까지 (DB 권한 규칙도 막는다).
 export async function createGuardian(

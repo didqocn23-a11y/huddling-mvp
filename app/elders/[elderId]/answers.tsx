@@ -5,10 +5,12 @@ import {
   NO_REPLY_YET,
   RECORD_EMPTY,
   RECORD_HISTORY,
+  RECORD_INITIATED_MARK,
   RECORD_TITLE,
   replyLabel,
 } from "@/lib/messages";
 import { ErrorText } from "@/components/ui";
+import { latestFirst, one } from "@/lib/form";
 import { RecordForm } from "./record-form";
 
 // 마지막 연락(D+45)이 끝나지 않은 회차까지 보여 준다
@@ -19,6 +21,7 @@ type Reply = {
   reason: string | null;
   source: string;
   note: string | null;
+  elder_initiated: boolean;
   recorded_at: string;
 };
 
@@ -29,7 +32,7 @@ export async function AnswersSection({ elderId }: { elderId: string }) {
   const { data, error } = await supabase
     .from("occurrences")
     .select(
-      "id, d0, state, items(name, institution), replies(kind, reason, source, note, recorded_at)",
+      "id, d0, state, items(name, institution), replies(kind, reason, source, note, elder_initiated, recorded_at)",
     )
     .eq("elder_id", elderId)
     .gte("d0", addDays(todayKst(), -RECENT_DAYS))
@@ -50,13 +53,9 @@ export async function AnswersSection({ elderId }: { elderId: string }) {
           className="flex flex-col divide-y divide-gray-200 rounded border border-gray-300"
         >
           {data.map((o) => {
-            const item = (Array.isArray(o.items) ? o.items[0] : o.items) as
-              | { name: string; institution: string }
-              | null;
+            const item = one(o.items) as { name: string; institution: string } | null;
             // 가장 나중 답이 맨 앞
-            const replies = ((o.replies ?? []) as Reply[])
-              .slice()
-              .sort((a, b) => b.recorded_at.localeCompare(a.recorded_at));
+            const replies = latestFirst(o.replies as Reply[] | null);
             const latest = replies[0];
             const earlier = replies.slice(1);
             return (
@@ -73,6 +72,9 @@ export async function AnswersSection({ elderId }: { elderId: string }) {
                     : NO_REPLY_YET}
                   {latest?.note && (
                     <span className="text-gray-600"> — “{latest.note}”</span>
+                  )}
+                  {replies.some((r) => r.elder_initiated) && (
+                    <span data-testid="elder-initiated"> · {RECORD_INITIATED_MARK}</span>
                   )}
                 </p>
                 {earlier.length > 0 && (

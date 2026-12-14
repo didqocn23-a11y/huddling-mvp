@@ -9,8 +9,11 @@ import { addDays, isValidDate, statusOn, weekday } from "@/lib/schedule";
 import { signOut } from "../login/actions";
 import { WeekList } from "./week-list";
 import { TodoNow } from "./todo";
+import { SenderPushSetup } from "./sender-push-setup";
 import { Button, ErrorText } from "@/components/ui";
-import { withCode } from "@/lib/form";
+import { many, withCode } from "@/lib/form";
+
+type Linked = { send_date: string; status: string; kind: string; guardian_id: string | null };
 
 export default function TodayPage({ searchParams }: PageProps<"/today">) {
   return (
@@ -24,6 +27,7 @@ export default function TodayPage({ searchParams }: PageProps<"/today">) {
           어르신 목록
         </Link>
       </nav>
+      <SenderPushSetup />
       <Suspense fallback={<p>불러오는 중…</p>}>
         <TodoNow />
       </Suspense>
@@ -126,8 +130,7 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
   const locked = new Set<string>();
   for (const o of occurrences.data ?? []) {
     for (const mo of (o.message_occurrences ?? []) as { messages: unknown }[]) {
-      const list = (Array.isArray(mo.messages) ? mo.messages : [mo.messages]) as
-        | { send_date: string; status: string; kind: string; guardian_id: string | null }[];
+      const list = many(mo.messages as Linked | Linked[] | null);
       for (const m of list) {
         if (!m || m.guardian_id !== null || m.status === "preview") continue;
         if (!(ASK_KINDS as readonly string[]).includes(m.kind)) continue;

@@ -21,3 +21,26 @@ export function readFormValues(formData: FormData, skip: string[] = []) {
 export function withCode(message: string, error: { code?: string } | null | undefined) {
   return `${message} (오류 코드: ${error?.code ?? "없음"})`;
 }
+
+// 서버 함수가 화면에 돌려주는 흔한 모양: 처음 / 저장됨 / 오류
+export type ActionState =
+  | { status: "idle" }
+  | { status: "saved" }
+  | { status: "error"; message: string };
+
+// DB에서 묶어 가져온 표는 하나일 때도 목록으로 올 때가 있다. 하나로 꺼낸다.
+export function one<T>(value: T | T[] | null | undefined): T | null {
+  if (Array.isArray(value)) return value[0] ?? null;
+  return value ?? null;
+}
+
+// 위와 반대로, 언제나 목록으로 꺼낸다 (비어 있으면 빈 목록)
+export function many<T>(value: T | T[] | null | undefined): T[] {
+  if (Array.isArray(value)) return value;
+  return value ? [value] : [];
+}
+
+// 답 목록을 가장 나중 답부터 (원래 목록은 그대로 둔다)
+export function latestFirst<T extends { recorded_at: string }>(rows: T[] | null | undefined): T[] {
+  return (rows ?? []).slice().sort((a, b) => b.recorded_at.localeCompare(a.recorded_at));
+}

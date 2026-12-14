@@ -3,13 +3,11 @@
 import { refresh } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid, requireUser, updateOwned, withCode } from "@/lib/action-helpers";
+import { one, type ActionState } from "@/lib/form";
 import { findForbidden, guardianHelpText } from "@/lib/messages";
 import { nowTimeKst, todayKst } from "@/lib/dates";
 
-export type HelpActionState =
-  | { status: "idle" }
-  | { status: "saved" }
-  | { status: "error"; message: string };
+export type HelpActionState = ActionState;
 
 const NOT_FOUND = "이 도움 요청을 찾을 수 없어요. 새로고침해 주세요.";
 
@@ -76,9 +74,7 @@ export async function markGuardianSent(
     return { status: "saved" };
   }
 
-  const elder = (Array.isArray(help.elders) ? help.elders[0] : help.elders) as
-    | { call_name: string }
-    | null;
+  const elder = one(help.elders) as { call_name: string } | null;
   const body = guardianHelpText(elder?.call_name ?? "");
   if (findForbidden(body).length > 0) {
     return { status: "error", message: "문안에 쓰면 안 되는 말이 있어요." };

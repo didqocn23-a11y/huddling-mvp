@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid, withCode } from "@/lib/form";
+import { notifySenderOfHelp } from "@/lib/sender-push";
 import {
   ANSWER_BUTTONS,
   REASON_BUTTONS,
@@ -94,6 +95,31 @@ export type AnswerResult =
   | { status: "ok" }
   | { status: "error"; message: string };
 
+export type StopResult = AnswerResult;
+
+const NOT_CONNECTED = "이 휴대폰이 연결되어 있지 않아요.";
+const TRY_AGAIN = "잠시 뒤에 다시 눌러 주세요.";
+
+type RpcOutcome =
+  | { status: "ok"; data: unknown; deviceHash: string }
+  | { status: "error"; message: string };
+
+// 어르신 기기용 DB 함수를 부르는 공통 앞머리 (B 묶음 중복 정리).
+// 기기 열쇠가 없거나 DB가 'not_connected'라고 하면 notConnected 안내를 돌려준다.
+async function callElderRpc(
+  fn: string,
+  args: Record<string, unknown>,
+  notConnected = NOT_CONNECTED,
+): Promise<RpcOutcome> {
+  const deviceHash = await currentDeviceHash();
+  if (!deviceHash) return { status: "error", message: notConnected };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc(fn, { p_token_hash: deviceHash, ...args });
+  if (error) return { status: "error", message: withCode(TRY_AGAIN, error) };
+  if (data === "not_connected") return { status: "error", message: notConnected };
+  return { status: "ok", data, deviceHash };
+}
+
 const ANSWER_MESSAGES: Record<string, string> = {
   not_connected: "연결이 끊겼어요. 통장안부를 함께 챙겨 드리는 분께 도움을 청해 주세요.",
   not_found: "이 물음은 지금 답할 수 없어요.",
@@ -115,64 +141,40 @@ export async function answerQuestion(
     return { status: "error", message: "다시 눌러 주세요." };
   }
 
-  const deviceHash = await currentDeviceHash();
-  if (!deviceHash) return { status: "error", message: ANSWER_MESSAGES.not_connected };
-
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("elder_answer", {
-    p_token_hash: deviceHash,
-    p_occurrence_id: occurrenceId,
-    p_kind: kind,
-    p_reason: reason,
-  });
-  if (error) {
-    return { status: "error", message: withCode("잠시 뒤에 다시 눌러 주세요.", error) };
-  }
-  if (data === "ok") return { status: "ok" };
+  const result = await callElderRpc(
+    "elder_answer",
+    { p_occurrence_id: occurrenceId, p_kind: kind, p_reason: reason },
+    ANSWER_MESSAGES.not_connected,
+  );
+  if (result.status === "error") return result;
+  if (result.data === "ok") return { status: "ok" };
   return {
     status: "error",
-    message: ANSWER_MESSAGES[String(data)] ?? "다시 눌러 주세요.",
+    message: ANSWER_MESSAGES[String(result.data)] ?? "다시 눌러 주세요.",
   };
 }
-
-export type StopResult = { status: "ok" } | { status: "error"; message: string };
 
 // 어르신이 "이제 그만 받을래요" → 이번 달만 / 아예 (S14, decisions D12). 다시 시작은 발신인만.
 export async function stopAlerts(mode: "month" | "all"): Promise<StopResult> {
   if (mode !== "month" && mode !== "all") {
     return { status: "error", message: "다시 눌러 주세요." };
   }
-  const deviceHash = await currentDeviceHash();
-  if (!deviceHash) {
-    return { status: "error", message: "이 휴대폰이 연결되어 있지 않아요." };
-  }
-
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("elder_stop", {
-    p_token_hash: deviceHash,
-    p_mode: mode,
-  });
-  if (error) {
-    return { status: "error", message: withCode("잠시 뒤에 다시 눌러 주세요.", error) };
-  }
-  if (data === "ok") return { status: "ok" };
-  return {
-    status: "error",
-    message: data === "not_connected" ? "이 휴대폰이 연결되어 있지 않아요." : "다시 눌러 주세요.",
-  };
+  const result = await callElderRpc("elder_stop", { p_mode: mode });
+  if (result.status === "error") return result;
+  if (result.data === "ok") return { status: "ok" };
+  return { status: "error", message: "다시 눌러 주세요." };
 }
 
-// 어르신이 "도와주세요"를 누르신다 (S15, decisions D13). 발신인 '지금 할 일' 맨 위에 빨갛게 뜬다.
+// 어르신이 "도와주세요"를 누르신다 (S15, decisions D13). 발신인 '지금 할 일' 맨 위에 뜨고,
+// 새 요청이면 발신인 휴대폰에도 알림을 보낸다 (B 묶음). 이미 열린 요청이면('already') 다시 보내지 않는다.
+// 알림이 실패해도 요청은 저장되어 있으니 어르신께는 '알렸어요'로 보인다.
 export async function askHelp(): Promise<StopResult> {
-  const deviceHash = await currentDeviceHash();
-  if (!deviceHash) {
-    return { status: "error", message: "이 휴대폰이 연결되어 있지 않아요." };
+  const result = await callElderRpc("elder_help", {});
+  if (result.status === "error") return result;
+  if (result.data === "ok") {
+    await notifySenderOfHelp(result.deviceHash).catch(() => {});
+    return { status: "ok" };
   }
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("elder_help", { p_token_hash: deviceHash });
-  if (error) {
-    return { status: "error", message: withCode("잠시 뒤에 다시 눌러 주세요.", error) };
-  }
-  if (data === "ok") return { status: "ok" };
-  return { status: "error", message: "이 휴대폰이 연결되어 있지 않아요." };
+  if (result.data === "already") return { status: "ok" };
+  return { status: "error", message: NOT_CONNECTED };
 }

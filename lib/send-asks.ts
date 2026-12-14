@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { todayKst } from "./dates";
-import { findForbidden } from "./messages";
+import { elderPushBody, findForbidden } from "./messages";
 import { ASK_KINDS, buildAskD1Previews } from "./outgoing";
 import { lastGreetingByElder, linkOccurrences, saveOccurrences } from "./ask-messages";
 import { sendToSubscriptions } from "./push";
@@ -11,13 +11,12 @@ import { addDays, statusOn } from "./schedule";
 // 그날 '다음 날 안부' 알림을 보낸다. 계산은 S7 미리 보기와 같은 buildAskD1Previews.
 // - 이미 보냈거나 보내는 중인 것은 다시 보내지 않는다 (DB의 '하루 한 통' 규칙도 막는다).
 // - 금지어·링크가 있으면 보내지 않고 '금지어로 막힘'으로 남긴다 (지킬 것 2).
-// - 알림 글은 [1] 안부 한 줄뿐. 링크 없음. 누르면 어르신 화면(/a)이 열린다.
+// - 알림 글은 [1] 안부 + 첫 물음 한 줄 (D31, elderPushBody). 링크 없음. 누르면 어르신 화면(/a)이 열린다.
 // - 연결된 기기가 없거나 알림이 안 닿으면 '안 닿음'으로 남기고, 발신인이 전화로 여쭙는다 (D20).
 
 // 연락 시간이 지났는데 못 보낸 것(앞선 실행이 빠졌을 때)은 2시간까지만 따라잡는다 [가정]
 const CATCH_UP_MINUTES = 120;
 const LOOK_AHEAD_MINUTES = 10;
-const FALLBACK_PUSH_BODY = "오늘 여쭐 것이 있어요.";
 
 type ElderRow = {
   id: string;
@@ -60,12 +59,6 @@ function timeMinutes(time: string) {
 export function isDueNow(contactTime: string, nowMinutes: number) {
   const t = timeMinutes(contactTime);
   return t <= nowMinutes + LOOK_AHEAD_MINUTES && t > nowMinutes - CATCH_UP_MINUTES;
-}
-
-// 알림 글: 문안의 첫 줄([1] 안부)만
-export function pushBodyFrom(messageBody: string) {
-  const first = messageBody.split("\n")[0]?.trim();
-  return first || FALLBACK_PUSH_BODY;
 }
 
 export async function sendDueAsks(db: SupabaseClient, now = new Date()): Promise<SendSummary> {
@@ -258,7 +251,7 @@ async function sendOne(
     return "notDelivered";
   }
 
-  const result = await sendToSubscriptions(db, subs, pushBodyFrom(body));
+  const result = await sendToSubscriptions(db, subs, elderPushBody(body));
   if (result.anySent) {
     await finish({ status: "sent", channel: "push", sent_at: new Date().toISOString() });
     return "sent";

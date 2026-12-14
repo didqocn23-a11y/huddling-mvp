@@ -52,7 +52,7 @@ export async function sendPush(target: PushTarget, body: string): Promise<PushRe
 export type Subscription = PushTarget & { id: string };
 
 // 여러 구독(같은 분의 휴대폰들)에 같은 알림을 보내고, 더는 닿지 않는 구독은 '닿지 않음'(failed_at)으로 표시한다.
-// 시험 알림(S10)과 정해진 시간 알림(S11)이 같이 쓴다.
+// 시험 알림(S10)·정해진 시간 알림(S11)은 어르신 휴대폰, '도와주세요' 알림은 발신인 휴대폰(sender_push_subscriptions).
 // - anySent: 한 곳이라도 닿음
 // - allGone: 모든 곳이 더는 닿지 않음 (알림을 껐거나 정보를 지움)
 // - errorCode: 닿지 않은 것 중 우리 쪽 오류가 있으면 그 코드
@@ -60,12 +60,13 @@ export async function sendToSubscriptions(
   db: SupabaseClient,
   subs: Subscription[],
   body: string,
+  table: "push_subscriptions" | "sender_push_subscriptions" = "push_subscriptions",
 ) {
   const results = await Promise.all(subs.map((sub) => sendPush(sub, body)));
   const goneIds = subs.filter((_, i) => results[i].status === "gone").map((sub) => sub.id);
   if (goneIds.length > 0) {
     await db
-      .from("push_subscriptions")
+      .from(table)
       .update({ failed_at: new Date().toISOString() })
       .in("id", goneIds);
   }

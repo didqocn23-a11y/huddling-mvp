@@ -3,12 +3,10 @@
 import { refresh } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser, withCode } from "@/lib/action-helpers";
+import type { ActionState } from "@/lib/form";
 import { ANSWER_BUTTONS, REASON_BUTTONS, RECORD_NOTE_MAX } from "@/lib/messages";
 
-export type RecordState =
-  | { status: "idle" }
-  | { status: "saved" }
-  | { status: "error"; message: string };
+export type RecordState = ActionState;
 
 const RESULT_MESSAGES: Record<string, string> = {
   not_logged_in: "다시 로그인해 주세요.",
@@ -32,6 +30,7 @@ export async function recordAnswer(
   const kind = String(formData.get("kind") ?? "");
   const rawReason = String(formData.get("reason") ?? "");
   const note = String(formData.get("note") ?? "").trim();
+  const elderInitiated = formData.get("elder_initiated") === "on";
 
   if (!ANSWER_BUTTONS.some((b) => b.kind === kind)) {
     return { status: "error", message: "어르신 답을 골라 주세요." };
@@ -49,6 +48,7 @@ export async function recordAnswer(
     p_kind: kind,
     p_reason: reason,
     p_note: note || null,
+    p_elder_initiated: elderInitiated,
   });
   if (error) {
     return {

@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ELDER_MAIN, ELDER_NOTE } from "@/components/elder-ui";
+import { pushAvailable, registerWorker, subscribePush } from "@/lib/push-client";
 import { savePushSubscription } from "./actions";
 
 // 어르신 화면의 "알림 받기" (S10 · decisions D20·D23). 글씨와 버튼을 크게.
@@ -10,42 +12,13 @@ type PushState = "checking" | "ask" | "working" | "on" | "denied" | "unsupported
 
 const HELPER = "통장안부를 함께 챙겨 드리는 분께 도움을 청해 주세요.";
 
-// 알림 회사에 넘길 공개 열쇠를 브라우저가 원하는 모양으로 바꾼다
-function keyToBytes(base64: string) {
-  const padding = "=".repeat((4 - (base64.length % 4)) % 4);
-  const raw = window.atob((base64 + padding).replace(/-/g, "+").replace(/_/g, "/"));
-  return Uint8Array.from(raw, (ch) => ch.charCodeAt(0));
-}
-
-function pushAvailable() {
-  return (
-    typeof window !== "undefined" &&
-    "serviceWorker" in navigator &&
-    "PushManager" in window &&
-    "Notification" in window
-  );
-}
-
-async function registerWorker() {
-  await navigator.serviceWorker.register("/sw.js", { scope: "/a", updateViaCache: "none" });
-  return navigator.serviceWorker.ready;
-}
+const WORKER = "/sw.js";
+const SCOPE = "/a";
 
 // 이 휴대폰의 알림 주소(구독)를 만들거나 꺼내서 서버에 저장한다
 async function subscribeAndSave(): Promise<PushState> {
-  const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-  if (!publicKey) return "error";
-
-  const registration = await registerWorker();
-  const options = { userVisibleOnly: true, applicationServerKey: keyToBytes(publicKey) };
-  let sub: PushSubscription;
-  try {
-    sub = await registration.pushManager.subscribe(options);
-  } catch {
-    // 예전 열쇠로 만든 구독이 남아 있으면 지우고 다시 만든다
-    await (await registration.pushManager.getSubscription())?.unsubscribe();
-    sub = await registration.pushManager.subscribe(options);
-  }
+  const sub = await subscribePush(WORKER, SCOPE);
+  if (!sub) return "error";
 
   const result = await savePushSubscription(sub.toJSON());
   if (result === "ok") return "on";
@@ -69,7 +42,7 @@ export function PushSetup() {
       else if (Notification.permission === "granted") {
         next = await subscribeAndSave().catch((): PushState => "error");
       } else {
-        await registerWorker().catch(() => {});
+        await registerWorker(WORKER, SCOPE).catch(() => {});
         next = "ask";
       }
       if (!cancelled) setState(next);
@@ -95,11 +68,8 @@ export function PushSetup() {
 
   if (state === "on") {
     return (
-      <p
-        role="status"
-        data-testid="push-on"
-        className="rounded-lg border-2 p-4 text-2xl font-bold"
-      >
+      // 이미 켜져 있으면 한 줄로 접는다 (B 묶음)
+      <p role="status" data-testid="push-on" className="text-lg">
         알림을 받을 수 있어요
       </p>
     );
@@ -110,7 +80,7 @@ export function PushSetup() {
       <p
         role="alert"
         data-testid="push-off"
-        className="rounded-lg border-2 p-4 text-2xl font-bold leading-snug"
+        className={`${ELDER_NOTE} font-bold`}
       >
         {state === "denied" ? "알림이 꺼져 있어요." : "이 화면에서는 알림을 켤 수 없어요."}{" "}
         {HELPER}
@@ -124,7 +94,7 @@ export function PushSetup() {
         type="button"
         onClick={turnOn}
         disabled={state === "working"}
-        className="rounded-lg bg-black px-4 py-5 text-2xl font-bold text-white disabled:opacity-50"
+        className={ELDER_MAIN}
       >
         {state === "working" ? "알림을 켜는 중…" : "알림 받기"}
       </button>
@@ -133,7 +103,7 @@ export function PushSetup() {
           알림을 켜지 못했어요. 잠시 뒤에 다시 눌러 주세요.
         </p>
       ) : (
-        <p className="text-lg text-gray-600">
+        <p className="text-lg">
           누르신 다음 &lsquo;허용&rsquo;을 눌러 주세요. 돈이 잘 나갔는지 여쭐 때 알림이 와요.
         </p>
       )}
