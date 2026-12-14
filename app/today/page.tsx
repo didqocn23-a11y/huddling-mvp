@@ -4,6 +4,7 @@ import { createClient, requirePageUser } from "@/lib/supabase/server";
 import { formatMonthDay, todayKst } from "@/lib/dates";
 import { buildAskD1Previews } from "@/lib/outgoing";
 import { lastGreetingByElder } from "@/lib/ask-messages";
+import { NO_REPLY_YET, replyLabel } from "@/lib/messages";
 import { addDays, isValidDate, weekday } from "@/lib/schedule";
 import { signOut } from "../login/actions";
 import { WeekList } from "./week-list";
@@ -92,7 +93,21 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
       .order("send_date", { ascending: false }),
   ]);
 
-  const failed = [elders, items, holidays, greetings, edited, lastSent].find((r) => r.error);
+  // 이번 주 문자에 묶인 회차와 어르신 답 (S12). 회차의 나간 날(D0)은 보낸 날보다 앞선다.
+  const occurrences = await supabase
+    .from("occurrences")
+    .select("id, item_id, due_date, state")
+    .gte("d0", addDays(monday, -31))
+    .lte("d0", sunday);
+  const replies = await supabase
+    .from("replies")
+    .select("occurrence_id, kind, reason, recorded_at")
+    .in("occurrence_id", (occurrences.data ?? []).map((o) => o.id))
+    .order("recorded_at", { ascending: false });
+
+  const failed = [elders, items, holidays, greetings, edited, lastSent, occurrences, replies].find(
+    (r) => r.error,
+  );
   if (failed?.error) {
     return (
       <ErrorText>
@@ -134,6 +149,20 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
     });
     return { date, previews, editedByElder };
   });
+
+  // 회차(항목·나가는 날)마다 어르신 답. 답이 여러 번이면 가장 나중 것 (S12)
+  const latestReply = new Map<string, { kind: string; reason: string | null }>();
+  for (const r of replies.data ?? []) {
+    if (!latestReply.has(r.occurrence_id)) latestReply.set(r.occurrence_id, r);
+  }
+  const answers = new Map<string, string>();
+  for (const o of occurrences.data ?? []) {
+    const reply = latestReply.get(o.id);
+    answers.set(
+      `${o.item_id}|${o.due_date}`,
+      reply ? replyLabel(reply.kind, reply.reason) : NO_REPLY_YET,
+    );
+  }
 
   // 오늘 알림이 안 닿은 어르신 (S11, decisions D20: 발신인이 전화로 여쭙는다)
   const elderName = new Map((elders.data ?? []).map((e) => [e.id, e.call_name as string]));
@@ -192,7 +221,7 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
       </p>
 
       <h3 className="font-medium">나갈 자동 문자 (다음 날 묻기)</h3>
-      <WeekList weekData={weekData} picked={picked} today={today} />
+      <WeekList weekData={weekData} picked={picked} today={today} answers={answers} />
     </section>
   );
 }

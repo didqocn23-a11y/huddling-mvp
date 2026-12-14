@@ -3,6 +3,10 @@ import { createClient } from "@/lib/supabase/server";
 import { currentDeviceHash } from "@/lib/elder-device";
 import { ConnectForm } from "./connect-form";
 import { PushSetup } from "./push-setup";
+import { AnswerItem } from "./answer-item";
+import { ALL_ANSWERED, ANSWER_LINE, askLine, NOTHING_TO_ASK } from "@/lib/messages";
+import { todayKst } from "@/lib/dates";
+import { addDays, TIMELINE } from "@/lib/schedule";
 
 // 어르신 화면. 로그인 없이 열리고, 연결된 기기만 자기 화면을 본다 (decisions D17·D18).
 export default function ElderHome({ searchParams }: PageProps<"/a">) {
@@ -38,6 +42,15 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
   // 연결 안 된 기기(처음, 끊김, 모르는 기기)는 코드를 넣는다
   if (!callName) return <ConnectForm />;
 
+  // 보낸 물음 중 아직 답하지 않은 것 (S12). 기기 열쇠가 맞을 때만 DB 함수가 돌려준다.
+  const supabase = await createClient();
+  const { data: rows, error: todayError } = await supabase.rpc("elder_today", {
+    p_token_hash: deviceHash,
+  });
+  const questions = ((rows ?? []) as TodayRow[]).sort((a, b) => a.d0.localeCompare(b.d0));
+  const pending = questions.filter((q) => q.state === "pending");
+  const today = todayKst();
+
   return (
     <section className="flex flex-col gap-5">
       {justConnected && (
@@ -49,8 +62,49 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
         </p>
       )}
       <p className="text-2xl font-bold">{callName}님, 안녕하세요.</p>
-      <p className="rounded-lg bg-gray-100 p-4 text-2xl">오늘은 여쭐 게 없어요.</p>
+      {todayError ? (
+        <p role="alert" className="text-2xl font-medium text-red-700">
+          물음을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.
+        </p>
+      ) : pending.length > 0 ? (
+        <>
+          {/* [1] 안부 한 줄: 보낸 문자의 첫 줄 */}
+          <p className="text-2xl leading-snug">{pending[0].greeting}</p>
+          <p className="text-lg text-gray-600">{ANSWER_LINE}</p>
+          {pending.map((q) => {
+            const askAgain = addDays(q.d0, TIMELINE.askAgain);
+            return (
+              <AnswerItem
+                key={q.occurrence_id}
+                occurrenceId={q.occurrence_id}
+                // [2] 항목마다 한 줄 (보낸 문자와 같은 틀)
+                question={askLine({
+                  name: q.item_name,
+                  institution: q.institution,
+                  d0: q.d0,
+                  kind: q.item_kind,
+                }, today)}
+                askAgainDate={askAgain > today ? askAgain : null}
+              />
+            );
+          })}
+        </>
+      ) : (
+        <p className="rounded-lg bg-gray-100 p-4 text-2xl">
+          {questions.length > 0 ? ALL_ANSWERED : NOTHING_TO_ASK}
+        </p>
+      )}
       <PushSetup />
     </section>
   );
 }
+
+type TodayRow = {
+  occurrence_id: string;
+  item_name: string;
+  institution: string;
+  item_kind: string;
+  d0: string;
+  greeting: string;
+  state: string;
+};

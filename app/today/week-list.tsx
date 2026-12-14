@@ -1,4 +1,4 @@
-import { findForbidden } from "@/lib/messages";
+import { findForbidden, NO_REPLY_YET } from "@/lib/messages";
 import type { AskPreview } from "@/lib/outgoing";
 import { formatDateWithWeekday } from "@/lib/schedule";
 import { MessageCard } from "./message-card";
@@ -24,10 +24,13 @@ export function WeekList({
   weekData,
   picked,
   today,
+  answers,
 }: {
   weekData: DayData[];
   picked: string;
   today: string;
+  // "항목ID|나가는 날" → 어르신 답 (S12)
+  answers: Map<string, string>;
 }) {
   return (
     <ul className="flex flex-col gap-2">
@@ -85,6 +88,17 @@ export function WeekList({
                       status={saved?.status ?? "preview"}
                       sentAt={saved?.sentAt ?? null}
                       failReason={saved?.failReason ?? null}
+                      // 보낸 문자만 답을 보여 준다
+                      answerLines={
+                        saved?.status === "sent"
+                          ? p.items.map(
+                              (i) =>
+                                `${i.name}(${i.institution}): ${
+                                  answers.get(`${i.itemId}|${i.dueDate}`) ?? NO_REPLY_YET
+                                }`,
+                            )
+                          : []
+                      }
                     />
                   );
                 })}

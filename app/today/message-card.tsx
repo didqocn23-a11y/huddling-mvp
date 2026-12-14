@@ -24,6 +24,8 @@ type Props = {
   status: string;
   sentAt: string | null;
   failReason: string | null;
+  // 보낸 문자: 항목마다 어르신 답 (S12)
+  answerLines: string[];
 };
 
 // "2026-12-11T10:00:00Z" → "오후 7:00" (한국 시간)
@@ -175,6 +177,16 @@ export function MessageCard(props: Props) {
             )}
           </div>
         </>
+      )}
+
+      {props.answerLines.length > 0 && (
+        <ul data-testid="answer-lines" className="flex flex-col gap-1 text-sm">
+          {props.answerLines.map((line) => (
+            <li key={line} className="rounded bg-blue-50 px-2 py-1 text-blue-900">
+              답 · {line}
+            </li>
+          ))}
+        </ul>
       )}
 
       {state.status === "error" && (

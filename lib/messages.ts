@@ -2,6 +2,7 @@
 // 지정인 문안에는 금액·잔액·계좌 칸이 없다 (지킬 것 1).
 
 import { formatMonthDay } from "./dates";
+import { addDays } from "./schedule";
 
 type GuardianNoticeInput = {
   elderName: string; // 부르는 이름 (김순자 → "김순자님")
@@ -44,19 +45,22 @@ export function josa(word: string, withFinal: string, withoutFinal: string) {
 type AskItem = { name: string; institution: string; d0: string; kind: string };
 
 // [2] 날짜·은행·항목을 콕 집는다. 카드 종류는 PRD 문장대로 ("신용카드 대금이 잘 인출되었나요?").
-export function askLine(item: AskItem) {
+// 문자는 D+1에 나가므로 "어제(12/15)". 어르신 화면을 며칠 뒤에 여시면 그날(today)을 넘겨 "12/15에"로 바꾼다.
+export function askLine(item: AskItem, today?: string) {
   const date = formatMonthDay(item.d0);
+  const when = today && addDays(item.d0, 1) !== today ? `${date}에` : `어제(${date})`;
   if (item.kind === "card") {
-    return `어제(${date}) ${item.name}${josa(item.name, "이", "가")} 잘 인출되었나요?`;
+    return `${when} ${item.name}${josa(item.name, "이", "가")} 잘 인출되었나요?`;
   }
-  return `어제(${date}) ${item.institution}에서 ${item.name}${josa(item.name, "이", "가")} 잘 나갔나요?`;
+  return `${when} ${item.institution}에서 ${item.name}${josa(item.name, "이", "가")} 잘 나갔나요?`;
 }
 
-export const ANSWER_LINE = "\"응\"이나 \"아니\" 한마디만 보내 주세요.";
+// [3] 답하는 법. 웹앱에서는 버튼으로 답하신다 (12/14 사용자 결정, S12)
+export const ANSWER_LINE = "아래 버튼을 눌러 알려 주세요.";
 
 // 다음 날 묻는 문자: [1] 안부 / [2] 항목마다 한 줄 / [3] 답하는 법
 export function elderAskBody(greeting: string, items: AskItem[]) {
-  return [greeting, ...items.map(askLine), ANSWER_LINE].join("\n");
+  return [greeting, ...items.map((item) => askLine(item)), ANSWER_LINE].join("\n");
 }
 
 type GreetingLine = { id: string; item_kind: string | null; text: string };
@@ -75,6 +79,59 @@ export function pickGreeting(
   if (pool.length === 0) pool = lines.filter((l) => l.id !== avoidId);
   if (pool.length === 0) pool = lines;
   return pool[Math.abs(seed) % pool.length];
+}
+
+// ---------- 어르신 답 (S12, decisions D9·D21) ----------
+
+// 어르신 화면 답 버튼 (항목마다)
+export const ANSWER_BUTTONS = [
+  { kind: "paid", label: "나갔어요" },
+  { kind: "unpaid", label: "아직 안 냈어요" },
+  { kind: "unknown", label: "모르겠어요" },
+] as const;
+
+export type AnswerKind = (typeof ANSWER_BUTTONS)[number]["kind"];
+
+// '아직 안 냈어요'·'모르겠어요' 다음에 고르는 이유 (건너뛸 수 있음)
+export const REASON_BUTTONS = [
+  { reason: "balance", label: "잔고" },
+  { reason: "card_changed", label: "카드 바뀜" },
+  { reason: "busy", label: "바빴음" },
+  { reason: "forgot", label: "잊음" },
+  { reason: "other", label: "그 밖" },
+] as const;
+
+export type ReasonCode = (typeof REASON_BUTTONS)[number]["reason"];
+
+export const REASON_QUESTION = "왜 그런지 골라 주세요. 몰라도 괜찮아요.";
+export const SKIP_REASON = "건너뛰기";
+
+// 답을 받으면 (PRD 3장). 조언·훈계는 하지 않는다.
+export const PAID_THANKS = "네, 알겠어요. 고맙습니다. 따뜻한 저녁 보내세요!";
+
+// "○일에 다시 여쭐게요": 다시 묻는 날이 이미 지났으면 날짜 없이
+export function unpaidThanks(askAgainDate: string | null) {
+  const when = askAgainDate ? `${Number(askAgainDate.split("-")[2])}일에` : "며칠 뒤에";
+  return `알려 주셔서 고마워요. 편하실 때 처리하시고, ${when} 다시 여쭐게요.`;
+}
+
+export const ALL_ANSWERED = "오늘은 다 됐어요.";
+export const NOTHING_TO_ASK = "오늘은 여쭐 게 없어요.";
+
+export const NO_REPLY_YET = "아직 답 없음";
+
+// 발신인 화면에 보이는 답 ('미납 확인 ★ · 잊음')
+export function replyLabel(kind: string, reason: string | null) {
+  const base =
+    kind === "paid"
+      ? "나갔어요"
+      : kind === "unpaid"
+        ? "미납 확인 ★ (아직 안 냈어요)"
+        : kind === "unknown"
+          ? "미납 확인 ★ (모르겠어요)"
+          : kind;
+  const reasonLabel = REASON_BUTTONS.find((r) => r.reason === reason)?.label;
+  return reasonLabel ? `${base} · ${reasonLabel}` : base;
 }
 
 // ---------- 금지어·링크 검사 (지킬 것 2, decisions D14) ----------
