@@ -9,7 +9,7 @@
 | [02_interview.md](02_interview.md) | 사용자 인터뷰: 질문지와 설문으로 채운 기록 |
 | [03_domain-story.md](03_domain-story.md) | 도메인 스토리: 지금 방식과 바뀐 방식 |
 | [04_prd.md](04_prd.md) | PRD 1페이지: 무엇을 왜 만드는지 |
-| [guidelines.md](guidelines.md) | **UI·UX 가이드라인**: 어르신(금융 약자)·관리자(바쁜 사람) 기준, 점검표, 지금 화면 점검 G1~G9 |
+| [guidelines.md](guidelines.md) | **UI·UX 가이드라인**: 어르신(금융 약자)·관리자(바쁜 사람) 기준, 점검표, 지금 화면 점검 G1~G13, 정할 것 (가)~(다) |
 | [decisions.md](decisions.md) | 구현 전 결정 사항 (D1~D33) |
 | [slices.md](slices.md) | 버티컬 슬라이스 목록 (S1~S26, 만드는 순서) |
 | [screen-check.md](screen-check.md) | main 배포 뒤 화면 확인 순서 (S12~S16) |
