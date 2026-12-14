@@ -4,6 +4,8 @@
 export const ELDER_NOT_VISIBLE = "볼 수 없는 어르신이에요.";
 export const SAVE_FAILED = "저장하지 못했어요.";
 export const PRESS_AGAIN = "다시 눌러 주세요.";
+// 누르는 사이 인터넷이 끊겨 서버에 닿지 못했을 때 (12/15 검수)
+export const CONNECTION_LOST = "연결이 잠시 끊겼어요. 다시 눌러 주세요.";
 // 지정인 문안에는 금액·잔액·계좌 칸이 없다 (지킬 것 1).
 
 import { dayOfMonth, formatKoreanMonth, formatKoreanMonthDay, formatMonthDay } from "./dates";

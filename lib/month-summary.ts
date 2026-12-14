@@ -111,6 +111,24 @@ export function buildMonthSummary(
     .filter((r): r is MonthRow => r !== null)
     .sort((a, b) => a.d0.localeCompare(b.d0));
 
+  // 이번 달 회차인데 위 목록에 안 잡힌 것(달 중간에 나가는 날을 바꿈 등)도 보인다.
+  // 실제로 여쭌 회차라서 빼면 '밀린 것'이나 '나간 것'이 사라진다 (12/15 검수).
+  const matched = new Set(
+    data.items.map((item) => `${item.id}:${dueDateInMonth(item, y, m) ?? ""}`),
+  );
+  for (const o of data.occurrences) {
+    if (o.due_date < monthDate || matched.has(`${o.item_id}:${o.due_date}`)) continue;
+    const status = statusOf(o, o.d0, today);
+    thisMonth.push({
+      d0: o.d0,
+      name: o.name,
+      status,
+      bySender: o.reply_source === "sender",
+      overdue: false,
+    });
+  }
+  thisMonth.sort((a, b) => a.d0.localeCompare(b.d0));
+
   const rows = [...overdue, ...thisMonth];
   const showBasis = rows.some((r) => r.status !== "upcoming" && r.status !== "checking");
   const problems = rows.filter((r) => PROBLEM.includes(r.status));
