@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { todayKst } from "./dates";
+import { nowTimeKst, todayKst } from "./dates";
 import { elderPushBody, findForbidden } from "./messages";
 import { ASK_KINDS, buildAskD1Previews } from "./outgoing";
 import { lastGreetingByElder, linkOccurrences, saveOccurrences } from "./ask-messages";
@@ -39,15 +39,7 @@ export type SendSummary = {
 
 // 한국 시간 지금 몇 분째인지 (0~1439)
 function nowKstMinutes(now: Date) {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Seoul",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(now);
-  const h = Number(parts.find((p) => p.type === "hour")?.value);
-  const m = Number(parts.find((p) => p.type === "minute")?.value);
-  return h * 60 + m;
+  return timeMinutes(nowTimeKst(now));
 }
 
 function timeMinutes(time: string) {

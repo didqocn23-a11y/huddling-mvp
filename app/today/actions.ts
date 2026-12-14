@@ -1,5 +1,6 @@
 "use server";
 
+import { SAVE_FAILED } from "@/lib/messages";
 import { refresh } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid, requireUser, withCode } from "@/lib/action-helpers";
@@ -66,7 +67,7 @@ export async function saveMessageEdit(
     items,
   );
   if (occError || !occurrences) {
-    return { status: "error", message: withCode("저장하지 못했어요.", occError) };
+    return { status: "error", message: withCode(SAVE_FAILED, occError) };
   }
 
   // 2) 문자: 같은 어르신·같은 날 '다음 날 묻기'가 이미 있으면 고치고, 없으면 만든다
@@ -79,7 +80,7 @@ export async function saveMessageEdit(
     .is("guardian_id", null)
     .maybeSingle();
   if (findError) {
-    return { status: "error", message: withCode("저장하지 못했어요.", findError) };
+    return { status: "error", message: withCode(SAVE_FAILED, findError) };
   }
   if (existing && existing.status !== "preview") {
     return { status: "error", message: "이미 예약했거나 보낸 문자라 고칠 수 없어요." };
@@ -92,7 +93,7 @@ export async function saveMessageEdit(
       .from("messages")
       .update({ body, edited: true })
       .eq("id", messageId);
-    if (error) return { status: "error", message: withCode("저장하지 못했어요.", error) };
+    if (error) return { status: "error", message: withCode(SAVE_FAILED, error) };
   } else {
     const { data, error } = await supabase
       .from("messages")
@@ -110,7 +111,7 @@ export async function saveMessageEdit(
       .select("id")
       .single();
     if (error || !data) {
-      return { status: "error", message: withCode("저장하지 못했어요.", error) };
+      return { status: "error", message: withCode(SAVE_FAILED, error) };
     }
     messageId = data.id as string;
   }
@@ -118,7 +119,7 @@ export async function saveMessageEdit(
   // 3) 문자에 묶인 회차
   const { error: linkError } = await linkOccurrences(supabase, user.id, messageId, occurrences);
   if (linkError) {
-    return { status: "error", message: withCode("저장하지 못했어요.", linkError) };
+    return { status: "error", message: withCode(SAVE_FAILED, linkError) };
   }
 
   refresh();

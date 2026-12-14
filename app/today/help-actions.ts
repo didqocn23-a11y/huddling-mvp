@@ -4,7 +4,11 @@ import { refresh } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid, requireUser, updateOwned, withCode } from "@/lib/action-helpers";
 import { one, type ActionState } from "@/lib/form";
-import { findForbidden, guardianHelpText } from "@/lib/messages";
+import {
+  SAVE_FAILED,
+  findForbidden,
+  guardianHelpText,
+} from "@/lib/messages";
 import { nowTimeKst, todayKst } from "@/lib/dates";
 
 export type HelpActionState = ActionState;
@@ -25,7 +29,7 @@ export async function markHelpHandled(helpRequestId: string): Promise<HelpAction
   if (!updated) {
     return {
       status: "error",
-      message: error ? withCode("저장하지 못했어요.", error) : NOT_FOUND,
+      message: error ? withCode(SAVE_FAILED, error) : NOT_FOUND,
     };
   }
   refresh();
@@ -94,7 +98,7 @@ export async function markGuardianSent(
     sent_at: new Date().toISOString(),
   });
   if (error) {
-    return { status: "error", message: withCode("저장하지 못했어요.", error) };
+    return { status: "error", message: withCode(SAVE_FAILED, error) };
   }
   refresh();
   return { status: "saved" };

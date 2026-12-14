@@ -1,24 +1,10 @@
 // 꼬박꼬박 나가는 돈(항목)의 선택지와 검사. 화면과 서버가 같이 쓴다.
 
 import { readFormValues } from "./form";
-import { groupOf, isItemKind, kindForName, type ItemKind } from "./item-kinds";
+import { groupOf, isItemKind, ITEM_KINDS, kindForName, type ItemKind } from "./item-kinds";
 
-// PRD 2장 목록
-export const ITEM_NAMES = [
-  "관리비",
-  "전기",
-  "수도",
-  "가스",
-  "통신료",
-  "월세",
-  "보험료",
-  "신용카드 대금",
-  "대출 이자",
-  "적금·적립식 투자",
-  "재산세",
-  "자동차세",
-  "연납 보험료",
-] as const;
+// PRD 2장 목록. 항목 종류 표(item-kinds)의 이름에서 만든다 — 목록을 두 벌 두지 않으려고
+export const ITEM_NAMES: readonly string[] = ITEM_KINDS.flatMap((k) => k.names);
 
 export const MAX_TEXT_LENGTH = 20;
 

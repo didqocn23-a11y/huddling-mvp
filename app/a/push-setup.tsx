@@ -1,68 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { ELDER_MAIN, ELDER_NOTE } from "@/components/elder-ui";
-import { pushAvailable, registerWorker, subscribePush } from "@/lib/push-client";
+import { usePushSetup, type SaveResult } from "@/lib/use-push-setup";
 import { savePushSubscription } from "./actions";
 
 // 어르신 화면의 "알림 받기" (S10 · decisions D20·D23). 글씨와 버튼을 크게.
 // 알림 프로그램은 public/sw.js. 알림을 누르면 이 화면(/a)이 열린다.
 
-type PushState = "checking" | "ask" | "working" | "on" | "denied" | "unsupported" | "error";
-
 const HELPER = "통장안부를 함께 챙겨 드리는 분께 도움을 청해 주세요.";
 
-const WORKER = "/sw.js";
-const SCOPE = "/a";
-
-// 이 휴대폰의 알림 주소(구독)를 만들거나 꺼내서 서버에 저장한다
-async function subscribeAndSave(): Promise<PushState> {
-  const sub = await subscribePush(WORKER, SCOPE);
-  if (!sub) return "error";
-
-  const result = await savePushSubscription(sub.toJSON());
-  if (result === "ok") return "on";
-  if (result === "not_connected") {
-    window.location.reload(); // 연결이 끊긴 기기 → 코드 넣는 화면으로
-    return "checking";
-  }
+async function save(sub: Parameters<typeof savePushSubscription>[0]): Promise<SaveResult> {
+  const result = await savePushSubscription(sub);
+  if (result === "ok") return "ok";
+  if (result === "not_connected") return "reload"; // 연결이 끊긴 기기 → 코드 넣는 화면으로
   return "error";
 }
 
 export function PushSetup() {
-  const [state, setState] = useState<PushState>("checking");
-
-  // 화면을 열 때: 이미 허용했으면 조용히 다시 저장해 둔다 (주소가 바뀌었을 수 있다)
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      let next: PushState;
-      if (!pushAvailable()) next = "unsupported";
-      else if (Notification.permission === "denied") next = "denied";
-      else if (Notification.permission === "granted") {
-        next = await subscribeAndSave().catch((): PushState => "error");
-      } else {
-        await registerWorker(WORKER, SCOPE).catch(() => {});
-        next = "ask";
-      }
-      if (!cancelled) setState(next);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  async function turnOn() {
-    setState("working");
-    try {
-      const permission = await Notification.requestPermission();
-      if (permission === "granted") setState(await subscribeAndSave());
-      else if (permission === "denied") setState("denied");
-      else setState("ask"); // 창을 그냥 닫으신 경우
-    } catch {
-      setState("error");
-    }
-  }
+  const { state, turnOn } = usePushSetup("/sw.js", "/a", save);
 
   if (state === "checking") return null;
 

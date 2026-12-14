@@ -4,7 +4,10 @@ import { refresh } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { readFormValues, requireUser, updateOwned, withCode } from "@/lib/action-helpers";
 import { parseItemForm, type ItemFormValues } from "@/lib/items";
-import { josa } from "@/lib/messages";
+import {
+  ELDER_NOT_VISIBLE,
+  josa,
+} from "@/lib/messages";
 
 export type ItemFormState =
   | { status: "idle" }
@@ -22,7 +25,7 @@ export async function createItem(
   _prev: ItemFormState,
   formData: FormData,
 ): Promise<ItemFormState> {
-  const access = await requireUser({ value: elderId, badMessage: "볼 수 없는 어르신이에요." });
+  const access = await requireUser({ value: elderId, badMessage: ELDER_NOT_VISIBLE });
   if (!access.ok) return { status: "error", message: access.message, values: {} };
 
   const parsed = parseItemForm(formData);

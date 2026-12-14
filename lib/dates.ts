@@ -26,13 +26,24 @@ export function formatTimeKst(iso: string) {
 }
 
 // 지금 한국 시간 "HH:MM"
-export function nowTimeKst() {
+export function nowTimeKst(now = new Date()) {
   return new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Seoul",
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
-  }).format(new Date());
+  }).format(now);
+}
+
+// "2026-12-12T05:30:00Z" → "12월 12일 오후 2:30" (한국 시간)
+export function formatDateTimeKst(iso: string) {
+  return new Intl.DateTimeFormat("ko-KR", {
+    timeZone: "Asia/Seoul",
+    month: "long",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(iso));
 }
 
 // "2027-01-15" → "1/15"

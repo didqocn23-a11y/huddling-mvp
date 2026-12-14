@@ -4,7 +4,10 @@ import { refresh } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { readFormValues, requireUser, updateOwned } from "@/lib/action-helpers";
 import { parseElderForm, type ElderFormValues } from "@/lib/elders";
-import { RESUMED } from "@/lib/messages";
+import {
+  ELDER_NOT_VISIBLE,
+  RESUMED,
+} from "@/lib/messages";
 
 export type ElderFormState =
   | { status: "idle" }
@@ -48,7 +51,7 @@ export async function updateElder(
   _prev: ElderFormState,
   formData: FormData,
 ): Promise<ElderFormState> {
-  const access = await requireUser({ value: elderId, badMessage: "볼 수 없는 어르신이에요." });
+  const access = await requireUser({ value: elderId, badMessage: ELDER_NOT_VISIBLE });
   if (!access.ok) return { status: "error", message: access.message, values: {} };
 
   const parsed = parseElderForm(formData, { phoneOptional: true });
@@ -65,7 +68,7 @@ export async function updateElder(
       status: "error",
       message: error
         ? "고치지 못했어요. 잠시 뒤에 다시 시도해 주세요."
-        : "볼 수 없는 어르신이에요.",
+        : ELDER_NOT_VISIBLE,
       values: readFormValues(formData),
     };
   }
@@ -82,7 +85,7 @@ export type ResumeState =
 // 쉬시거나 멈추신 어르신을 다시 '진행 중'으로 (S14). 다시 시작은 발신인만 한다 (decisions D12).
 // 어르신이 말씀하셨을 때만 누른다.
 export async function resumeElder(elderId: string): Promise<ResumeState> {
-  const access = await requireUser({ value: elderId, badMessage: "볼 수 없는 어르신이에요." });
+  const access = await requireUser({ value: elderId, badMessage: ELDER_NOT_VISIBLE });
   if (!access.ok) return { status: "error", message: access.message };
 
   const { updated, error } = await updateOwned("elders", elderId, {
@@ -95,7 +98,7 @@ export async function resumeElder(elderId: string): Promise<ResumeState> {
       status: "error",
       message: error
         ? "다시 시작하지 못했어요. 잠시 뒤에 다시 시도해 주세요."
-        : "볼 수 없는 어르신이에요.",
+        : ELDER_NOT_VISIBLE,
     };
   }
 

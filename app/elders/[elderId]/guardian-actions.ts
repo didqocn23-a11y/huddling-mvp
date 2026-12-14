@@ -1,5 +1,6 @@
 "use server";
 
+import { ELDER_NOT_VISIBLE } from "@/lib/messages";
 import { refresh } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { readFormValues, requireUser, updateOwned, withCode } from "@/lib/action-helpers";
@@ -25,7 +26,7 @@ export async function createGuardian(
   _prev: GuardianFormState,
   formData: FormData,
 ): Promise<GuardianFormState> {
-  const access = await requireUser({ value: elderId, badMessage: "볼 수 없는 어르신이에요." });
+  const access = await requireUser({ value: elderId, badMessage: ELDER_NOT_VISIBLE });
   if (!access.ok) return { status: "error", message: access.message, values: {} };
 
   const parsed = parseGuardianForm(formData);
@@ -46,7 +47,7 @@ export async function createGuardian(
       status: "error",
       message: elderError
         ? withCode("어르신 정보를 불러오지 못했어요.", elderError)
-        : "볼 수 없는 어르신이에요.",
+        : ELDER_NOT_VISIBLE,
       values: readFormValues(formData),
     };
   }
@@ -111,7 +112,7 @@ export async function saveSampleConsent(
   _prev: SimpleState,
   formData: FormData,
 ): Promise<SimpleState> {
-  const access = await requireUser({ value: elderId, badMessage: "볼 수 없는 어르신이에요." });
+  const access = await requireUser({ value: elderId, badMessage: ELDER_NOT_VISIBLE });
   if (!access.ok) return { status: "error", message: access.message };
 
   const hideItemName = formData.get("hide_item_name") === "on";
@@ -125,7 +126,7 @@ export async function saveSampleConsent(
     .maybeSingle();
 
   if (readError || !elder) {
-    return { status: "error", message: "볼 수 없는 어르신이에요." };
+    return { status: "error", message: ELDER_NOT_VISIBLE };
   }
 
   const changes: { hide_item_name: boolean; sample_consent_date?: string | null } = {

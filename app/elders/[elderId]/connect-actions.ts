@@ -1,5 +1,6 @@
 "use server";
 
+import { ELDER_NOT_VISIBLE } from "@/lib/messages";
 import { refresh } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser, updateOwned, withCode } from "@/lib/action-helpers";
@@ -11,7 +12,7 @@ export type ConnectCodeState =
 
 // 연결 코드 6자리를 새로 만든다. 그 어르신의 이전 코드는 더 못 쓴다 (DB 함수가 처리).
 export async function createConnectCode(elderId: string): Promise<ConnectCodeState> {
-  const access = await requireUser({ value: elderId, badMessage: "볼 수 없는 어르신이에요." });
+  const access = await requireUser({ value: elderId, badMessage: ELDER_NOT_VISIBLE });
   if (!access.ok) return { status: "error", message: access.message };
 
   const supabase = await createClient();

@@ -1,4 +1,9 @@
 // 문자 문안은 모두 이 파일에서 만든다 (decisions D14, PRD 3장 틀).
+
+// 여러 화면이 같이 쓰는 짧은 오류 안내
+export const ELDER_NOT_VISIBLE = "볼 수 없는 어르신이에요.";
+export const SAVE_FAILED = "저장하지 못했어요.";
+export const PRESS_AGAIN = "다시 눌러 주세요.";
 // 지정인 문안에는 금액·잔액·계좌 칸이 없다 (지킬 것 1).
 
 import { formatMonthDay } from "./dates";

@@ -3,17 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { CreateCodeButton, RevokeButton, TestPushButton } from "./connect-buttons";
 import { ErrorText } from "@/components/ui";
 import { withCode } from "@/lib/form";
-
-// "2026-12-12T05:30:00Z" → "12월 12일 오후 2:30" (한국 시간)
-function formatKst(iso: string) {
-  return new Intl.DateTimeFormat("ko-KR", {
-    timeZone: "Asia/Seoul",
-    month: "long",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(new Date(iso));
-}
+import { formatDateTimeKst } from "@/lib/dates";
 
 // 지금 접속한 사이트 주소 (예: http://localhost:3000, https://○○.vercel.app)
 async function getOrigin() {
@@ -85,7 +75,7 @@ export async function ConnectSection({ elderId }: { elderId: string }) {
                 {code.code}
               </p>
               <p className="text-sm text-gray-600">
-                {formatKst(code.expires_at)}까지 · 한 번만 쓸 수 있어요
+                {formatDateTimeKst(code.expires_at)}까지 · 한 번만 쓸 수 있어요
               </p>
             </div>
           )}
@@ -103,9 +93,9 @@ export async function ConnectSection({ elderId }: { elderId: string }) {
                   <li key={device.id} className="flex items-start justify-between gap-2 p-3">
                     <div className="flex flex-col gap-1">
                       <span className="text-sm">
-                        휴대폰 {i + 1} · {formatKst(device.created_at)} 연결
+                        휴대폰 {i + 1} · {formatDateTimeKst(device.created_at)} 연결
                         {device.last_seen_at &&
-                          ` · 마지막으로 연 때 ${formatKst(device.last_seen_at)}`}
+                          ` · 마지막으로 연 때 ${formatDateTimeKst(device.last_seen_at)}`}
                       </span>
                       <span
                         data-testid="push-status"

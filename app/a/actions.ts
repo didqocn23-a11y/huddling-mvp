@@ -7,6 +7,7 @@ import { isUuid, withCode } from "@/lib/form";
 import { notifySenderOfHelp } from "@/lib/sender-push";
 import {
   ANSWER_BUTTONS,
+  PRESS_AGAIN,
   REASON_BUTTONS,
   type AnswerKind,
   type ReasonCode,
@@ -138,7 +139,7 @@ export async function answerQuestion(
     !ANSWER_BUTTONS.some((b) => b.kind === kind) ||
     (reason !== null && (kind === "paid" || !REASON_BUTTONS.some((r) => r.reason === reason)))
   ) {
-    return { status: "error", message: "다시 눌러 주세요." };
+    return { status: "error", message: PRESS_AGAIN };
   }
 
   const result = await callElderRpc(
@@ -150,19 +151,19 @@ export async function answerQuestion(
   if (result.data === "ok") return { status: "ok" };
   return {
     status: "error",
-    message: ANSWER_MESSAGES[String(result.data)] ?? "다시 눌러 주세요.",
+    message: ANSWER_MESSAGES[String(result.data)] ?? PRESS_AGAIN,
   };
 }
 
 // 어르신이 "이제 그만 받을래요" → 이번 달만 / 아예 (S14, decisions D12). 다시 시작은 발신인만.
 export async function stopAlerts(mode: "month" | "all"): Promise<StopResult> {
   if (mode !== "month" && mode !== "all") {
-    return { status: "error", message: "다시 눌러 주세요." };
+    return { status: "error", message: PRESS_AGAIN };
   }
   const result = await callElderRpc("elder_stop", { p_mode: mode });
   if (result.status === "error") return result;
   if (result.data === "ok") return { status: "ok" };
-  return { status: "error", message: "다시 눌러 주세요." };
+  return { status: "error", message: PRESS_AGAIN };
 }
 
 // 어르신이 "도와주세요"를 누르신다 (S15, decisions D13). 발신인 '지금 할 일' 맨 위에 뜨고,
