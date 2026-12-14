@@ -41,13 +41,13 @@ export function josa(word: string, withFinal: string, withoutFinal: string) {
   return (last - 0xac00) % 28 === 0 ? withoutFinal : withFinal;
 }
 
-type AskItem = { name: string; institution: string; d0: string };
+type AskItem = { name: string; institution: string; d0: string; kind: string };
 
-// [2] 날짜·은행·항목을 콕 집는다. 카드는 PRD 문장대로.
+// [2] 날짜·은행·항목을 콕 집는다. 카드 종류는 PRD 문장대로 ("신용카드 대금이 잘 인출되었나요?").
 export function askLine(item: AskItem) {
   const date = formatMonthDay(item.d0);
-  if (item.name === "신용카드 대금") {
-    return `어제(${date}) 신용카드 대금이 잘 인출되었나요?`;
+  if (item.kind === "card") {
+    return `어제(${date}) ${item.name}${josa(item.name, "이", "가")} 잘 인출되었나요?`;
   }
   return `어제(${date}) ${item.institution}에서 ${item.name}${josa(item.name, "이", "가")} 잘 나갔나요?`;
 }
@@ -59,23 +59,18 @@ export function elderAskBody(greeting: string, items: AskItem[]) {
   return [greeting, ...items.map(askLine), ANSWER_LINE].join("\n");
 }
 
-type GreetingLine = { id: string; item_name: string | null; text: string };
+type GreetingLine = { id: string; item_kind: string | null; text: string };
 
-// 연납 보험료는 보험료 예시를 같이 쓴다
-function greetingKey(itemName: string) {
-  return itemName === "연납 보험료" ? "보험료" : itemName;
-}
-
-// [1] 안부 한 줄 고르기: 항목에 맞는 예시를 먼저, 바로 전에 보낸 문장(avoidId)과는 겹치지 않게.
-// 날짜와 어르신마다 돌려 쓴다 (seed).
+// [1] 안부 한 줄 고르기: 항목 종류에 맞는 예시를 먼저, 바로 전에 보낸 문장(avoidId)과는 겹치지 않게.
+// 날짜와 어르신마다 돌려 쓴다 (seed). 종류가 같으면 이름이 달라도 같은 예시를 쓴다 (D25).
 export function pickGreeting(
   lines: GreetingLine[],
-  itemName: string,
+  itemKind: string,
   seed: number,
   avoidId: string | null,
 ) {
   if (lines.length === 0) return null;
-  const matched = lines.filter((l) => l.item_name === greetingKey(itemName));
+  const matched = lines.filter((l) => l.item_kind === itemKind);
   let pool = matched.filter((l) => l.id !== avoidId);
   if (pool.length === 0) pool = lines.filter((l) => l.id !== avoidId);
   if (pool.length === 0) pool = lines;

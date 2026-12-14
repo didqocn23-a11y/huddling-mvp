@@ -95,11 +95,11 @@ export async function sendDueAsks(db: SupabaseClient, now = new Date()): Promise
   const [items, holidays, greetings, lastSent, todays] = await Promise.all([
     db
       .from("items")
-      .select("id, elder_id, name, institution, repeat, due_day, due_month")
+      .select("id, elder_id, name, institution, repeat, due_day, due_month, kind")
       .eq("active", true)
       .in("elder_id", elderIds),
     db.from("holidays").select("date, operator_id"),
-    db.from("greeting_lines").select("id, item_name, text, operator_id"),
+    db.from("greeting_lines").select("id, item_kind, text, operator_id"),
     db
       .from("messages")
       .select("elder_id, greeting_line_id, send_date")

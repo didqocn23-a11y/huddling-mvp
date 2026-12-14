@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { formatDue } from "@/lib/items";
+import { kindForName, kindLabel } from "@/lib/item-kinds";
 import { createItem } from "./item-actions";
 import { ItemForm } from "./item-form";
 import { ItemToggle } from "./item-toggle";
@@ -11,7 +12,7 @@ export async function ItemsSection({ elderId }: { elderId: string }) {
   const supabase = await createClient();
   const { data: items, error } = await supabase
     .from("items")
-    .select("id, name, institution, repeat, due_day, due_month, is_tax, active")
+    .select("id, name, institution, repeat, due_day, due_month, kind, is_tax, active")
     .eq("elder_id", elderId)
     .order("created_at", { ascending: true });
 
@@ -38,7 +39,12 @@ export async function ItemsSection({ elderId }: { elderId: string }) {
               }`}
             >
               <span>
-                <span className="font-medium">{item.name}</span> ·{" "}
+                <span className="font-medium">{item.name}</span>
+                {/* 직접 적은 이름이면 고른 종류를 보여 준다 (D25) */}
+                {!kindForName(item.name) && (
+                  <span className="text-sm text-gray-600"> ({kindLabel(item.kind)} 종류)</span>
+                )}{" "}
+                ·{" "}
                 {item.institution} · {formatDue(item)}
                 {item.is_tax && (
                   <span className="ml-2 rounded bg-yellow-100 px-1 text-sm text-yellow-900">

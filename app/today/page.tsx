@@ -69,10 +69,10 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
     supabase.from("elders").select("id, call_name, contact_time, status"),
     supabase
       .from("items")
-      .select("id, elder_id, name, institution, repeat, due_day, due_month")
+      .select("id, elder_id, name, institution, repeat, due_day, due_month, kind")
       .eq("active", true),
     supabase.from("holidays").select("date"),
-    supabase.from("greeting_lines").select("id, item_name, text"),
+    supabase.from("greeting_lines").select("id, item_kind, text"),
     // 이번 주에 저장된 문자 (발신인이 고쳐 둔 것, 보냈거나 안 닿은 것)
     supabase
       .from("messages")

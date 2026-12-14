@@ -13,8 +13,9 @@ type Item = {
   repeat: string;
   due_day: number;
   due_month: number | null;
+  kind: string; // 항목 종류 (D25)
 };
-type Greeting = { id: string; item_name: string | null; text: string };
+type Greeting = { id: string; item_kind: string | null; text: string };
 
 export type AskPreview = {
   elderId: string;
@@ -66,7 +67,7 @@ export function buildAskD1Previews(input: {
 
     const greeting = pickGreeting(
       input.greetings,
-      hits[0].item.name,
+      hits[0].item.kind,
       dayNumber(input.date) + hash(elder.id),
       input.lastGreetingByElder.get(elder.id) ?? null,
     );
@@ -74,6 +75,7 @@ export function buildAskD1Previews(input: {
       name: h.item.name,
       institution: h.item.institution,
       d0: h.d0,
+      kind: h.item.kind,
     }));
     const body = elderAskBody(greeting?.text ?? "", askItems).trim();
 

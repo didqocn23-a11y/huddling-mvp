@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { DAYS_IN_MONTH, ITEM_NAMES, TAX_ITEM_NAMES } from "@/lib/items";
+import { DAYS_IN_MONTH, ITEM_NAMES } from "@/lib/items";
+import { groupOf, ITEM_KINDS, kindForName } from "@/lib/item-kinds";
 import type { ItemFormState } from "./item-actions";
 import { Button, ErrorText, Field, INPUT_CLASS, SavedText } from "@/components/ui";
 
@@ -75,8 +76,12 @@ function FormFields({ values }: { values: Record<string, string> }) {
   const lastDay = repeat === "yearly" ? DAYS_IN_MONTH[month - 1] : 31;
   const shownDay = Math.min(day, lastDay);
 
+  // 종류 (D25): 목록 이름이면 저절로, '직접 적기'면 발신인이 고른다
+  const [customKind, setCustomKind] = useState(values.kind ?? "");
+  const kind = kindForName(name) ?? customKind;
+
   const [taxChecked, setTaxChecked] = useState(values.is_tax === "on");
-  const isTaxName = TAX_ITEM_NAMES.includes(name.trim());
+  const isTaxName = groupOf(kind) === "tax";
 
   return (
     <>
@@ -96,14 +101,34 @@ function FormFields({ values }: { values: Record<string, string> }) {
         </select>
       </Field>
       {choice === CUSTOM && (
-        <input
-          aria-label="항목 이름 직접 적기"
-          value={customName}
-          onChange={(e) => setCustomName(e.target.value)}
-          autoComplete="off"
-          placeholder="예: 정수기 렌탈"
-          className={INPUT_CLASS}
-        />
+        <>
+          <input
+            aria-label="항목 이름 직접 적기"
+            value={customName}
+            onChange={(e) => setCustomName(e.target.value)}
+            autoComplete="off"
+            placeholder="예: 정수기 렌탈"
+            className={INPUT_CLASS}
+          />
+          {/* 안부 문장을 고를 때 쓴다. 어르신께는 보이지 않는다 */}
+          {!kindForName(customName) && (
+            <Field label="어느 것과 비슷한가요?">
+              <select
+                name="kind"
+                value={customKind}
+                onChange={(e) => setCustomKind(e.target.value)}
+                className={INPUT_CLASS}
+              >
+                <option value="">고르세요</option>
+                {ITEM_KINDS.map((k) => (
+                  <option key={k.code} value={k.code}>
+                    {k.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
+        </>
       )}
       <input type="hidden" name="name" value={name} />
 
@@ -178,7 +203,7 @@ function FormFields({ values }: { values: Record<string, string> }) {
       </div>
 
       <label className="flex gap-2">
-        {/* 재산세·자동차세면 저절로 켜지고 끌 수 없다 (서버도 같은 규칙으로 켠다) */}
+        {/* 세금 종류(재산세·자동차세)면 저절로 켜지고 끌 수 없다 (서버도 같은 규칙으로 켠다) */}
         <input
           type="checkbox"
           name="is_tax"

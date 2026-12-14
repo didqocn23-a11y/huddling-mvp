@@ -1,6 +1,7 @@
 // 꼬박꼬박 나가는 돈(항목)의 선택지와 검사. 화면과 서버가 같이 쓴다.
 
 import { readFormValues } from "./form";
+import { groupOf, isItemKind, kindForName, type ItemKind } from "./item-kinds";
 
 // PRD 2장 목록
 export const ITEM_NAMES = [
@@ -19,9 +20,6 @@ export const ITEM_NAMES = [
   "연납 보험료",
 ] as const;
 
-// 이 이름이면 세금 표시가 저절로 켜진다
-export const TAX_ITEM_NAMES = ["재산세", "자동차세"];
-
 export const MAX_TEXT_LENGTH = 20;
 
 // 해마다 항목에서 달마다 고를 수 있는 마지막 날 (2월 29일은 받고, 평년엔 2월 마지막 날로 본다)
@@ -35,6 +33,7 @@ export type ItemInput = {
   repeat: "monthly" | "yearly";
   due_day: number;
   due_month: number | null;
+  kind: ItemKind;
   is_tax: boolean;
 };
 
@@ -83,6 +82,12 @@ export function parseItemForm(
     };
   }
 
+  // 목록에 있는 이름이면 종류가 저절로 정해지고, '직접 적기'면 발신인이 고른 종류 (D25)
+  const kind = kindForName(name) ?? (isItemKind(values.kind ?? "") ? (values.kind as ItemKind) : null);
+  if (!kind) {
+    return { ok: false, message: "이 항목이 어느 것과 비슷한지 골라 주세요.", values };
+  }
+
   const repeat = values.repeat === "yearly" ? "yearly" : "monthly";
   const day = Number(values.due_day);
   if (!Number.isInteger(day) || day < 1 || day > 31) {
@@ -112,7 +117,9 @@ export function parseItemForm(
       repeat,
       due_day: day,
       due_month: month,
-      is_tax: values.is_tax === "on" || TAX_ITEM_NAMES.includes(name),
+      kind,
+      // 세금 종류(재산세·자동차세)면 저절로 켜진다
+      is_tax: values.is_tax === "on" || groupOf(kind) === "tax",
     },
   };
 }
