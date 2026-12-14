@@ -9,7 +9,7 @@
 ## 2. 어디에 무엇이
 * 사이트 https://huddling-mvp-delta.vercel.app (main에 올리면 자동 배포). DB·로그인 Supabase.
 * 결정 `decisions.md` (D1~D29). 순서 `slices.md`. 화면 확인 순서 `screen-check.md`.
-* DB: `supabase/migrations/` 15개 **모두 적용됨**. Supabase 도구가 있으면 허락받고 적용 → 되돌리는 시험(데이터 안 남김).
+* DB: `supabase/migrations/` 15개 **모두 적용됨**. 허락받고 적용 → 되돌리는 시험.
 
 ## 3. 지금 상태 (중요)
 * **main = 12/11 S11까지.** 12/14 작업은 갈래 `claude/upbeat-fermat-jdvqx6`에만: 중복 정리, S24 항목 종류, S12 버튼 답, S13 지금 할 일·대신 기록, S14 그만 받기, S15 도와주세요, S16 3일째 다시 묻기(안 냈어요도 다시, PRD대로).
