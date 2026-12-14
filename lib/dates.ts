@@ -3,12 +3,17 @@
 
 // 한국 시간 기준 오늘 (YYYY-MM-DD)
 export function todayKst() {
+  return toKstDate(new Date().toISOString());
+}
+
+// 저장된 때(timestamptz) → 그때의 한국 날짜 (YYYY-MM-DD)
+export function toKstDate(iso: string) {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Seoul",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).format(new Date());
+  }).format(new Date(iso));
 }
 
 // "2027-01-15" → "1/15"

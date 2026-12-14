@@ -5,6 +5,7 @@ import { findForbidden } from "./messages";
 import { buildAskD1Previews } from "./outgoing";
 import { lastGreetingByElder, linkOccurrences, saveOccurrences } from "./ask-messages";
 import { sendToSubscriptions } from "./push";
+import { statusOn } from "./schedule";
 
 // S11. 10분마다 불려서, 지금부터 10분 안에 연락 시간이 오는 '진행 중' 어르신께
 // 그날 '다음 날 안부' 알림을 보낸다. 계산은 S7 미리 보기와 같은 buildAskD1Previews.
@@ -24,6 +25,7 @@ type ElderRow = {
   call_name: string;
   contact_time: string;
   status: string;
+  paused_month: string | null;
 };
 
 export type SendSummary = {
@@ -81,11 +83,12 @@ export async function sendDueAsks(db: SupabaseClient, now = new Date()): Promise
 
   const { data: eldersData, error: elderError } = await db
     .from("elders")
-    .select("id, operator_id, call_name, contact_time, status")
-    .eq("status", "active");
+    .select("id, operator_id, call_name, contact_time, status, paused_month")
+    .in("status", ["active", "paused_month"]);
   if (elderError) throw elderError;
-  const dueElders = (eldersData as ElderRow[]).filter((e) =>
-    isDueNow(String(e.contact_time), nowMinutes),
+  // 아예 멈추신 분은 위에서 빠지고, 이번 달만 쉬시는 분은 쉰 달이 지났을 때만 (S14)
+  const dueElders = (eldersData as ElderRow[]).filter(
+    (e) => statusOn(e, date) === "active" && isDueNow(String(e.contact_time), nowMinutes),
   );
   if (dueElders.length === 0) return summary;
 

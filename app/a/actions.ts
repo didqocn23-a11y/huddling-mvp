@@ -134,3 +134,30 @@ export async function answerQuestion(
     message: ANSWER_MESSAGES[String(data)] ?? "다시 눌러 주세요.",
   };
 }
+
+export type StopResult = { status: "ok" } | { status: "error"; message: string };
+
+// 어르신이 "이제 그만 받을래요" → 이번 달만 / 아예 (S14, decisions D12). 다시 시작은 발신인만.
+export async function stopAlerts(mode: "month" | "all"): Promise<StopResult> {
+  if (mode !== "month" && mode !== "all") {
+    return { status: "error", message: "다시 눌러 주세요." };
+  }
+  const deviceHash = await currentDeviceHash();
+  if (!deviceHash) {
+    return { status: "error", message: "이 휴대폰이 연결되어 있지 않아요." };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("elder_stop", {
+    p_token_hash: deviceHash,
+    p_mode: mode,
+  });
+  if (error) {
+    return { status: "error", message: withCode("잠시 뒤에 다시 눌러 주세요.", error) };
+  }
+  if (data === "ok") return { status: "ok" };
+  return {
+    status: "error",
+    message: data === "not_connected" ? "이 휴대폰이 연결되어 있지 않아요." : "다시 눌러 주세요.",
+  };
+}

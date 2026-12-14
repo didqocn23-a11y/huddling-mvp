@@ -2,9 +2,15 @@
 // DB를 읽지 않는 순수 계산이다. 읽어 온 값을 넘겨받는다.
 
 import { elderAskBody, findForbidden, pickGreeting } from "./messages";
-import { occurrenceForDay, TIMELINE } from "./schedule";
+import { occurrenceForDay, statusOn, TIMELINE } from "./schedule";
 
-type Elder = { id: string; call_name: string; contact_time: string; status: string };
+type Elder = {
+  id: string;
+  call_name: string;
+  contact_time: string;
+  status: string;
+  paused_month?: string | null;
+};
 type Item = {
   id: string;
   elder_id: string;
@@ -52,8 +58,8 @@ export function buildAskD1Previews(input: {
   const previews: AskPreview[] = [];
 
   for (const elder of input.elders) {
-    // '진행 중'인 어르신에게만 묻는다 (decisions D12)
-    if (elder.status !== "active") continue;
+    // 그날 '진행 중'인 어르신에게만 묻는다 (decisions D12, S14: 이번 달만 쉬면 다음 달부터 다시)
+    if (statusOn(elder, input.date) !== "active") continue;
 
     const hits = input.items
       .filter((item) => item.elder_id === elder.id)

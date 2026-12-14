@@ -37,6 +37,18 @@ export function ElderForm({ action, submitLabel, initial, phoneHint }: Props) {
         />
       </Field>
 
+      <Field label="어르신이 저를 부르시는 이름">
+        <input
+          name="sender_label"
+          defaultValue={v.sender_label ?? ""}
+          placeholder="예: 수수, 복지관 김 선생님"
+          className={INPUT_CLASS}
+        />
+        <span className="text-sm text-gray-600">
+          어르신 화면에 &quot;○○께 말씀해 주세요&quot;처럼 보여요.
+        </span>
+      </Field>
+
       <Field label="전화번호">
         <input
           name="phone"

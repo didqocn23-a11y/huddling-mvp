@@ -135,6 +135,28 @@ export function replyLabel(kind: string, reason: string | null, source?: string 
   return source === "sender" ? `${label} (손 기록)` : label;
 }
 
+// ---------- 그만 받기 (S14, decisions D12, 지킬 것 3) ----------
+
+// 어르신 화면 설정. 되묻기는 한 번뿐.
+export const STOP_BUTTON = "이제 그만 받을래요";
+export const STOP_QUESTION = "이번 달만 쉴까요, 아예 멈출까요?";
+export const STOP_MONTH = "이번 달만 쉴게요";
+export const STOP_ALL = "아예 그만할게요";
+export const STOP_CANCEL = "아니에요, 계속 받을게요";
+export const PAUSED_NOTE = "이번 달은 쉬어요. 다음 달에 다시 여쭐게요.";
+
+// 발신인 이름이 비어 있을 때 (어르신이 발신인을 부르는 이름, 12/14 사용자 결정)
+export const SENDER_FALLBACK = "처음 연결해 드린 분";
+
+export function stoppedNote(senderLabel: string | null) {
+  return `알림을 멈췄어요. 다시 받고 싶으시면 ${senderLabel || SENDER_FALLBACK}께 말씀해 주세요.`;
+}
+
+// 발신인 화면
+export const RESUME_BUTTON = "다시 시작";
+export const RESUMED = "다시 시작했어요. 다음 물음부터 나가요.";
+export const TODO_STOPPED = "알림을 아예 끄셨어요 — 다시 시작은 어르신이 말씀하실 때만";
+
 // ---------- 발신인 대신 기록·답 현황 (S13, decisions D9·D24) ----------
 
 export const RECORD_TITLE = "회차와 답";

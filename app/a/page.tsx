@@ -4,7 +4,15 @@ import { currentDeviceHash } from "@/lib/elder-device";
 import { ConnectForm } from "./connect-form";
 import { PushSetup } from "./push-setup";
 import { AnswerItem } from "./answer-item";
-import { ALL_ANSWERED, ANSWER_LINE, askLine, NOTHING_TO_ASK } from "@/lib/messages";
+import { StopSection } from "./stop-section";
+import {
+  ALL_ANSWERED,
+  ANSWER_LINE,
+  askLine,
+  NOTHING_TO_ASK,
+  PAUSED_NOTE,
+  stoppedNote,
+} from "@/lib/messages";
 import { todayKst } from "@/lib/dates";
 import { addDays, TIMELINE } from "@/lib/schedule";
 
@@ -25,6 +33,8 @@ export default function ElderHome({ searchParams }: PageProps<"/a">) {
 async function ElderContent({ justConnected }: { justConnected: boolean }) {
   const deviceHash = await currentDeviceHash();
   let callName: string | null = null;
+  let status = "active";
+  let senderLabel: string | null = null;
 
   if (deviceHash) {
     const supabase = await createClient();
@@ -37,10 +47,24 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
       );
     }
     callName = data?.[0]?.call_name ?? null;
+    status = data?.[0]?.status ?? "active";
+    senderLabel = data?.[0]?.sender_label ?? null;
   }
 
   // 연결 안 된 기기(처음, 끊김, 모르는 기기)는 코드를 넣는다
   if (!callName) return <ConnectForm />;
+
+  // 아예 멈추셨으면 안내만 (S14). 물음·버튼은 보이지 않는다. 다시 시작은 발신인이 한다.
+  if (status === "stopped") {
+    return (
+      <section className="flex flex-col gap-5">
+        <p className="text-2xl font-bold">{callName}님, 안녕하세요.</p>
+        <p data-testid="stopped-note" className="rounded-lg bg-gray-100 p-4 text-2xl">
+          {stoppedNote(senderLabel)}
+        </p>
+      </section>
+    );
+  }
 
   // 보낸 물음 중 아직 답하지 않은 것 (S12). 기기 열쇠가 맞을 때만 DB 함수가 돌려준다.
   const supabase = await createClient();
@@ -62,6 +86,11 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
         </p>
       )}
       <p className="text-2xl font-bold">{callName}님, 안녕하세요.</p>
+      {status === "paused_month" && (
+        <p data-testid="paused-note" className="rounded-lg bg-gray-100 p-4 text-2xl">
+          {PAUSED_NOTE}
+        </p>
+      )}
       {todayError ? (
         <p role="alert" className="text-2xl font-medium text-red-700">
           물음을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.
@@ -95,6 +124,7 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
         </p>
       )}
       <PushSetup />
+      {status === "active" && <StopSection />}
     </section>
   );
 }

@@ -9,6 +9,9 @@ import { ItemsSection } from "./items";
 import { GuardiansSection } from "./guardians";
 import { ConnectSection } from "./connect";
 import { AnswersSection } from "./answers";
+import { ResumeButton } from "./resume-button";
+import { todayKst } from "@/lib/dates";
+import { statusOn } from "@/lib/schedule";
 import { ErrorText } from "@/components/ui";
 
 
@@ -38,7 +41,7 @@ async function ElderDetail({ elderId }: { elderId: string }) {
   const { data: elder, error } = await supabase
     .from("elders")
     .select(
-      "id, call_name, phone, contact_time, first_notice_days, notify_on_stop, status, age_band, lives_alone, vision_hearing, hide_item_name, sample_consent_date",
+      "id, call_name, sender_label, paused_month, stopped_at, phone, contact_time, first_notice_days, notify_on_stop, status, age_band, lives_alone, vision_hearing, hide_item_name, sample_consent_date",
     )
     .eq("id", elderId)
     .maybeSingle();
@@ -51,6 +54,7 @@ async function ElderDetail({ elderId }: { elderId: string }) {
   if (!elder) return <NotAllowed />;
 
   const contactTime = String(elder.contact_time).slice(0, 5);
+  const status = statusOn(elder, todayKst());
   const ageLabel =
     AGE_BANDS.find((band) => band.value === elder.age_band)?.label ?? "모름";
   const marks = [
@@ -73,8 +77,14 @@ async function ElderDetail({ elderId }: { elderId: string }) {
         <dd>{elder.first_notice_days === 14 ? "2주" : "1주"}</dd>
         <dt className="text-gray-600">멈추면 지정인 알림</dt>
         <dd>{elder.notify_on_stop ? "예" : "아니오"}</dd>
+        <dt className="text-gray-600">저를 부르시는 이름</dt>
+        <dd>{elder.sender_label ?? "없음"}</dd>
         <dt className="text-gray-600">상태</dt>
-        <dd>{STATUS_LABELS[elder.status] ?? elder.status}</dd>
+        <dd className="flex flex-wrap items-center gap-2">
+          {STATUS_LABELS[status] ?? status}
+          {/* 다시 시작은 발신인만 (decisions D12) */}
+          {status !== "active" && <ResumeButton elderId={elder.id} />}
+        </dd>
         <dt className="text-gray-600">실험 표시</dt>
         <dd>
           {ageLabel}
@@ -97,6 +107,7 @@ async function ElderDetail({ elderId }: { elderId: string }) {
         phoneHint={`바꿀 때만 입력 (지금 ${maskPhone(elder.phone)})`}
         initial={{
           call_name: elder.call_name,
+          sender_label: elder.sender_label ?? "",
           contact_time: contactTime,
           first_notice_days: String(elder.first_notice_days),
           notify_on_stop: elder.notify_on_stop ? "yes" : "no",

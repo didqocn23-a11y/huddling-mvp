@@ -5,7 +5,7 @@ import { formatMonthDay, todayKst } from "@/lib/dates";
 import { buildAskD1Previews } from "@/lib/outgoing";
 import { lastGreetingByElder } from "@/lib/ask-messages";
 import { NO_REPLY_YET, replyLabel } from "@/lib/messages";
-import { addDays, isValidDate, weekday } from "@/lib/schedule";
+import { addDays, isValidDate, statusOn, weekday } from "@/lib/schedule";
 import { signOut } from "../login/actions";
 import { WeekList } from "./week-list";
 import { TodoNow } from "./todo";
@@ -71,7 +71,7 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
   // 내 것만 보인다. 걸러 내는 일은 DB 권한(RLS)이 한다.
   const supabase = await createClient();
   const [elders, items, holidays, greetings, edited, lastSent] = await Promise.all([
-    supabase.from("elders").select("id, call_name, contact_time, status"),
+    supabase.from("elders").select("id, call_name, contact_time, status, paused_month"),
     supabase
       .from("items")
       .select("id, elder_id, name, institution, repeat, due_day, due_month, kind")
@@ -121,7 +121,7 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
   }
 
   const holidaySet = new Set((holidays.data ?? []).map((h) => h.date));
-  const activeElders = (elders.data ?? []).filter((e) => e.status === "active");
+  const activeElders = (elders.data ?? []).filter((e) => statusOn(e, today) === "active");
   const activeElderIds = new Set(activeElders.map((e) => e.id));
   const activeItems = (items.data ?? []).filter((i) => activeElderIds.has(i.elder_id));
 

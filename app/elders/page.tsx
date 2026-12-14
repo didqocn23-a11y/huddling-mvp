@@ -2,6 +2,8 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { createClient, requirePageUser } from "@/lib/supabase/server";
 import { maskPhone, STATUS_LABELS } from "@/lib/elders";
+import { todayKst } from "@/lib/dates";
+import { statusOn } from "@/lib/schedule";
 import { createElder } from "./actions";
 import { ElderForm } from "./elder-form";
 import { ErrorText } from "@/components/ui";
@@ -29,8 +31,10 @@ async function ElderList() {
   const supabase = await createClient();
   const { data: elders, error } = await supabase
     .from("elders")
-    .select("id, call_name, phone, status")
+    .select("id, call_name, phone, status, paused_month")
     .order("created_at", { ascending: true });
+
+  const today = todayKst();
 
   if (error) {
     return (
@@ -56,7 +60,7 @@ async function ElderList() {
           >
             <span className="font-medium">{elder.call_name}님</span>
             <span className="text-gray-600">
-              {maskPhone(elder.phone)} · {STATUS_LABELS[elder.status] ?? elder.status}
+              {maskPhone(elder.phone)} · {STATUS_LABELS[statusOn(elder, today)] ?? elder.status}
             </span>
           </Link>
         </li>

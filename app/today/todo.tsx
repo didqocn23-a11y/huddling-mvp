@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { createClient, requirePageUser } from "@/lib/supabase/server";
-import { formatMonthDay, todayKst } from "@/lib/dates";
-import { addDays, ELDER_ANSWER_DAYS } from "@/lib/schedule";
+import { formatMonthDay, todayKst, toKstDate } from "@/lib/dates";
+import { addDays, ELDER_ANSWER_DAYS, STOP_NOTICE_DAYS } from "@/lib/schedule";
 import {
   replyLabel,
   TODO_NONE,
   TODO_NOT_DELIVERED,
+  TODO_STOPPED,
   TODO_TITLE,
   TODO_UNPAID,
   TODO_WAITING,
@@ -40,7 +41,7 @@ export async function TodoNow() {
   const today = todayKst();
   const supabase = await createClient();
   const [elders, failedToday, occurrences] = await Promise.all([
-    supabase.from("elders").select("id, call_name"),
+    supabase.from("elders").select("id, call_name, status, stopped_at"),
     supabase
       .from("messages")
       .select("elder_id")
@@ -69,6 +70,20 @@ export async function TodoNow() {
   const name = new Map((elders.data ?? []).map((e) => [e.id, `${e.call_name}님`]));
   const since = addDays(today, -ELDER_ANSWER_DAYS);
   const lines: Line[] = [];
+
+  // 최근에 아예 멈추신 분 (S14). 지정인에게 알릴지는 어르신 설정을 따른다 (지정인 문자는 S17과 함께)
+  const stopSince = addDays(today, -STOP_NOTICE_DAYS);
+  for (const e of elders.data ?? []) {
+    if (e.status !== "stopped" || !e.stopped_at) continue;
+    if (toKstDate(e.stopped_at) < stopSince) continue;
+    lines.push({
+      key: `stopped-${e.id}`,
+      elderId: e.id,
+      text: `${name.get(e.id) ?? "?"} — ${TODO_STOPPED}`,
+      tone: "amber",
+      testId: "todo-stopped",
+    });
+  }
 
   for (const m of failedToday.data ?? []) {
     lines.push({

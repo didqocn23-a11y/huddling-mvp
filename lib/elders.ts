@@ -27,6 +27,7 @@ export const PHONE_MESSAGE = "전화번호는 숫자 10~11자리로 넣어 주�
 
 export type ElderInput = {
   call_name: string;
+  sender_label: string | null; // 어르신이 발신인을 부르는 이름 (S14)
   phone: string;
   contact_time: string;
   first_notice_days: number;
@@ -70,6 +71,15 @@ export function parseElderForm(
     };
   }
 
+  const senderLabel = (values.sender_label ?? "").trim();
+  if (senderLabel.length > MAX_NAME_LENGTH) {
+    return {
+      ok: false,
+      message: `저를 부르시는 이름은 ${MAX_NAME_LENGTH}자까지 넣을 수 있어요.`,
+      values,
+    };
+  }
+
   const rawPhone = (values.phone ?? "").trim();
   let phone: string | null = null;
   if (rawPhone.length > 0 || !phoneOptional) {
@@ -93,6 +103,7 @@ export function parseElderForm(
     ok: true,
     input: {
       call_name: callName,
+      sender_label: senderLabel || null,
       phone,
       contact_time: contactTime,
       first_notice_days: firstNotice,

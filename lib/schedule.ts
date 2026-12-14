@@ -19,6 +19,20 @@ export const TIMELINE = {
 // 어르신 화면에 물음이 남는 날수. DB 함수 elder_today·elder_answer의 14와 같게 둔다 (S12).
 export const ELDER_ANSWER_DAYS = 14;
 
+// 어르신이 아예 멈추신 뒤 발신인 '지금 할 일'에 그 소식이 남는 날수 [가정]
+export const STOP_NOTICE_DAYS = 7;
+
+// 그날 기준 어르신 상태 (S14, decisions D12).
+// '이번 달만 쉼'은 쉰 달(paused_month = 그달 1일)이 지나면 저절로 '진행 중'으로 본다.
+export function statusOn(
+  elder: { status: string; paused_month?: string | null },
+  date: string,
+) {
+  if (elder.status !== "paused_month") return elder.status;
+  const monthStart = `${date.slice(0, 7)}-01`;
+  return !elder.paused_month || elder.paused_month < monthStart ? "active" : "paused_month";
+}
+
 type Item = { repeat: string; due_day: number; due_month: number | null };
 
 const pad = (n: number) => String(n).padStart(2, "0");
