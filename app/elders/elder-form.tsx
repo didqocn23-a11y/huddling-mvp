@@ -41,11 +41,12 @@ export function ElderForm({ action, submitLabel, initial, phoneHint }: Props) {
         <input
           name="sender_label"
           defaultValue={v.sender_label ?? ""}
-          placeholder="예: 수수, 복지관 김 선생님"
+          placeholder="예: 이손수 님, 복지관 김 선생님"
           className={INPUT_CLASS}
         />
         <span className="text-sm text-gray-600">
-          어르신 화면에 &quot;○○께 말씀해 주세요&quot;처럼 보여요.
+          어르신 화면에 &quot;○○께 말씀해 주세요&quot;처럼 보여요. 이름이면 &lsquo;님&rsquo;까지
+          넣어 주세요 (예: 이손수 님).
         </span>
       </Field>
 
@@ -120,11 +121,7 @@ export function ElderForm({ action, submitLabel, initial, phoneHint }: Props) {
 
       <fieldset className="flex flex-col gap-1 rounded bg-gray-50 p-2">
         <legend className="font-medium">실험 표시 (비워 둬도 돼요)</legend>
-        <select
-          name="age_band"
-          defaultValue={v.age_band ?? ""}
-          className={INPUT_CLASS}
-        >
+        <select name="age_band" defaultValue={v.age_band ?? ""} className={INPUT_CLASS}>
           <option value="">나이대 모름</option>
           {AGE_BANDS.map((band) => (
             <option key={band.value} value={band.value}>
@@ -133,34 +130,19 @@ export function ElderForm({ action, submitLabel, initial, phoneHint }: Props) {
           ))}
         </select>
         <label className="flex gap-2">
-          <input
-            type="checkbox"
-            name="lives_alone"
-            defaultChecked={v.lives_alone === "on"}
-          />
+          <input type="checkbox" name="lives_alone" defaultChecked={v.lives_alone === "on"} />
           혼자 사심
         </label>
         <label className="flex gap-2">
-          <input
-            type="checkbox"
-            name="vision_hearing"
-            defaultChecked={v.vision_hearing === "on"}
-          />
+          <input type="checkbox" name="vision_hearing" defaultChecked={v.vision_hearing === "on"} />
           눈·귀가 불편하심
         </label>
       </fieldset>
 
-      {state.status === "error" && (
-        <ErrorText>{state.message}</ErrorText>
-      )}
-      {state.status === "saved" && (
-        <SavedText>{state.message}</SavedText>
-      )}
+      {state.status === "error" && <ErrorText>{state.message}</ErrorText>}
+      {state.status === "saved" && <SavedText>{state.message}</SavedText>}
 
-      <Button
-        type="submit"
-        disabled={pending}
-      >
+      <Button type="submit" disabled={pending}>
         {pending ? "저장하는 중…" : submitLabel}
       </Button>
     </form>

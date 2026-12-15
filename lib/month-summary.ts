@@ -53,6 +53,7 @@ export type MonthRow = {
 
 export type MonthSummary = {
   monthDate: string; // 이번 달 1일
+  today: string; // 목록 상태 글('오늘 나가요')에 쓴다
   headline: string;
   lines: string[];
   rows: MonthRow[];
@@ -136,6 +137,7 @@ export function buildMonthSummary(
   if (problems.length > 0) {
     return {
       monthDate,
+      today,
       headline: monthProblemHeadline(problems),
       lines: [monthProblemHelp(senderLabel)],
       rows,
@@ -150,6 +152,7 @@ export function buildMonthSummary(
     const next = nextAfterMonth(data.items, today, holidays);
     return {
       monthDate,
+      today,
       headline: monthNone(monthDate),
       lines: next ? [monthNext(next.d0, next.name, false)] : [],
       rows,
@@ -161,6 +164,7 @@ export function buildMonthSummary(
     const next = nextAfterMonth(data.items, today, holidays);
     return {
       monthDate,
+      today,
       headline: monthAllDone(
         monthDate,
         done.map((r) => r.name),
@@ -178,6 +182,7 @@ export function buildMonthSummary(
   if (done.length === 0) {
     return {
       monthDate,
+      today,
       headline: monthStart(monthDate, thisMonth.length),
       lines: [monthFirst(first.d0, first.name, first.status === "checking"), MONTH_ASK_AFTER],
       rows,
@@ -188,6 +193,7 @@ export function buildMonthSummary(
   const anyChecking = rest.some((r) => r.status === "checking");
   return {
     monthDate,
+    today,
     headline: monthSoFar(
       monthDate,
       done.map((r) => r.name),

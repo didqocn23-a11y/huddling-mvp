@@ -75,7 +75,7 @@ export function elderAskBody(greeting: string, items: AskItem[], sendDate?: stri
 // 문안(발신인이 고쳤을 수도 있음)에서 꺼낸다. 마지막 줄 '답하는 법'은 알림에 넣지 않는다.
 // 은행 이름은 뺀다 (D31 12/14 바꿈): 은행을 내세운 알림은 사기 문자와 닮는다 (가이드라인 2-10).
 // 앱 안 물음에는 은행 이름이 그대로 있다.
-export const PUSH_FALLBACK = "오늘 여쭐 것이 있어요.";
+export const PUSH_FALLBACK = "오늘 여쭤볼 것이 있어요.";
 
 export function elderPushBody(messageBody: string, institutions: string[] = []) {
   const lines = messageBody
@@ -85,7 +85,7 @@ export function elderPushBody(messageBody: string, institutions: string[] = []) 
   if (lines.length === 0) return PUSH_FALLBACK;
   const [greeting, firstAsk, ...rest] = lines;
   if (!firstAsk) return greeting;
-  const more = rest.length > 0 ? ` 그리고 ${rest.length}가지 더 여쭐게요.` : "";
+  const more = rest.length > 0 ? ` 그리고 ${rest.length}가지 더 여쭤볼게요.` : "";
   return `${greeting}\n${firstAsk}${more}`;
 }
 
@@ -147,7 +147,7 @@ export const PUSH_ON = "알림을 받을 수 있어요";
 export const PUSH_DENIED = "알림이 꺼져 있어요.";
 export const PUSH_UNSUPPORTED = "이 화면에서는 알림을 켤 수 없어요.";
 export const PUSH_FAILED = "알림을 켜지 못했어요. 잠시 뒤에 다시 눌러 주세요.";
-export const PUSH_HOW = "누르신 다음 ‘허용’을 눌러 주세요. 돈이 잘 나갔는지 여쭐 때 알림이 와요.";
+export const PUSH_HOW = "누르신 다음 ‘허용’을 눌러 주세요. 돈이 잘 나갔는지 여쭤볼 때 알림이 와요.";
 
 // 답을 보냈는데 DB가 받지 않았을 때
 export const ANSWER_REFUSED: Record<string, string> = {
@@ -182,23 +182,23 @@ export const ANSWER_SENDING = "알려 드리는 중…";
 // 답을 받으면 (PRD 3장). 조언·훈계는 하지 않는다.
 export const PAID_THANKS = "네, 알겠어요. 고맙습니다. 따뜻한 저녁 보내세요!";
 
-// "○일에 다시 여쭐게요": 다시 묻는 날이 이미 지났으면 날짜 없이
+// "○일에 다시 여쭤볼게요": 다시 묻는 날이 이미 지났으면 날짜 없이
 function askAgainWhen(askAgainDate: string | null) {
   return askAgainDate ? `${dayOfMonth(askAgainDate)}일에` : "며칠 뒤에";
 }
 
 export function unpaidThanks(askAgainDate: string | null) {
-  return `알려 주셔서 고마워요. 편하실 때 처리하시고, ${askAgainWhen(askAgainDate)} 다시 여쭐게요.`;
+  return `알려 주셔서 고마워요. 편하실 때 처리하시고, ${askAgainWhen(askAgainDate)} 다시 여쭤볼게요.`;
 }
 
 // '모르겠어요'에는 까닭을 묻지 않는다 (B 묶음)
 export function unknownThanks(askAgainDate: string | null) {
-  return `알려 주셔서 고마워요. ${askAgainWhen(askAgainDate)} 다시 여쭐게요.`;
+  return `알려 주셔서 고마워요. ${askAgainWhen(askAgainDate)} 다시 여쭤볼게요.`;
 }
 
-// 물음이 여럿이면 한 번에 하나씩 (B 묶음): "여쭐 것 3가지 중 1번째"
+// 물음이 여럿이면 한 번에 하나씩 (B 묶음): "여쭤볼 것 3가지 중 1번째"
 export function questionProgress(index: number, total: number) {
-  return `여쭐 것 ${total}가지 중 ${index + 1}번째`;
+  return `여쭤볼 것 ${total}가지 중 ${index + 1}번째`;
 }
 
 export const ALL_ANSWERED = "오늘은 다 됐어요.";
@@ -241,17 +241,29 @@ const isNoun = (name: string, done: string, notDone: string) => josa(name, done,
 export const MONTH_BASIS = "알려 주신 대로 적었어요.";
 export const MONTH_LIST_TITLE = (monthDate: string) => `${monthKo(monthDate)}에 낼 돈`;
 
-export const MONTH_STATUS_TEXT: Record<MonthStatus, string> = {
+// 목록 한 줄의 상태 (날짜·항목은 앞줄에 있다). 토스식: 해요체·능동·소리 내 읽기 쉽게 (12/15 사용자)
+const MONTH_STATUS_TEXT: Record<MonthStatus, string> = {
   paid: "나갔어요",
   resolved: "챙겨 주셨어요",
   unpaid: "아직 안 나갔어요",
-  unknown: "확인이 필요해요",
-  upcoming: "아직 날이 안 됐어요",
-  checking: "곧 여쭐게요",
+  unknown: "나갔는지 아직 못 들었어요",
+  upcoming: "나갈 거예요",
+  checking: "오늘 여쭤볼게요",
 };
 
+export function monthStatusText(status: MonthStatus, d0: string, today: string) {
+  if (status === "upcoming" && d0 === today) return "오늘 나가요";
+  return MONTH_STATUS_TEXT[status];
+}
+
+// 발신인을 높이되 겹치는 높임(께서 ~ 주실)은 줄인다. 어르신을 높이는 말(드리다)을 쓴다 (12/15).
+function senderSubject(senderLabel: string | null) {
+  const label = senderLabel || SENDER_FALLBACK;
+  return `${label}${josa(label, "이", "가")}`;
+}
+
 export function monthSenderCheck(senderLabel: string | null) {
-  return `${senderLabel || SENDER_FALLBACK}께서 확인`;
+  return `${senderSubject(senderLabel)} 확인했어요`;
 }
 
 // 확인이 안 된 돈 (지난달 것 포함). 하나면 날짜·이름까지, 여럿이면 몇 가지인지.
@@ -264,11 +276,11 @@ export function monthProblemHeadline(
   const subject = `${monthDayKo(p.d0)} ${p.name}${isNoun(p.name, "이", "가")}`;
   return p.status === "unpaid"
     ? `${subject} 아직 안 나갔어요.`
-    : `${subject} 나갔는지 확인이 필요해요.`;
+    : `${subject} 나갔는지 아직 못 들었어요.`;
 }
 
 export function monthProblemHelp(senderLabel: string | null) {
-  return `${senderLabel || SENDER_FALLBACK}께서 함께 챙겨 주실 거예요.`;
+  return `${senderSubject(senderLabel)} 함께 챙겨 드릴 거예요.`;
 }
 
 // 이번 달 것이 모두 끝남
@@ -296,16 +308,16 @@ export function monthStart(monthDate: string, total: number) {
 
 export function monthFirst(d0: string, name: string, checking: boolean) {
   return checking
-    ? `${monthDayKo(d0)} ${name}${isNoun(name, "은", "는")} 곧 여쭐게요.`
+    ? `${monthDayKo(d0)} ${name}${isNoun(name, "은", "는")} 오늘 여쭤볼게요.`
     : `가장 먼저 ${monthDayKo(d0)}에 ${name}${isNoun(name, "이", "가")} 나가요.`;
 }
 
-export const MONTH_ASK_AFTER = "나간 다음 날 여쭐게요.";
+export const MONTH_ASK_AFTER = "나간 다음 날 여쭤볼게요.";
 
 // 다음에 나갈 것 (Predictable hint)
 export function monthNext(d0: string, name: string, checking: boolean) {
   return checking
-    ? `${monthDayKo(d0)} ${name}${isNoun(name, "은", "는")} 곧 여쭐게요.`
+    ? `${monthDayKo(d0)} ${name}${isNoun(name, "은", "는")} 오늘 여쭤볼게요.`
     : `다음은 ${monthDayKo(d0)} ${name}${isNoun(name, "이에요", "예요")}.`;
 }
 
@@ -313,7 +325,7 @@ export function monthNext(d0: string, name: string, checking: boolean) {
 export function monthNone(monthDate: string) {
   return `${monthKo(monthDate)}에는 낼 돈이 없어요.`;
 }
-export const NOTHING_TO_ASK = "오늘은 여쭐 게 없어요.";
+export const NOTHING_TO_ASK = "오늘은 여쭤볼 게 없어요.";
 
 export const NO_REPLY_YET = "아직 답 없음";
 
@@ -343,7 +355,7 @@ export const STOP_QUESTION = "이번 달만 쉴까요, 아예 멈출까요?";
 export const STOP_MONTH = "이번 달만 쉴게요";
 export const STOP_ALL = "아예 그만할게요";
 export const STOP_CANCEL = "아니에요, 계속 받을게요";
-export const PAUSED_NOTE = "이번 달은 쉬어요. 다음 달에 다시 여쭐게요.";
+export const PAUSED_NOTE = "이번 달은 쉬어요. 다음 달에 다시 여쭤볼게요.";
 
 // 발신인 이름이 비어 있을 때 (어르신이 발신인을 부르는 이름, 12/14 사용자 결정)
 export const SENDER_FALLBACK = "처음 연결해 드린 분";
