@@ -333,8 +333,6 @@ export function monthSoFar(monthDate: string, doneNames: string[], total: number
   return `${monthKo(monthDate)}에 낼 돈 ${total}가지 중 ${doneNames.length}가지가 나갔어요.`;
 }
 
-export const MONTH_NOTHING_LEFT = "아직 안 나간 돈은 없어요.";
-
 // 월초: 아직 나간 것이 없음
 export function monthStart(monthDate: string, total: number) {
   return `${monthKo(monthDate)}에 낼 돈은 ${total}가지예요.`;
@@ -463,6 +461,8 @@ export const RECORD_NOTE_LABEL = "메모 (그분 말을 짧게, 100자까지)";
 export const RECORD_NOTE_HINT = "금액·계좌번호는 적지 마세요.";
 export const RECORD_NOTE_MAX = 100;
 export const RECORD_HISTORY = "앞선 답";
+// 어르신이 '잘못 눌렀어요'로 되돌린 답도 앞선 답에 보인다 (12/15 UX 검토, 3-6). 읽기만, 할 일 아님.
+export const RECORD_UNDONE_MARK = "(잘못 눌렀다고 되돌리심)";
 export const RECORD_INITIATED_LABEL = "어르신이 먼저 연락하셨어요 (전화·문자로 먼저 물으심)";
 export const RECORD_INITIATED_MARK = "먼저 연락하심";
 

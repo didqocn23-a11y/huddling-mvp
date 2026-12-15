@@ -5,7 +5,6 @@
 
 import {
   MONTH_ASK_AFTER,
-  MONTH_NOTHING_LEFT,
   monthAllDone,
   monthFirst,
   monthNext,
@@ -190,7 +189,6 @@ export function buildMonthSummary(
     };
   }
 
-  const anyChecking = rest.some((r) => r.status === "checking");
   return {
     monthDate,
     today,
@@ -199,10 +197,8 @@ export function buildMonthSummary(
       done.map((r) => r.name),
       thisMonth.length,
     ),
-    lines: [
-      ...(anyChecking ? [] : [MONTH_NOTHING_LEFT]),
-      monthNext(first.d0, first.name, first.status === "checking"),
-    ],
+    // '아직 안 나간 돈은 없어요'는 뺐다: 앱이 모르는 걸 단정하고 다음 줄과 부딪힘 (12/15 UX 검토, 3-6·2-1)
+    lines: [monthNext(first.d0, first.name, first.status === "checking")],
     rows,
     showBasis,
   };
