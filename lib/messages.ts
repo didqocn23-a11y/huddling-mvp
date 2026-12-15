@@ -62,7 +62,7 @@ export function josaRo(word: string) {
 
 // ---------- 발신인 어르신 정보: 줄마다 고치기 (12/15 UX 검토) ----------
 
-export const ROW_EDIT = "고치기";
+export const ROW_EDIT = "수정";
 export const ROW_SAVE = "저장";
 export const ROW_SAVING = "저장하는 중…";
 export const ROW_CANCEL = "취소";
