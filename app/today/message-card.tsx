@@ -1,11 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import {
-  revertMessageEdit,
-  saveMessageEdit,
-  type EditState,
-} from "./actions";
+import { revertMessageEdit, saveMessageEdit, type EditState } from "./actions";
 import { Button, ErrorText } from "@/components/ui";
 import { formatTimeKst } from "@/lib/dates";
 
@@ -29,7 +25,6 @@ type Props = {
   // 보낸 문자: 항목마다 어르신 답 (S12)
   answerLines: string[];
 };
-
 
 const FAIL_REASON: Record<string, string> = {
   no_device: "연결된 휴대폰이 없거나 알림이 꺼져 있어요",
@@ -56,12 +51,19 @@ const STATUS_VIEW: Record<
   needs_review: { label: () => "금지어로 막힘 (보내지 않았어요)", color: "" },
 };
 
-function StatusBadge({ status, sentAt, failReason }: Pick<Props, "status" | "sentAt" | "failReason">) {
+function StatusBadge({
+  status,
+  sentAt,
+  failReason,
+}: Pick<Props, "status" | "sentAt" | "failReason">) {
   const view = STATUS_VIEW[status] ?? STATUS_VIEW.preview;
   const label = view.label({ sentAt, failReason });
   const color = view.color;
   return (
-    <span data-testid="message-status" className={`rounded px-2 py-0.5 text-sm font-medium ${color}`}>
+    <span
+      data-testid="message-status"
+      className={`rounded px-2 py-0.5 text-sm font-medium ${color}`}
+    >
       {label}
     </span>
   );
@@ -91,9 +93,7 @@ export function MessageCard(props: Props) {
   return (
     <li
       data-testid="outgoing-message"
-      className={`flex flex-col gap-2 rounded border p-3 ${
-        blocked ? "" : "border-gray-300"
-      }`}
+      className={`flex flex-col gap-2 rounded border p-3 ${blocked ? "" : "border-gray-300"}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span>
@@ -131,11 +131,7 @@ export function MessageCard(props: Props) {
             >
               {pending ? "저장하는 중…" : "저장"}
             </button>
-            <Button
-              variant="secondary"
-              type="button"
-              onClick={() => setEditing(false)}
-            >
+            <Button variant="secondary" type="button" onClick={() => setEditing(false)}>
               취소
             </Button>
           </div>
@@ -154,11 +150,11 @@ export function MessageCard(props: Props) {
               onClick={() => setEditing(true)}
               className="rounded border border-gray-400 px-3 py-1 text-sm"
             >
-              문안 고치기
+              문안 수정
             </button>
             {props.editedMessageId && (
               <>
-                <span className="text-sm">고친 문안</span>
+                <span className="text-sm">수정한 문안</span>
                 <form action={revertAction}>
                   <button
                     type="submit"
@@ -184,12 +180,8 @@ export function MessageCard(props: Props) {
         </ul>
       )}
 
-      {state.status === "error" && (
-        <ErrorText>{state.message}</ErrorText>
-      )}
-      {revertState.status === "error" && (
-        <ErrorText>{revertState.message}</ErrorText>
-      )}
+      {state.status === "error" && <ErrorText>{state.message}</ErrorText>}
+      {revertState.status === "error" && <ErrorText>{revertState.message}</ErrorText>}
     </li>
   );
 }
