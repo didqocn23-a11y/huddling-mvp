@@ -49,6 +49,35 @@ export function josa(word: string, withFinal: string, withoutFinal: string) {
   return (last - 0xac00) % 28 === 0 ? withoutFinal : withFinal;
 }
 
+// 로/으로: 받침이 없거나 ㄹ이면 '로' (이손수로 / 이철로 / 19시 30분으로). 숫자는 읽는 소리로.
+export function josaRo(word: string) {
+  const text = word.trim();
+  const last = text.charCodeAt(text.length - 1);
+  if (last >= 0xac00 && last <= 0xd7a3) {
+    const final = (last - 0xac00) % 28;
+    return final === 0 || final === 8 ? "로" : "으로";
+  }
+  return "036".includes(text.slice(-1)) ? "으로" : "로"; // 영·삼·육
+}
+
+// ---------- 발신인 어르신 정보: 줄마다 고치기 (12/15 UX 검토) ----------
+
+export const ROW_EDIT = "고치기";
+export const ROW_SAVE = "저장";
+export const ROW_SAVING = "저장하는 중…";
+export const ROW_CANCEL = "취소";
+export const ROW_SAVE_FAILED = "고치지 못했어요. 잠시 뒤에 다시 시도해 주세요.";
+// 이름을 바꾸면 어르신 화면도 바뀐다 (가이드라인 2-6-1: 화면이 바뀌면 발신인이 말씀드린다)
+export const ROW_TELL_ELDER = "어르신 화면에도 바로 바뀌어요. 어르신께 한 번 말씀드려 주세요.";
+
+// "내 이름을 '이박수'로 바꿨어요." / 값을 다시 읽어 줄 수 없으면 "실험 표시를 바꿨어요."
+export function rowSavedText(label: string, shown: string | null) {
+  const subject = `${label}${josa(label, "을", "를")}`;
+  if (shown === null) return `${subject} 바꿨어요.`;
+  if (shown === "") return `${subject} 지웠어요.`;
+  return `${subject} '${shown}'${josaRo(shown)} 바꿨어요.`;
+}
+
 type AskItem = { name: string; institution: string; d0: string; kind: string };
 
 // [2] 날짜·은행·항목을 콕 집는다. 카드 종류는 PRD 문장대로 ("신용카드 대금이 잘 인출되었나요?").

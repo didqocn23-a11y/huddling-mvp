@@ -21,6 +21,29 @@ export const STATUS_LABELS: Record<string, string> = {
 
 import { readFormValues } from "./form";
 
+// 어르신 정보 한 줄씩 고치기 (12/15 UX 검토). 한 줄이 DB 칸 몇 개를 고치는지.
+export const ELDER_ROWS = {
+  call_name: { label: "부르는 이름", columns: ["call_name"] },
+  phone: { label: "전화번호", columns: ["phone"] },
+  contact_time: { label: "연락 편한 시간", columns: ["contact_time"] },
+  first_notice_days: { label: "지정인 첫 알림", columns: ["first_notice_days"] },
+  notify_on_stop: { label: "멈추면 지정인 알림", columns: ["notify_on_stop"] },
+  sender_label: { label: "내 이름", columns: ["sender_label"] },
+  marks: { label: "실험 표시", columns: ["age_band", "lives_alone", "vision_hearing"] },
+} as const;
+
+export type ElderRowKey = keyof typeof ELDER_ROWS;
+
+export function isElderRowKey(value: unknown): value is ElderRowKey {
+  return typeof value === "string" && Object.hasOwn(ELDER_ROWS, value);
+}
+
+// "19:30" → "19시 30분", "19:00" → "19시"
+export function contactTimeKo(time: string) {
+  const [h, m] = time.slice(0, 5).split(":");
+  return m === "00" ? `${Number(h)}시` : `${Number(h)}시 ${Number(m)}분`;
+}
+
 export const MAX_NAME_LENGTH = 20;
 
 export const PHONE_MESSAGE = "전화번호는 숫자 10~11자리로 넣어 주세요.";
@@ -95,9 +118,7 @@ export function parseElderForm(
   }
 
   const firstNotice = values.first_notice_days === "14" ? 14 : 7;
-  const ageBand = AGE_BANDS.some((band) => band.value === values.age_band)
-    ? values.age_band
-    : null;
+  const ageBand = AGE_BANDS.some((band) => band.value === values.age_band) ? values.age_band : null;
 
   return {
     ok: true,

@@ -9,13 +9,11 @@ type Props = {
   action: (prev: ElderFormState, formData: FormData) => Promise<ElderFormState>;
   submitLabel: string;
   initial: ElderFormValues;
-  // 고치기 화면: 전화번호는 바꿀 때만 입력한다
-  phoneHint?: string;
 };
 
 const initialState: ElderFormState = { status: "idle" };
 
-export function ElderForm({ action, submitLabel, initial, phoneHint }: Props) {
+export function ElderForm({ action, submitLabel, initial }: Props) {
   const [state, formAction, pending] = useActionState(action, initialState);
   // 오류가 나면 방금 넣은 값을 그대로 다시 보여 준다
   const v = state.status === "error" ? { ...initial, ...state.values } : initial;
@@ -44,9 +42,6 @@ export function ElderForm({ action, submitLabel, initial, phoneHint }: Props) {
           placeholder="예: 이손수"
           className={INPUT_CLASS}
         />
-        <span className="text-sm text-gray-600">
-          어르신 화면에 &lsquo;이손수 님&rsquo;처럼 &lsquo;님&rsquo;을 붙여 보여요.
-        </span>
       </Field>
 
       <Field label="전화번호">
@@ -55,7 +50,7 @@ export function ElderForm({ action, submitLabel, initial, phoneHint }: Props) {
           type="tel"
           inputMode="numeric"
           defaultValue={v.phone ?? ""}
-          placeholder={phoneHint ?? "01012345678"}
+          placeholder="01012345678"
           className={INPUT_CLASS}
         />
       </Field>
