@@ -271,12 +271,17 @@ export function monthSenderCheck(senderLabel: string | null) {
 export function monthProblemHeadline(
   problems: { d0: string; name: string; status: MonthStatus }[],
 ) {
-  if (problems.length > 1) return `확인이 필요한 돈이 ${problems.length}가지 있어요.`;
-  const p = problems[0];
-  const subject = `${monthDayKo(p.d0)} ${p.name}${isNoun(p.name, "이", "가")}`;
-  return p.status === "unpaid"
-    ? `${subject} 아직 안 나갔어요.`
-    : `${subject} 나갔는지 아직 못 들었어요.`;
+  // 가이드라인 2-9: 무엇인지 밝히고(둘까지는 이름), 하나일 때와 같은 말, 짧게(셋부터는 개수만, 목록이 아래에 있다).
+  const allUnpaid = problems.every((p) => p.status === "unpaid");
+  if (problems.length > 2) {
+    return allUnpaid
+      ? `아직 안 나간 돈이 ${problems.length}가지 있어요.`
+      : `나갔는지 아직 못 들은 돈이 ${problems.length}가지 있어요.`;
+  }
+  const labels = problems.map((p) => `${monthDayKo(p.d0)} ${p.name}`);
+  const last = problems[problems.length - 1].name;
+  const subject = `${joinNames(labels)}${isNoun(last, "이", "가")}`;
+  return allUnpaid ? `${subject} 아직 안 나갔어요.` : `${subject} 나갔는지 아직 못 들었어요.`;
 }
 
 export function monthProblemHelp(senderLabel: string | null) {
