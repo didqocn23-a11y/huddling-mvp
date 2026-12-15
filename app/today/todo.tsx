@@ -206,7 +206,7 @@ export async function TodoNow() {
 
   return (
     <section className="flex flex-col gap-2" data-testid="todo-now">
-      <h2 className="font-bold">{TODO_TITLE}</h2>
+      <h2 className="text-xl font-bold">{TODO_TITLE}</h2>
       {helpCards.map((card) => (
         <HelpCard key={card.helpRequestId} {...card} />
       ))}
@@ -220,10 +220,16 @@ export async function TodoNow() {
                 href={`/elders/${line.elderId}#answers`}
                 data-testid={line.testId}
                 role={line.tone === "amber" ? "alert" : undefined}
-                className={`block rounded border-2 p-3 font-medium ${TONE[line.tone]}`}
+                className={`flex items-center gap-3 rounded border-2 p-3 active:bg-gray-200 ${TONE[line.tone]}`}
               >
-                {line.text}
-                {line.todo && <span className="mt-1 block font-bold">{line.todo}</span>}
+                {/* 오른쪽 '›' = 눌러서 들어가기 (12/15 UX 검토: 줄이 버튼처럼 안 보임) */}
+                <span className="flex-1">
+                  {line.text}
+                  {line.todo && <span className="mt-1 block font-bold">{line.todo}</span>}
+                </span>
+                <span aria-hidden="true" className="text-3xl leading-none">
+                  ›
+                </span>
               </Link>
             </li>
           ))}

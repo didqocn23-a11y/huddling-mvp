@@ -17,25 +17,33 @@ type Linked = { send_date: string; status: string; kind: string; guardian_id: st
 
 export default function TodayPage({ searchParams }: PageProps<"/today">) {
   return (
+    // 위에서 아래로: 지금 할 일 → (알림 안 켰으면) 알림 켜기 → 이번 주 문자 → 작은 설정·로그인.
+    // 맨 위에는 지금 할 일만 (가이드라인 3-1, 12/15 UX 검토). order-*는 알림 칸이 켜진 뒤 맨 아래로 가게 하려고.
     <main className="mx-auto flex w-full max-w-xl flex-col gap-4 p-6">
-      <h1 className="text-xl font-bold">오늘</h1>
-      <Suspense fallback={<p>불러오는 중…</p>}>
-        <SignedInBar />
-      </Suspense>
-      <nav className="flex gap-3">
-        <Link href="/elders" className="underline">
+      <header className="order-1 flex items-center justify-between">
+        <h1>오늘</h1>
+        <Link href="/elders" className="rounded border border-gray-400 px-3 py-1 text-sm">
           어르신 목록
         </Link>
-      </nav>
+      </header>
+      <div className="order-2">
+        <Suspense fallback={<p>불러오는 중…</p>}>
+          <TodoNow />
+        </Suspense>
+      </div>
       <SenderPushSetup />
-      <Suspense fallback={<p>불러오는 중…</p>}>
-        <TodoNow />
-      </Suspense>
-      <Suspense fallback={<p>불러오는 중…</p>}>
-        {searchParams.then(({ date }) => (
-          <Outgoing date={typeof date === "string" ? date : undefined} />
-        ))}
-      </Suspense>
+      <div className="order-4 border-t border-gray-300 pt-4">
+        <Suspense fallback={<p>불러오는 중…</p>}>
+          {searchParams.then(({ date }) => (
+            <Outgoing date={typeof date === "string" ? date : undefined} />
+          ))}
+        </Suspense>
+      </div>
+      <div className="order-6">
+        <Suspense fallback={null}>
+          <SignedInBar />
+        </Suspense>
+      </div>
     </main>
   );
 }
@@ -44,21 +52,21 @@ async function SignedInBar() {
   const user = await requirePageUser();
 
   return (
-    <div className="flex items-center justify-between rounded border border-gray-300 p-3">
+    <div className="flex items-center justify-between gap-2 border-t border-gray-300 pt-3 text-sm">
       <p>
-        로그인됨: <span className="font-medium">{user.email}</span>
+        로그인됨: <span>{user.email}</span>
       </p>
       <form action={signOut}>
-        <Button
-          variant="secondary"
-          type="submit"
-        >
+        <Button variant="secondary" type="submit">
           로그아웃
         </Button>
       </form>
     </div>
   );
 }
+
+// 주 넘기기: 손가락으로 누르기 좋은 테두리 버튼
+const WEEK_BUTTON = "rounded border border-gray-400 px-3 py-2 text-sm active:bg-gray-200";
 
 // 고른 날이 든 주(월~일)의 '다음 날 묻는 문자'를 날마다 보여 준다.
 // 보기만 하고 저장하지 않는다 (decisions D8).
@@ -104,13 +112,18 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
   // 이번 주 문자에 묶인 회차와 어르신 답 (S12). 회차의 나간 날(D0)은 보낸 날보다 앞선다.
   const occurrences = await supabase
     .from("occurrences")
-    .select("id, item_id, due_date, state, message_occurrences(messages(send_date, status, kind, guardian_id))")
+    .select(
+      "id, item_id, due_date, state, message_occurrences(messages(send_date, status, kind, guardian_id))",
+    )
     .gte("d0", addDays(monday, -31))
     .lte("d0", sunday);
   const replies = await supabase
     .from("replies")
     .select("occurrence_id, kind, reason, source, recorded_at")
-    .in("occurrence_id", (occurrences.data ?? []).map((o) => o.id))
+    .in(
+      "occurrence_id",
+      (occurrences.data ?? []).map((o) => o.id),
+    )
     .order("recorded_at", { ascending: false });
 
   const failed = [elders, items, holidays, greetings, edited, lastSent, occurrences, replies].find(
@@ -193,23 +206,27 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
 
   return (
     <section className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-bold">
+      <div className="flex flex-col gap-2">
+        <h2 className="text-lg font-bold">나갈 문자 (다음 날 묻기)</h2>
+        <p>
           {formatMonthDay(monday)} ~ {formatMonthDay(sunday)}
           {days.includes(today) ? " · 이번 주" : ""}
-        </h2>
-        <div className="flex items-center gap-2 text-sm">
-          <Link href={`/today?date=${addDays(monday, -7)}`} className="underline">
+        </p>
+        <nav className="flex gap-2">
+          <Link href={`/today?date=${addDays(monday, -7)}`} className={WEEK_BUTTON}>
             ← 지난주
           </Link>
-          <Link href="/today" className="underline">
+          <Link href="/today" className={WEEK_BUTTON}>
             이번 주
           </Link>
-          <Link href={`/today?date=${addDays(monday, 7)}`} className="underline">
+          <Link href={`/today?date=${addDays(monday, 7)}`} className={WEEK_BUTTON}>
             다음 주 →
           </Link>
-        </div>
+        </nav>
       </div>
+      <WeekList weekData={weekData} picked={picked} today={today} answers={answers} />
+
+      {/* 살펴보기 도구는 아래로 (12/15 UX 검토) */}
       <form action="/today" className="flex items-center gap-2 text-sm">
         <label className="flex items-center gap-1">
           다른 날 보기
@@ -229,9 +246,6 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
         확인 대상: 진행 중 어르신 {activeElders.length}분 · 켜진 항목 {activeItems.length}개
         {activeItems.length === 0 && " — 어르신 화면에서 항목을 넣거나 켜 주세요"}
       </p>
-
-      <h3 className="font-medium">나갈 자동 문자 (다음 날 묻기)</h3>
-      <WeekList weekData={weekData} picked={picked} today={today} answers={answers} />
     </section>
   );
 }
