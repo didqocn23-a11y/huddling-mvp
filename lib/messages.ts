@@ -245,7 +245,7 @@ export const MONTH_STATUS_TEXT: Record<MonthStatus, string> = {
   paid: "나갔어요",
   resolved: "챙겨 주셨어요",
   unpaid: "아직 안 나갔어요",
-  unknown: "나갔는지 아직 몰라요",
+  unknown: "확인이 필요해요",
   upcoming: "아직 날이 안 됐어요",
   checking: "곧 여쭐게요",
 };
@@ -254,16 +254,17 @@ export function monthSenderCheck(senderLabel: string | null) {
   return `${senderLabel || SENDER_FALLBACK}께서 확인`;
 }
 
-// 확인이 안 된 돈 (지난달 것 포함). 하나면 이름까지, 여럿이면 몇 가지인지.
+// 확인이 안 된 돈 (지난달 것 포함). 하나면 날짜·이름까지, 여럿이면 몇 가지인지.
+// 날짜는 일까지 적어 어느 것인지 분명하게 (같은 항목이 둘일 수 있다, 12/15 사용자 B안).
 export function monthProblemHeadline(
   problems: { d0: string; name: string; status: MonthStatus }[],
 ) {
-  if (problems.length > 1) return `아직 확인 안 된 돈이 ${problems.length}가지 있어요.`;
+  if (problems.length > 1) return `확인이 필요한 돈이 ${problems.length}가지 있어요.`;
   const p = problems[0];
-  const subject = `${monthKo(p.d0)} ${p.name}${isNoun(p.name, "이", "가")}`;
+  const subject = `${monthDayKo(p.d0)} ${p.name}${isNoun(p.name, "이", "가")}`;
   return p.status === "unpaid"
     ? `${subject} 아직 안 나갔어요.`
-    : `${subject} 나갔는지 아직 몰라요.`;
+    : `${subject} 나갔는지 확인이 필요해요.`;
 }
 
 export function monthProblemHelp(senderLabel: string | null) {
