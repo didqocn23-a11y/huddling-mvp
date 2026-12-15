@@ -49,6 +49,11 @@ export function addDays(date: string, days: number) {
   return fromUtc(d);
 }
 
+// from에서 to까지 달력 날수 (D0부터 센 날수, decisions D7)
+export function daysBetween(from: string, to: string) {
+  return Math.round((toUtc(to).getTime() - toUtc(from).getTime()) / 86_400_000);
+}
+
 // 0=일 … 6=토
 export function weekday(date: string) {
   return toUtc(date).getUTCDay();

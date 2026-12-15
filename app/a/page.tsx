@@ -92,8 +92,19 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
   const { data: noticeRows } = await supabase.rpc("elder_notices", {
     p_token_hash: deviceHash,
   });
-  const notifiedNames = [
-    ...new Set(((noticeRows ?? []) as { guardian_name: string }[]).map((n) => n.guardian_name)),
+  // 일마다 한 줄 (같은 분께 두 일로 연락드렸으면 두 줄). 돈 일이면 무슨 일인지까지 (S17)
+  const notices = [
+    ...new Set(
+      (
+        (noticeRows ?? []) as {
+          guardian_name: string;
+          d0: string | null;
+          item_name: string | null;
+        }[]
+      ).map((n) =>
+        guardianNotifiedNote(n.guardian_name, n.d0 ? { d0: n.d0, itemName: n.item_name } : null),
+      ),
+    ),
   ];
   // 답할 수 있는 물음: 아직 답이 없거나, '아직 안 냈어요' 뒤에 다시 여쭌 것 (S16)
   const pending = questions.filter((q) => q.answerable);
@@ -107,9 +118,9 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
         </p>
       )}
       <p className="text-2xl font-bold">{elderHello(callName)}</p>
-      {notifiedNames.map((n) => (
-        <p key={n} data-testid="guardian-notice" className={ELDER_NOTE}>
-          {guardianNotifiedNote(n)}
+      {notices.map((note) => (
+        <p key={note} data-testid="guardian-notice" className={ELDER_NOTE}>
+          {note}
         </p>
       ))}
       {status === "paused_month" && (

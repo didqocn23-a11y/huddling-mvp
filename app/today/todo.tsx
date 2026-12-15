@@ -3,11 +3,16 @@ import { createClient, requirePageUser } from "@/lib/supabase/server";
 import { formatKoreanMonthDay, formatTimeKst, todayKst, toKstDate } from "@/lib/dates";
 import { maskPhone } from "@/lib/elders";
 import { HelpCard } from "./help-card";
+import { GuardianCard, type GuardianCardProps } from "./guardian-card";
+import { GUARDIAN_UNPAID_KIND, guardianNoticeDue } from "@/lib/guardian-notice";
 import { ASK_KINDS } from "@/lib/outgoing";
 import { addDays, ELDER_ANSWER_DAYS, STOP_NOTICE_DAYS } from "@/lib/schedule";
 import {
   guardianHelpText,
+  guardianUnpaidNotice,
   replyLabel,
+  todoDays,
+  todoNoGuardian,
   TODO_NONE,
   TODO_NOT_DELIVERED,
   TODO_STOPPED,
@@ -26,6 +31,7 @@ type LinkedMessage = {
   status: string;
   send_date: string;
   guardian_id: string | null;
+  sent_at: string | null;
 };
 
 type Line = {
@@ -54,7 +60,11 @@ export async function TodoNow() {
   const today = todayKst();
   const supabase = await createClient();
   const [elders, failedToday, occurrences, helps] = await Promise.all([
-    supabase.from("elders").select("id, call_name, status, stopped_at"),
+    supabase
+      .from("elders")
+      .select(
+        "id, call_name, status, stopped_at, paused_month, first_notice_days, sample_consent_date, hide_item_name",
+      ),
     supabase
       .from("messages")
       .select("elder_id")
@@ -65,7 +75,7 @@ export async function TodoNow() {
     supabase
       .from("occurrences")
       .select(
-        "id, elder_id, d0, state, items(name, institution), replies(kind, reason, source, recorded_at), message_occurrences(messages(kind, status, send_date, guardian_id))",
+        "id, elder_id, d0, state, items(name, institution), replies(kind, reason, source, recorded_at), message_occurrences(messages(kind, status, send_date, guardian_id, sent_at))",
       )
       .in("state", ["pending", "unpaid"])
       .order("d0", { ascending: true }),
@@ -77,14 +87,12 @@ export async function TodoNow() {
       .order("requested_at", { ascending: true }),
   ]);
 
-  // 도움 요청이 있는 어르신의 동의한 지정인과, 이미 '보냄'을 누른 문자
+  // 본인이 동의한 지정인 (도와주세요·미납 7일째 문자에 씀)과, 도움 요청에 이미 '보냄'을 누른 문자
   const helpIds = (helps.data ?? []).map((h) => h.id);
-  const helpElderIds = [...new Set((helps.data ?? []).map((h) => h.elder_id))];
   const [guardians, helpSent] = await Promise.all([
     supabase
       .from("guardians")
       .select("id, elder_id, call_name, phone")
-      .in("elder_id", helpElderIds)
       .not("consent_date", "is", null)
       .order("created_at", { ascending: true }),
     supabase
@@ -105,6 +113,8 @@ export async function TodoNow() {
   }
 
   const name = new Map((elders.data ?? []).map((e) => [e.id, `${e.call_name}님`]));
+  const elderById = new Map((elders.data ?? []).map((e) => [e.id, e]));
+  const guardianCards: GuardianCardProps[] = [];
   const since = addDays(today, -ELDER_ANSWER_DAYS);
   const lines: Line[] = [];
 
@@ -139,11 +149,64 @@ export async function TodoNow() {
 
     if (o.state === "unpaid") {
       const latest = latestFirst(o.replies as Reply[] | null)[0];
+      const said = `${what}${latest ? ` — ${replyLabel(latest.kind, latest.reason, latest.source)}` : ""}`;
+      let todo = latest?.kind === "unknown" ? todoAskUnknown(itemName) : todoAskUnpaid(itemName);
+
+      // 7일째(2주면 14일째)부터: 정해 두신 분께 안부 전화 부탁 문자 (S17). 한 회차 한 칸.
+      const elder = elderById.get(o.elder_id);
+      const notice = elder ? guardianNoticeDue(o, elder, today) : { due: false, days: 0 };
+      if (elder && item && notice.due) {
+        const consented = (guardians.data ?? []).filter((g) => g.elder_id === o.elder_id);
+        if (elder.sample_consent_date && consented.length > 0) {
+          const sent = new Map(
+            (
+              (o.message_occurrences ?? []) as {
+                messages: LinkedMessage | LinkedMessage[] | null;
+              }[]
+            )
+              .flatMap((mo) => many(mo.messages))
+              .filter(
+                (m) => m.kind === GUARDIAN_UNPAID_KIND && m.guardian_id && m.status === "sent",
+              )
+              .map((m) => [m.guardian_id as string, m.sent_at]),
+          );
+          // 모두 보냈으면 원래 줄로 돌아간다
+          if (consented.some((g) => !sent.has(g.id))) {
+            guardianCards.push({
+              occurrenceId: o.id,
+              elderId: o.elder_id,
+              text: `${said} · ${todoDays(notice.days)}`,
+              smsText: guardianUnpaidNotice({
+                elderName: elder.call_name,
+                d0: o.d0,
+                institution: item.institution,
+                itemName: item.name,
+                hideItemName: elder.hide_item_name,
+                days: notice.days,
+              }),
+              guardians: consented.map((g) => {
+                const at = sent.get(g.id);
+                return {
+                  id: g.id,
+                  name: g.call_name,
+                  phone: g.phone,
+                  maskedPhone: maskPhone(g.phone),
+                  sentTime: at ? formatTimeKst(at) : null,
+                };
+              }),
+            });
+            continue;
+          }
+        } else {
+          todo = todoNoGuardian(notice.days);
+        }
+      }
+
       lines.push({
         key: o.id,
         elderId: o.elder_id,
-        text: `${what}${latest ? ` — ${replyLabel(latest.kind, latest.reason, latest.source)}` : ""}`,
-        todo: latest?.kind === "unknown" ? todoAskUnknown(itemName) : todoAskUnpaid(itemName),
+        text: said,
+        todo,
         tone: "red",
         testId: "todo-unpaid",
       });
@@ -210,7 +273,10 @@ export async function TodoNow() {
       {helpCards.map((card) => (
         <HelpCard key={card.helpRequestId} {...card} />
       ))}
-      {lines.length === 0 && helpCards.length === 0 ? (
+      {guardianCards.map((card) => (
+        <GuardianCard key={card.occurrenceId} {...card} />
+      ))}
+      {lines.length === 0 && helpCards.length === 0 && guardianCards.length === 0 ? (
         <p className="text-gray-600">{TODO_NONE}</p>
       ) : (
         <ul className="flex flex-col gap-2">

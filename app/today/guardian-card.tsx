@@ -1,0 +1,94 @@
+"use client";
+
+import Link from "next/link";
+import { useAction } from "@/lib/use-action";
+import { markUnpaidGuardianSent } from "./help-actions";
+import { Button, ErrorText } from "@/components/ui";
+import type { HelpGuardian } from "./help-card";
+import {
+  SMS_MARK_SENT,
+  SMS_OPEN,
+  SMS_SENT,
+  TODO_GUARDIAN_DO,
+  TODO_GUARDIAN_ONE_LEFT,
+} from "@/lib/messages";
+
+export type GuardianCardProps = {
+  occurrenceId: string;
+  elderId: string;
+  text: string; // 윗줄: 누가 · 무엇 · 언제 — 어르신 말씀 · 7일째
+  smsText: string; // 보낼 문자 (서버가 만든 것)
+  guardians: HelpGuardian[];
+};
+
+// '지금 할 일': 미납 7일째 정해 두신 분께 안부 전화 부탁 문자 (S17, 12/15 UX 검토).
+// 한 회차 한 칸. 카드 안에 버튼이 있어 '›'는 윗줄에만 (도와주세요 칸과 같은 방식).
+// 문자 보내기는 발신인 휴대폰의 문자 앱을 연다. 앱이 대신 보내지 않는다 (D22).
+export function GuardianCard({
+  occurrenceId,
+  elderId,
+  text,
+  smsText,
+  guardians,
+}: GuardianCardProps) {
+  const { busy, error, run } = useAction();
+  const left = guardians.filter((g) => !g.sentTime).length;
+
+  return (
+    <div
+      data-testid="guardian-card"
+      className="flex flex-col gap-3 rounded border-2 border-black p-3"
+    >
+      <Link
+        href={`/elders/${elderId}#answers`}
+        className="flex items-center gap-3 font-bold active:bg-gray-200"
+      >
+        <span className="flex-1">{text}</span>
+        <span aria-hidden="true" className="text-3xl leading-none">
+          ›
+        </span>
+      </Link>
+      <p className="font-bold">{TODO_GUARDIAN_DO}</p>
+
+      {/* 무엇을 보내는지 그대로 본다 (지킬 것 1) */}
+      <p className="whitespace-pre-line rounded border border-gray-300 bg-white p-2 text-gray-900">
+        {smsText}
+      </p>
+
+      <ul className="flex flex-col gap-2">
+        {guardians.map((g) => (
+          <li key={g.id} className="flex flex-wrap items-center gap-2">
+            <span>
+              {g.name}님 {g.maskedPhone}
+            </span>
+            {g.sentTime ? (
+              <span className="text-sm">
+                ✓ {SMS_SENT} ({g.sentTime})
+              </span>
+            ) : (
+              <>
+                <a
+                  href={`sms:${g.phone}?body=${encodeURIComponent(smsText)}`}
+                  className="rounded bg-black px-3 py-1 text-white"
+                >
+                  {SMS_OPEN}
+                </a>
+                <Button
+                  variant="secondary"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => run(() => markUnpaidGuardianSent(occurrenceId, g.id))}
+                >
+                  {SMS_MARK_SENT}
+                </Button>
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+      {left === 1 && guardians.length > 1 && <p className="text-sm">{TODO_GUARDIAN_ONE_LEFT}</p>}
+
+      {error && <ErrorText small>{error}</ErrorText>}
+    </div>
+  );
+}

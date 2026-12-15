@@ -20,23 +20,29 @@ type GuardianNoticeInput = {
   days: number; // 나가기로 한 날부터 센 날수 (7, 14 …)
 };
 
-// "12/15 농협 관리비 자동이체 출금" / 항목 이름을 빼면 "12/15 농협 자동이체 출금"
+// "12월 15일 농협 관리비 자동이체 출금" / 항목 이름을 빼면 "12월 15일 농협 자동이체 출금"
+// 날짜는 달까지 (가이드라인 2-9, 12/15)
 // 무엇이 확인되지 않았는지 정확히 말한다 (은행 안내에서 쓰는 '자동이체 출금')
 export function paymentLabel(
   input: Pick<GuardianNoticeInput, "d0" | "institution" | "itemName" | "hideItemName">,
 ) {
-  const date = formatMonthDay(input.d0);
+  const date = formatKoreanMonthDay(input.d0);
   return input.hideItemName
     ? `${date} ${input.institution} 자동이체 출금`
     : `${date} ${input.institution} ${input.itemName} 자동이체 출금`;
 }
 
+// 지정인 문자는 습니다체와 해요체를 섞는다: 알리는 문장은 '습니다', 부탁은 '해요' (12/15 사용자·UX 검토).
+// 처음 받는 분께 사실은 무게 있게, 부탁은 부드럽게.
+const GUARDIAN_ASK = "오늘 안부 전화 한번 부탁드려요.";
+const guardianHeader = (elderName: string) => `<${elderName}님 통장안부>`;
+
 // [미납 확인] 지정인 1차·2차 (PRD 3장 지정인 문자 표 첫 줄)
 export function guardianUnpaidNotice(input: GuardianNoticeInput) {
   return [
-    `<${input.elderName}님 통장안부>`,
-    `${input.elderName}님이 챙겨 달라고 해 두신 ${paymentLabel(input)}이 ${input.days}일째 확인되지 않았어요.`,
-    "오늘 안부 전화 한번 부탁드려요.",
+    guardianHeader(input.elderName),
+    `${input.elderName}님이 챙겨 달라고 해 두신 ${paymentLabel(input)}이 ${input.days}일째 확인되지 않았습니다.`,
+    GUARDIAN_ASK,
   ].join("\n");
 }
 
@@ -413,14 +419,23 @@ export function helpSentNote(senderLabel: string | null) {
   return `${senderName(senderLabel)}께 알렸어요. 바로 연락이 안 될 수도 있어요. 급하시면 119에 전화하세요.`;
 }
 
-// 정해 두신 지정인께 연락드린 일 (몰래 알리지 않기, D13)
-export function guardianNotifiedNote(guardianName: string) {
-  return `정해 두신 대로 ${guardianName}님께 연락드렸어요.`;
+// 정해 두신 지정인께 연락드린 일 (몰래 알리지 않기, D13).
+// 돈 일이면 무슨 일인지까지: "…12월 10일 관리비 일로 연락드렸어요" (12/15, 가이드라인 2-9)
+// 항목 이름을 빼 달라고 하셨으면 "12월 10일 자동이체 일로". 도와주세요 연락은 그대로.
+export function guardianNotifiedNote(
+  guardianName: string,
+  about?: { d0: string; itemName: string | null } | null,
+) {
+  if (!about) return `정해 두신 대로 ${guardianName}님께 연락드렸어요.`;
+  const what = `${formatKoreanMonthDay(about.d0)} ${about.itemName ?? "자동이체"}`;
+  return `정해 두신 대로 ${guardianName}님께 ${what} 일로 연락드렸어요.`;
 }
 
 // 지정인 문자 (발신인 휴대폰에서 보냄). 금액 없음.
 export function guardianHelpText(elderName: string) {
-  return `${elderName}님이 도와 달라고 하셨어요. 오늘 안부 전화 한번 부탁드려요.`;
+  return [guardianHeader(elderName), `${elderName}님이 도와 달라고 하셨습니다.`, GUARDIAN_ASK].join(
+    "\n",
+  );
 }
 
 // 발신인 '지금 할 일' 맨 위 빨간 칸
@@ -475,6 +490,14 @@ export const TODO_WAITING_DO = "→ 기다리기. 다시 여쭤도 답이 없으
 export function todoAskUnpaid(itemName: string) {
   return `→ 전화로 여쭙기: "${itemName} 내셨는지, 도와드릴 게 있는지"`;
 }
+// 7일째(2주를 고르셨으면 14일째) 지정인 문자 (S17, 12/15 UX 검토)
+export const todoDays = (days: number) => `${days}일째`;
+export const TODO_GUARDIAN_DO = "→ 정해 두신 분께 안부 전화 부탁 문자 보내기";
+export const TODO_GUARDIAN_ONE_LEFT = "한 분 남았어요";
+export function todoNoGuardian(days: number) {
+  return `→ ${days}일째. 지정인 문자 없음(동의 전) — 직접 전화로 여쭙기`;
+}
+
 export function todoAskUnknown(itemName: string) {
   return `→ 전화로 여쭙기: "은행 문자나 통장에 ${itemName} 빠진 게 보이시는지"`;
 }
