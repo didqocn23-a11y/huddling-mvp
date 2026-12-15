@@ -1,13 +1,12 @@
 "use server";
 
+import { redirect } from "next/navigation";
+
 import { refresh } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { readFormValues, requireUser, updateOwned } from "@/lib/action-helpers";
 import { parseElderForm, type ElderFormValues } from "@/lib/elders";
-import {
-  ELDER_NOT_VISIBLE,
-  RESUMED,
-} from "@/lib/messages";
+import { ELDER_NOT_VISIBLE, RESUMED } from "@/lib/messages";
 
 export type ElderFormState =
   | { status: "idle" }
@@ -66,15 +65,13 @@ export async function updateElder(
   if (!updated) {
     return {
       status: "error",
-      message: error
-        ? "고치지 못했어요. 잠시 뒤에 다시 시도해 주세요."
-        : ELDER_NOT_VISIBLE,
+      message: error ? "고치지 못했어요. 잠시 뒤에 다시 시도해 주세요." : ELDER_NOT_VISIBLE,
       values: readFormValues(formData),
     };
   }
 
-  refresh();
-  return { status: "saved", message: "고친 내용을 저장했어요." };
+  // 저장하면 고치기 칸을 닫고 요약으로 돌아간다 (이름 옆 '고치기', 12/15)
+  redirect(`/elders/${elderId}?saved=1`);
 }
 
 export type ResumeState =
@@ -96,9 +93,7 @@ export async function resumeElder(elderId: string): Promise<ResumeState> {
   if (!updated) {
     return {
       status: "error",
-      message: error
-        ? "다시 시작하지 못했어요. 잠시 뒤에 다시 시도해 주세요."
-        : ELDER_NOT_VISIBLE,
+      message: error ? "다시 시작하지 못했어요. 잠시 뒤에 다시 시도해 주세요." : ELDER_NOT_VISIBLE,
     };
   }
 
