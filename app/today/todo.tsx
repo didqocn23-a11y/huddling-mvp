@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createClient, requirePageUser } from "@/lib/supabase/server";
-import { formatMonthDay, formatTimeKst, todayKst, toKstDate } from "@/lib/dates";
+import { formatKoreanMonthDay, formatTimeKst, todayKst, toKstDate } from "@/lib/dates";
 import { maskPhone } from "@/lib/elders";
 import { HelpCard } from "./help-card";
 import { ASK_KINDS } from "@/lib/outgoing";
@@ -12,32 +12,41 @@ import {
   TODO_NOT_DELIVERED,
   TODO_STOPPED,
   TODO_TITLE,
-  TODO_UNPAID,
+  todoAskUnknown,
+  todoAskUnpaid,
   TODO_WAITING,
+  TODO_WAITING_DO,
 } from "@/lib/messages";
 import { ErrorText } from "@/components/ui";
 import { latestFirst, many, one, withCode } from "@/lib/form";
 
 type Reply = { kind: string; reason: string | null; source: string; recorded_at: string };
-type LinkedMessage = { kind: string; status: string; send_date: string; guardian_id: string | null };
+type LinkedMessage = {
+  kind: string;
+  status: string;
+  send_date: string;
+  guardian_id: string | null;
+};
 
 type Line = {
   key: string;
   elderId: string;
   text: string;
+  todo?: string; // 아랫줄: 할 일·여쭐 말 (굵게)
   tone: "amber" | "red" | "gray";
   testId: string;
 };
 
+// 챙길 줄은 굵게·진한 테두리, 기다리는 줄은 보통 글씨 (12/15 사용자: ★ 대신 눈에 띄게, 색은 나중에)
 const TONE = {
-  amber: "",
-  red: "",
-  gray: "border-gray-300 bg-white text-gray-900",
+  amber: "border-black font-bold",
+  red: "border-black font-bold",
+  gray: "border-gray-300 bg-white text-gray-900 font-normal",
 } as const;
 
 // 발신인 '오늘' 맨 위: 지금 할 일 (S13).
 // - 알림 안 닿음: 오늘 다음 날 묻기가 안 닿은 분 (S11) → 전화로 여쭙는다
-// - 미납 확인 ★: '아직 안 냈어요'·'모르겠어요'인 회차. '나갔어요'가 기록될 때까지 남는다 (12/14 사용자 결정)
+// - 챙길 회차(지표상 ★): '아직 안 냈어요'·'모르겠어요'인 회차. 굵게 보인다. '나갔어요'가 기록될 때까지 남는다 (12/14 사용자 결정)
 // - 답 기다림: 물음이 나갔는데(또는 안 닿았는데) 아직 답이 없는 회차 (최근 14일, 어르신 화면과 같게)
 export async function TodoNow() {
   await requirePageUser();
@@ -125,14 +134,16 @@ export async function TodoNow() {
 
   for (const o of occurrences.data ?? []) {
     const item = one(o.items) as { name: string; institution: string } | null;
-    const what = `${name.get(o.elder_id) ?? "?"} · ${item ? `${item.name}(${item.institution})` : "?"} ${formatMonthDay(o.d0)}`;
+    const itemName = item?.name ?? "?";
+    const what = `${name.get(o.elder_id) ?? "?"} · ${itemName} ${formatKoreanMonthDay(o.d0)}`;
 
     if (o.state === "unpaid") {
       const latest = latestFirst(o.replies as Reply[] | null)[0];
       lines.push({
         key: o.id,
         elderId: o.elder_id,
-        text: `${TODO_UNPAID} ${what}${latest ? ` — ${replyLabel(latest.kind, latest.reason, latest.source)}` : ""}`,
+        text: `${what}${latest ? ` — ${replyLabel(latest.kind, latest.reason, latest.source)}` : ""}`,
+        todo: latest?.kind === "unknown" ? todoAskUnknown(itemName) : todoAskUnpaid(itemName),
         tone: "red",
         testId: "todo-unpaid",
       });
@@ -140,7 +151,9 @@ export async function TodoNow() {
     }
 
     // 답 기다림: 이미 여쭌 회차만 (미리 보기·보내는 중은 아직 아님)
-    const asked = ((o.message_occurrences ?? []) as { messages: LinkedMessage | LinkedMessage[] | null }[])
+    const asked = (
+      (o.message_occurrences ?? []) as { messages: LinkedMessage | LinkedMessage[] | null }[]
+    )
       .flatMap((mo) => many(mo.messages))
       .some(
         (m) =>
@@ -153,7 +166,8 @@ export async function TodoNow() {
       lines.push({
         key: o.id,
         elderId: o.elder_id,
-        text: `${TODO_WAITING} ${what}`,
+        text: `${what} — ${TODO_WAITING}`,
+        todo: TODO_WAITING_DO,
         tone: "gray",
         testId: "todo-waiting",
       });
@@ -209,6 +223,7 @@ export async function TodoNow() {
                 className={`block rounded border-2 p-3 font-medium ${TONE[line.tone]}`}
               >
                 {line.text}
+                {line.todo && <span className="mt-1 block font-bold">{line.todo}</span>}
               </Link>
             </li>
           ))}

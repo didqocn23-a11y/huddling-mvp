@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { formatMonthDay, todayKst } from "@/lib/dates";
+import { formatKoreanMonthDay, todayKst } from "@/lib/dates";
 import { addDays, TIMELINE } from "@/lib/schedule";
 import {
   NO_REPLY_YET,
@@ -64,15 +64,15 @@ export async function AnswersSection({ elderId }: { elderId: string }) {
                   <span className="font-medium">
                     {item ? `${item.name} (${item.institution})` : "?"}
                   </span>{" "}
-                  · {formatMonthDay(o.d0)}
+                  · {formatKoreanMonthDay(o.d0)}
                 </p>
-                <p data-testid="occurrence-answer">
-                  {latest
-                    ? replyLabel(latest.kind, latest.reason, latest.source)
-                    : NO_REPLY_YET}
-                  {latest?.note && (
-                    <span className="text-gray-600"> — “{latest.note}”</span>
-                  )}
+                {/* 챙길 답(안 냈어요·모르겠어요)은 굵게 (12/15 사용자: ★ 대신 눈에 띄게) */}
+                <p
+                  data-testid="occurrence-answer"
+                  className={latest && latest.kind !== "paid" ? "font-bold" : undefined}
+                >
+                  {latest ? replyLabel(latest.kind, latest.reason, latest.source) : NO_REPLY_YET}
+                  {latest?.note && <span className="text-gray-600"> — “{latest.note}”</span>}
                   {replies.some((r) => r.elder_initiated) && (
                     <span data-testid="elder-initiated"> · {RECORD_INITIATED_MARK}</span>
                   )}

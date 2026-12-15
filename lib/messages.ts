@@ -366,19 +366,13 @@ export const NO_REPLY_YET = "아직 답 없음";
 // 발신인 미리 보기: 3일째 다시 여쭙는 항목 (S16)
 export const REASK_LABEL = "다시 여쭘(3일째)";
 
-// 발신인 화면에 보이는 답 ('미납 확인 ★ · 잊음', 발신인이 적었으면 '(손 기록)')
+// 발신인 화면에 보이는 답. 어르신 답은 사실이 아니라 말씀이라 누구의 말인지 붙인다
+// (가이드라인 3-6, 12/15 UX 검토). "어르신 말씀: 아직 안 냈어요 (잊음)" / "발신인 기록: 나갔어요"
 export function replyLabel(kind: string, reason: string | null, source?: string | null) {
-  const base =
-    kind === "paid"
-      ? "나갔어요"
-      : kind === "unpaid"
-        ? "미납 확인 ★ (아직 안 냈어요)"
-        : kind === "unknown"
-          ? "미납 확인 ★ (모르겠어요)"
-          : kind;
+  const answer = ANSWER_BUTTONS.find((b) => b.kind === kind)?.label ?? kind;
   const reasonLabel = REASON_BUTTONS.find((r) => r.reason === reason)?.label;
-  const label = reasonLabel ? `${base} · ${reasonLabel}` : base;
-  return source === "sender" ? `${label} (손 기록)` : label;
+  const said = reasonLabel ? `${answer} (${reasonLabel})` : answer;
+  return `${source === "sender" ? "발신인 기록" : "어르신 말씀"}: ${said}`;
 }
 
 // ---------- 그만 받기 (S14, decisions D12, 지킬 것 3) ----------
@@ -475,8 +469,15 @@ export const RECORD_INITIATED_MARK = "먼저 연락하심";
 // '지금 할 일' (/today 맨 위)
 export const TODO_TITLE = "지금 할 일";
 export const TODO_NONE = "지금 할 일이 없어요.";
-export const TODO_WAITING = "답 기다림";
-export const TODO_UNPAID = "미납 확인 ★";
+// 한 줄 = [누가 · 무엇 · 언제 — 어르신 말씀] + 굵게 [할 일·여쭐 말] (가이드라인 3-1, 12/15 UX 검토)
+export const TODO_WAITING = "아직 답이 없어요";
+export const TODO_WAITING_DO = "→ 기다리기. 다시 여쭤도 답이 없으면 전화";
+export function todoAskUnpaid(itemName: string) {
+  return `→ 전화로 여쭙기: "${itemName} 내셨는지, 도와드릴 게 있는지"`;
+}
+export function todoAskUnknown(itemName: string) {
+  return `→ 전화로 여쭙기: "은행 문자나 통장에 ${itemName} 빠진 게 보이시는지"`;
+}
 export const TODO_NOT_DELIVERED = "알림 안 닿음 — 전화로 여쭤 주세요";
 
 // ---------- 금지어·링크 검사 (지킬 것 2, decisions D14) ----------
