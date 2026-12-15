@@ -75,7 +75,7 @@ export function parseElderForm(
   if (senderLabel.length > MAX_NAME_LENGTH) {
     return {
       ok: false,
-      message: `저를 부르시는 이름은 ${MAX_NAME_LENGTH}자까지 넣을 수 있어요.`,
+      message: `성함은 ${MAX_NAME_LENGTH}자까지 넣을 수 있어요.`,
       values,
     };
   }

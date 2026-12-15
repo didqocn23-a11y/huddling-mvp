@@ -37,16 +37,16 @@ export function ElderForm({ action, submitLabel, initial, phoneHint }: Props) {
         />
       </Field>
 
-      <Field label="어르신이 저를 부르시는 이름">
+      <Field label="어르신 화면에 보일 제 성함">
         <input
           name="sender_label"
           defaultValue={v.sender_label ?? ""}
-          placeholder="예: 이손수 님, 복지관 김 선생님"
+          placeholder="예: 이손수"
           className={INPUT_CLASS}
         />
         <span className="text-sm text-gray-600">
-          어르신 화면에 &quot;○○께 말씀해 주세요&quot;처럼 보여요. 이름이면 &lsquo;님&rsquo;까지
-          넣어 주세요 (예: 이손수 님).
+          성함만 넣어 주세요. 어르신 화면에는 &quot;이손수 님께 말씀해 주세요&quot;처럼
+          &lsquo;님&rsquo;을 붙여 보여요.
         </span>
       </Field>
 

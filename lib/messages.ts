@@ -258,7 +258,7 @@ export function monthStatusText(status: MonthStatus, d0: string, today: string) 
 
 // 발신인을 높이되 겹치는 높임(께서 ~ 주실)은 줄인다. 어르신을 높이는 말(드리다)을 쓴다 (12/15).
 function senderSubject(senderLabel: string | null) {
-  const label = senderLabel || SENDER_FALLBACK;
+  const label = senderName(senderLabel);
   return `${label}${josa(label, "이", "가")}`;
 }
 
@@ -365,8 +365,16 @@ export const PAUSED_NOTE = "이번 달은 쉬어요. 다음 달에 다시 여쭤
 // 발신인 이름이 비어 있을 때 (어르신이 발신인을 부르는 이름, 12/14 사용자 결정)
 export const SENDER_FALLBACK = "처음 연결해 드린 분";
 
+// 어르신 화면에서 발신인을 가리키는 말. 발신인은 성함만 넣고, 앱이 '님'을 붙인다 (12/15 사용자).
+// 국립국어원: '님'이 '씨'보다 높임, 이름 뒤는 띄어 쓴다('홍길동 님'). 이미 '님'으로 끝나면(선생님 등) 그대로.
+export function senderName(senderLabel: string | null) {
+  const label = (senderLabel ?? "").trim();
+  if (!label) return SENDER_FALLBACK;
+  return label.endsWith("님") ? label : `${label} 님`;
+}
+
 export function stoppedNote(senderLabel: string | null) {
-  return `알림을 멈췄어요. 다시 받고 싶으시면 ${senderLabel || SENDER_FALLBACK}께 말씀해 주세요.`;
+  return `알림을 멈췄어요. 다시 받고 싶으시면 ${senderName(senderLabel)}께 말씀해 주세요.`;
 }
 
 // 발신인 화면
@@ -381,7 +389,7 @@ export const HELP_BUTTON = "도와주세요";
 export const CALL_119 = "119 전화";
 // 밤·주말엔 발신인이 바로 못 볼 수 있어 미리 말씀드린다 (가이드라인 (다), 12/14)
 export function helpSentNote(senderLabel: string | null) {
-  return `${senderLabel || SENDER_FALLBACK}께 알렸어요. 바로 연락이 안 될 수도 있어요. 급하시면 119에 전화하세요.`;
+  return `${senderName(senderLabel)}께 알렸어요. 바로 연락이 안 될 수도 있어요. 급하시면 119에 전화하세요.`;
 }
 
 // 정해 두신 지정인께 연락드린 일 (몰래 알리지 않기, D13)

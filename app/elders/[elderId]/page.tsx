@@ -77,7 +77,7 @@ async function ElderDetail({ elderId }: { elderId: string }) {
         <dd>{elder.first_notice_days === 14 ? "2주" : "1주"}</dd>
         <dt className="text-gray-600">멈추면 지정인 알림</dt>
         <dd>{elder.notify_on_stop ? "예" : "아니오"}</dd>
-        <dt className="text-gray-600">저를 부르시는 이름</dt>
+        <dt className="text-gray-600">어르신 화면에 보일 제 성함</dt>
         <dd>{elder.sender_label ?? "없음"}</dd>
         <dt className="text-gray-600">상태</dt>
         <dd className="flex flex-wrap items-center gap-2">
