@@ -4,9 +4,21 @@ import { refresh } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid, requireUser, updateOwned, withCode } from "@/lib/action-helpers";
 import { one, type ActionState } from "@/lib/form";
-import { SAVE_FAILED, findForbidden, guardianHelpText, guardianUnpaidNotice } from "@/lib/messages";
-import { GUARDIAN_UNPAID_KIND, guardianNoticeDue } from "@/lib/guardian-notice";
-import { nowTimeKst, todayKst } from "@/lib/dates";
+import {
+  SAVE_FAILED,
+  findForbidden,
+  guardianHelpText,
+  guardianStoppedText,
+  guardianUnpaidNotice,
+} from "@/lib/messages";
+import {
+  GUARDIAN_STOPPED_KIND,
+  GUARDIAN_UNPAID_KIND,
+  guardianNoticeDue,
+  stopNoticeDue,
+} from "@/lib/guardian-notice";
+import { nowTimeKst, toKstDate, todayKst } from "@/lib/dates";
+import { STOP_NOTICE_DAYS, addDays } from "@/lib/schedule";
 
 export type HelpActionState = ActionState;
 
@@ -203,6 +215,81 @@ export async function markUnpaidGuardianSent(
   if (linkError) {
     return { status: "error", message: withCode(SAVE_FAILED, linkError) };
   }
+  refresh();
+  return { status: "saved" };
+}
+
+// S14: 아예 멈추셨다고 지정인께 문자를 보낸 뒤 '보냄'을 누른다. 어르신이 '예'로 해 두셨을 때만,
+// 멈춘 날부터 7일 안에, 본인이 동의한 지정인에게만. 멈춤 한 번에 지정인마다 한 번.
+export async function markStopGuardianSent(
+  elderId: string,
+  guardianId: string,
+): Promise<HelpActionState> {
+  const notFound = "어르신을 찾을 수 없어요. 새로고침해 주세요.";
+  const access = await requireUser({ value: elderId, badMessage: notFound });
+  if (!access.ok) return { status: "error", message: access.message };
+  if (!isUuid(guardianId)) return { status: "error", message: notFound };
+
+  const supabase = await createClient();
+  const { data: elder } = await supabase
+    .from("elders")
+    .select("id, call_name, status, stopped_at, notify_on_stop, sample_consent_date")
+    .eq("id", elderId)
+    .maybeSingle();
+  if (!elder) return { status: "error", message: notFound };
+
+  const today = todayKst();
+  if (
+    !stopNoticeDue(elder, addDays(today, -STOP_NOTICE_DAYS), toKstDate) ||
+    !elder.sample_consent_date
+  ) {
+    return {
+      status: "error",
+      message: "지금은 지정인 문자를 보낼 때가 아니에요. 새로고침해 주세요.",
+    };
+  }
+
+  const { data: guardian } = await supabase
+    .from("guardians")
+    .select("id")
+    .eq("id", guardianId)
+    .eq("elder_id", elderId)
+    .not("consent_date", "is", null)
+    .maybeSingle();
+  if (!guardian) return { status: "error", message: "동의한 지정인이 아니에요." };
+
+  // 이번 멈춤 뒤에 이미 '보냄'을 눌렀으면 다시 남기지 않는다
+  const { data: already } = await supabase
+    .from("messages")
+    .select("id")
+    .eq("elder_id", elderId)
+    .eq("guardian_id", guardianId)
+    .eq("kind", GUARDIAN_STOPPED_KIND)
+    .gte("sent_at", elder.stopped_at as string)
+    .limit(1);
+  if (already && already.length > 0) {
+    refresh();
+    return { status: "saved" };
+  }
+
+  const body = guardianStoppedText(elder.call_name);
+  if (findForbidden(body).length > 0) {
+    return { status: "error", message: "문안에 쓰면 안 되는 말이 있어요." };
+  }
+
+  const { error } = await supabase.from("messages").insert({
+    operator_id: access.user.id,
+    elder_id: elderId,
+    guardian_id: guardianId,
+    kind: GUARDIAN_STOPPED_KIND,
+    send_date: today,
+    send_time: nowTimeKst(),
+    body,
+    status: "sent",
+    channel: "sender_phone",
+    sent_at: new Date().toISOString(),
+  });
+  if (error) return { status: "error", message: withCode(SAVE_FAILED, error) };
   refresh();
   return { status: "saved" };
 }

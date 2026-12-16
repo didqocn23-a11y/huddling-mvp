@@ -4,12 +4,22 @@ import { formatKoreanMonthDay, formatTimeKst, todayKst, toKstDate } from "@/lib/
 import { maskPhone } from "@/lib/elders";
 import { HelpCard } from "./help-card";
 import { GuardianCard, type GuardianCardProps } from "./guardian-card";
-import { GUARDIAN_UNPAID_KIND, guardianNoticeDue } from "@/lib/guardian-notice";
+import {
+  GUARDIAN_STOPPED_KIND,
+  GUARDIAN_UNPAID_KIND,
+  guardianNoticeDue,
+  stopNoticeDue,
+} from "@/lib/guardian-notice";
 import { ASK_KINDS } from "@/lib/outgoing";
 import { addDays, ELDER_ANSWER_DAYS, STOP_NOTICE_DAYS } from "@/lib/schedule";
 import {
   guardianHelpText,
+  guardianStoppedText,
   guardianUnpaidNotice,
+  TODO_GUARDIAN_DO,
+  TODO_GUARDIAN_STOP_DO,
+  TODO_STOP_NO_GUARDIAN,
+  TODO_STOPPED_SHORT,
   replyLabel,
   todoDays,
   todoNoGuardian,
@@ -63,7 +73,7 @@ export async function TodoNow() {
     supabase
       .from("elders")
       .select(
-        "id, call_name, status, stopped_at, paused_month, first_notice_days, sample_consent_date, hide_item_name",
+        "id, call_name, status, stopped_at, notify_on_stop, paused_month, first_notice_days, sample_consent_date, hide_item_name",
       ),
     supabase
       .from("messages")
@@ -89,7 +99,8 @@ export async function TodoNow() {
 
   // 본인이 동의한 지정인 (도와주세요·미납 7일째 문자에 씀)과, 도움 요청에 이미 '보냄'을 누른 문자
   const helpIds = (helps.data ?? []).map((h) => h.id);
-  const [guardians, helpSent] = await Promise.all([
+  const stopSince = addDays(today, -STOP_NOTICE_DAYS);
+  const [guardians, helpSent, stopSent] = await Promise.all([
     supabase
       .from("guardians")
       .select("id, elder_id, call_name, phone")
@@ -99,9 +110,15 @@ export async function TodoNow() {
       .from("messages")
       .select("help_request_id, guardian_id, sent_at")
       .in("help_request_id", helpIds),
+    // 아예 멈추셨다고 지정인께 '보냄'을 누른 문자 (S14, 최근 7일)
+    supabase
+      .from("messages")
+      .select("elder_id, guardian_id, sent_at")
+      .eq("kind", GUARDIAN_STOPPED_KIND)
+      .gte("send_date", stopSince),
   ]);
 
-  const failed = [elders, failedToday, occurrences, helps, guardians, helpSent].find(
+  const failed = [elders, failedToday, occurrences, helps, guardians, helpSent, stopSent].find(
     (r) => r.error,
   );
   if (failed?.error) {
@@ -118,15 +135,43 @@ export async function TodoNow() {
   const since = addDays(today, -ELDER_ANSWER_DAYS);
   const lines: Line[] = [];
 
-  // 최근에 아예 멈추신 분 (S14). 지정인에게 알릴지는 어르신 설정을 따른다 (지정인 문자는 S17과 함께)
-  const stopSince = addDays(today, -STOP_NOTICE_DAYS);
+  // 최근에 아예 멈추신 분 (S14). 어르신이 '지정인에게 알림'을 '예'로 해 두셨으면
+  // 정해 두신 분께 문자 칸 (S17과 같은 모양). 다 보내면 원래 줄로 돌아간다.
   for (const e of elders.data ?? []) {
     if (e.status !== "stopped" || !e.stopped_at) continue;
     if (toKstDate(e.stopped_at) < stopSince) continue;
+    const who = name.get(e.id) ?? "?";
+    let text = `${who} — ${TODO_STOPPED}`;
+    if (stopNoticeDue(e, stopSince, toKstDate)) {
+      const consented = (guardians.data ?? []).filter((g) => g.elder_id === e.id);
+      if (e.sample_consent_date && consented.length > 0) {
+        const sent = new Map(
+          (stopSent.data ?? [])
+            .filter(
+              (m) => m.elder_id === e.id && m.sent_at && m.sent_at >= (e.stopped_at as string),
+            )
+            .map((m) => [m.guardian_id as string, m.sent_at as string]),
+        );
+        if (consented.some((g) => !sent.has(g.id))) {
+          guardianCards.push({
+            key: `stopped-${e.id}`,
+            about: { kind: "stopped" },
+            elderId: e.id,
+            doText: TODO_GUARDIAN_STOP_DO,
+            text: `${who} — ${TODO_STOPPED_SHORT}`,
+            smsText: guardianStoppedText(e.call_name),
+            guardians: consented.map((g) => guardianRow(g, sent.get(g.id))),
+          });
+          continue;
+        }
+      } else {
+        text = `${who} — ${TODO_STOPPED_SHORT} · ${TODO_STOP_NO_GUARDIAN}`;
+      }
+    }
     lines.push({
       key: `stopped-${e.id}`,
       elderId: e.id,
-      text: `${name.get(e.id) ?? "?"} — ${TODO_STOPPED}`,
+      text,
       tone: "amber",
       testId: "todo-stopped",
     });
@@ -173,8 +218,10 @@ export async function TodoNow() {
           // 모두 보냈으면 원래 줄로 돌아간다
           if (consented.some((g) => !sent.has(g.id))) {
             guardianCards.push({
-              occurrenceId: o.id,
+              key: o.id,
+              about: { kind: "unpaid", occurrenceId: o.id },
               elderId: o.elder_id,
+              doText: TODO_GUARDIAN_DO,
               text: `${said} · ${todoDays(notice.days)}`,
               smsText: guardianUnpaidNotice({
                 elderName: elder.call_name,
@@ -184,16 +231,7 @@ export async function TodoNow() {
                 hideItemName: elder.hide_item_name,
                 days: notice.days,
               }),
-              guardians: consented.map((g) => {
-                const at = sent.get(g.id);
-                return {
-                  id: g.id,
-                  name: g.call_name,
-                  phone: g.phone,
-                  maskedPhone: maskPhone(g.phone),
-                  sentTime: at ? formatTimeKst(at) : null,
-                };
-              }),
+              guardians: consented.map((g) => guardianRow(g, sent.get(g.id))),
             });
             continue;
           }
@@ -274,7 +312,7 @@ export async function TodoNow() {
         <HelpCard key={card.helpRequestId} {...card} />
       ))}
       {guardianCards.map((card) => (
-        <GuardianCard key={card.occurrenceId} {...card} />
+        <GuardianCard {...card} key={card.key} />
       ))}
       {lines.length === 0 && helpCards.length === 0 && guardianCards.length === 0 ? (
         <p className="text-gray-600">{TODO_NONE}</p>
@@ -303,4 +341,15 @@ export async function TodoNow() {
       )}
     </section>
   );
+}
+
+// 지정인 한 분 줄: 이름, 뒤 네 자리, 보낸 시각
+function guardianRow(g: { id: string; call_name: string; phone: string }, sentAt?: string | null) {
+  return {
+    id: g.id,
+    name: g.call_name,
+    phone: g.phone,
+    maskedPhone: maskPhone(g.phone),
+    sentTime: sentAt ? formatTimeKst(sentAt) : null,
+  };
 }

@@ -6,6 +6,8 @@
 import { daysBetween, statusOn } from "./schedule";
 
 export const GUARDIAN_UNPAID_KIND = "guardian_unpaid";
+// S14: 어르신이 알림을 아예 멈추셨다고 지정인께 알리는 문자 (멈춘 날부터 7일, 어르신이 '예'로 해 두셨을 때만)
+export const GUARDIAN_STOPPED_KIND = "guardian_stopped";
 
 export type GuardianNoticeElder = {
   status: string;
@@ -26,4 +28,18 @@ export function guardianNoticeDue(
     days >= elder.first_notice_days &&
     statusOn(elder, today) === "active";
   return { due, days };
+}
+
+// 아예 멈추셨다고 알릴 때인가: '아예 멈춤' + 지정인에게 알리기 '예' + 멈춘 날부터 7일 안
+export function stopNoticeDue(
+  elder: { status: string; stopped_at: string | null; notify_on_stop: boolean },
+  stopSince: string,
+  toDate: (iso: string) => string,
+) {
+  return (
+    elder.status === "stopped" &&
+    !!elder.stopped_at &&
+    elder.notify_on_stop &&
+    toDate(elder.stopped_at) >= stopSince
+  );
 }

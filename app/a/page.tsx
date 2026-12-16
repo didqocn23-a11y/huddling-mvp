@@ -15,6 +15,7 @@ import {
   elderConnected,
   elderHello,
   guardianNotifiedNote,
+  guardianStopNotifiedNote,
   NOTHING_TO_ASK,
   PAUSED_NOTE,
   QUESTIONS_LOAD_FAILED,
@@ -25,6 +26,7 @@ import { addDays, TIMELINE } from "@/lib/schedule";
 import { ELDER_NOTE } from "@/components/elder-ui";
 import { buildMonthSummary, type MonthData } from "@/lib/month-summary";
 import { MonthSummaryView } from "./month-summary";
+import { GUARDIAN_STOPPED_KIND } from "@/lib/guardian-notice";
 
 // 어르신 화면. 로그인 없이 열리고, 연결된 기기만 자기 화면을 본다 (decisions D17·D18).
 export default function ElderHome({ searchParams }: PageProps<"/a">) {
@@ -68,6 +70,34 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
   // 연결 안 된 기기(처음, 끊김, 모르는 기기)는 코드를 넣는다
   if (!callName) return <ConnectForm />;
 
+  // 정해 두신 지정인께 연락드린 일 (S14·S15·S17, 몰래 알리지 않기 D13). 기기 열쇠가 맞을 때만.
+  const supabase = await createClient();
+  const { data: noticeRows } = await supabase.rpc("elder_notices", {
+    p_token_hash: deviceHash,
+  });
+  const noticeList = (noticeRows ?? []) as {
+    guardian_name: string;
+    kind: string;
+    d0: string | null;
+    item_name: string | null;
+  }[];
+  // 아예 멈추셨다고 알려 드린 분들 (S14). 한 문장에 모아서, 멈춘 화면에만
+  const stopNotified = [
+    ...new Set(
+      noticeList.filter((n) => n.kind === GUARDIAN_STOPPED_KIND).map((n) => n.guardian_name),
+    ),
+  ];
+  // 일마다 한 줄 (같은 분께 두 일로 연락드렸으면 두 줄). 돈 일이면 무슨 일인지까지 (S17)
+  const notices = [
+    ...new Set(
+      noticeList
+        .filter((n) => n.kind !== GUARDIAN_STOPPED_KIND)
+        .map((n) =>
+          guardianNotifiedNote(n.guardian_name, n.d0 ? { d0: n.d0, itemName: n.item_name } : null),
+        ),
+    ),
+  ];
+
   // 아예 멈추셨으면 안내만 (S14). 물음·버튼은 보이지 않는다. 다시 시작은 발신인이 한다.
   if (status === "stopped") {
     return (
@@ -76,6 +106,11 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
         <p data-testid="stopped-note" className={ELDER_NOTE}>
           {stoppedNote(senderLabel)}
         </p>
+        {stopNotified.length > 0 && (
+          <p data-testid="guardian-notice" className={ELDER_NOTE}>
+            {guardianStopNotifiedNote(stopNotified)}
+          </p>
+        )}
         {/* 멈추셔도 도움 요청은 하실 수 있게 둔다 (S15, 안전) [가정] */}
         <HelpButton senderLabel={senderLabel} />
       </section>
@@ -83,29 +118,10 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
   }
 
   // 보낸 물음 중 아직 답하지 않은 것 (S12). 기기 열쇠가 맞을 때만 DB 함수가 돌려준다.
-  const supabase = await createClient();
   const { data: rows, error: todayError } = await supabase.rpc("elder_today", {
     p_token_hash: deviceHash,
   });
   const questions = ((rows ?? []) as TodayRow[]).sort((a, b) => a.d0.localeCompare(b.d0));
-  // 정해 두신 지정인께 연락드린 일 (S15·S17, 몰래 알리지 않기 D13)
-  const { data: noticeRows } = await supabase.rpc("elder_notices", {
-    p_token_hash: deviceHash,
-  });
-  // 일마다 한 줄 (같은 분께 두 일로 연락드렸으면 두 줄). 돈 일이면 무슨 일인지까지 (S17)
-  const notices = [
-    ...new Set(
-      (
-        (noticeRows ?? []) as {
-          guardian_name: string;
-          d0: string | null;
-          item_name: string | null;
-        }[]
-      ).map((n) =>
-        guardianNotifiedNote(n.guardian_name, n.d0 ? { d0: n.d0, itemName: n.item_name } : null),
-      ),
-    ),
-  ];
   // 답할 수 있는 물음: 아직 답이 없거나, '아직 안 냈어요' 뒤에 다시 여쭌 것 (S16)
   const pending = questions.filter((q) => q.answerable);
   const today = todayKst();

@@ -407,7 +407,8 @@ export function stoppedNote(senderLabel: string | null) {
 // 발신인 화면
 export const RESUME_BUTTON = "다시 시작";
 export const RESUMED = "다시 시작했어요. 다음 물음부터 나가요.";
-export const TODO_STOPPED = "알림을 아예 끄셨어요 — 다시 시작은 어르신이 말씀하실 때만";
+export const TODO_STOPPED_SHORT = "알림을 아예 끄셨어요";
+export const TODO_STOPPED = `${TODO_STOPPED_SHORT} — 다시 시작은 어르신이 말씀하실 때만`;
 
 // ---------- 도와주세요 (S15, decisions D13·D22) ----------
 
@@ -429,6 +430,23 @@ export function guardianNotifiedNote(
   if (!about) return `정해 두신 대로 ${guardianName}님께 연락드렸어요.`;
   const what = `${formatKoreanMonthDay(about.d0)} ${about.itemName ?? "자동이체"}`;
   return `정해 두신 대로 ${guardianName}님께 ${what} 일로 연락드렸어요.`;
+}
+
+// S14: 아예 멈추셨다고 지정인께 알려 드린 일 (어르신 멈춘 화면에 7일, '보냄' 기록 뒤에만).
+// 바로 위 "알림을 멈췄어요"와 같은 말로 (12/16 UX 검토 2-9). 두 분이면 "김영희님, 박철수님께".
+export function guardianStopNotifiedNote(guardianNames: string[]) {
+  const who = guardianNames.map((n) => `${n}님`).join(", ");
+  return `정해 두신 대로 ${who}께 알림을 멈추셨다고 알려 드렸어요.`;
+}
+
+// S14: 아예 멈추셨다고 지정인께 (사실은 '습니다'). 돈 이야기 없음.
+export function guardianStoppedText(elderName: string) {
+  return [
+    guardianHeader(elderName),
+    `${elderName}님이 통장안부 알림을 끄셨습니다.`,
+    // 앞으로 어떻게 되는지 사실로 (12/16 UX 검토 2-9·3-6: "할 일 없어요"는 거짓 안심)
+    "앞으로 자동이체 확인 문자는 가지 않습니다.",
+  ].join("\n");
 }
 
 // 지정인 문자 (발신인 휴대폰에서 보냄). 금액 없음.
@@ -494,6 +512,8 @@ export function todoAskUnpaid(itemName: string) {
 export const todoDays = (days: number) => `${days}일째`;
 export const TODO_GUARDIAN_DO = "→ 정해 두신 분께 안부 전화 부탁 문자 보내기";
 export const TODO_GUARDIAN_ONE_LEFT = "한 분 남았어요";
+export const TODO_GUARDIAN_STOP_DO = "→ 정해 두신 분께 알림을 끄셨다고 문자 보내기";
+export const TODO_STOP_NO_GUARDIAN = "동의 전이라 문자 안 보냄";
 export function todoNoGuardian(days: number) {
   return `→ ${days}일째. 지정인 문자 없음(동의 전) — 직접 전화로 여쭙기`;
 }
