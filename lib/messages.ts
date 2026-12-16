@@ -211,7 +211,12 @@ export const REASON_BUTTONS = [
 export type ReasonCode = (typeof REASON_BUTTONS)[number]["reason"];
 
 export const REASON_QUESTION = "왜 그런지 골라 주세요. 몰라도 괜찮아요.";
-export const SKIP_REASON = "건너뛰기";
+// 누르면 '아직 안 냈어요'로 기록된다는 것이 이름에서 보이게 (12/16 UX 검토 2-3)
+export const SKIP_REASON = "까닭은 안 고를게요";
+// 까닭 화면 맨 위: 무엇을 눌렀는지 다시 보여 드린다 (12/16 잘못 눌림 일, UX 검토 2-3·G2)
+export function pressedNote(label: string) {
+  return `✓ '${label}'를 누르셨어요.`;
+}
 export const ANSWER_SENDING = "알려 드리는 중…";
 
 // 답을 받으면 (PRD 3장). 조언·훈계는 하지 않는다.
