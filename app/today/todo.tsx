@@ -4,6 +4,7 @@ import { formatKoreanMonthDay, formatTimeKst, todayKst, toKstDate } from "@/lib/
 import { maskPhone } from "@/lib/elders";
 import { HelpCard } from "./help-card";
 import { GuardianCard, type GuardianCardProps } from "./guardian-card";
+import { MonthCheckCard, type MonthCheckCardProps } from "./month-check-card";
 import {
   GUARDIAN_STOPPED_KIND,
   GUARDIAN_UNPAID_KIND,
@@ -14,6 +15,8 @@ import { ASK_KINDS } from "@/lib/outgoing";
 import { addDays, ELDER_ANSWER_DAYS, STOP_NOTICE_DAYS } from "@/lib/schedule";
 import {
   guardianHelpText,
+  MONTH_MARK_NOTE,
+  monthEndTodo,
   guardianStoppedText,
   guardianUnpaidNotice,
   TODO_GUARDIAN_DO,
@@ -60,7 +63,11 @@ const TONE = {
   gray: "border-gray-300 bg-white text-gray-900 font-normal",
 } as const;
 
+// 마지막 날 물음에서 고를 수 있는 회차: 마지막 날 앞 40일 안 (DB sender_month_pick과 같게) [가정]
+const MONTH_PICK_DAYS = 40;
+
 // 발신인 '오늘' 맨 위: 지금 할 일 (S13).
+// - 마지막 날 '왔어요'·'모르겠어요' (S20): 전화로 여쭌 뒤 항목 고르기
 // - 알림 안 닿음: 오늘 다음 날 묻기가 안 닿은 분 (S11) → 전화로 여쭙는다
 // - 챙길 회차(지표상 ★): '아직 안 냈어요'·'모르겠어요'인 회차. 굵게 보인다. '나갔어요'가 기록될 때까지 남는다 (12/14 사용자 결정)
 // - 답 기다림: 물음이 나갔는데(또는 안 닿았는데) 아직 답이 없는 회차 (최근 14일, 어르신 화면과 같게)
@@ -85,7 +92,7 @@ export async function TodoNow() {
     supabase
       .from("occurrences")
       .select(
-        "id, elder_id, d0, state, items(name, institution), replies(kind, reason, source, recorded_at), message_occurrences(messages(kind, status, send_date, guardian_id, sent_at))",
+        "id, elder_id, d0, state, month_mark, items(name, institution), replies(kind, reason, source, recorded_at), message_occurrences(messages(kind, status, send_date, guardian_id, sent_at))",
       )
       .in("state", ["pending", "unpaid"])
       .order("d0", { ascending: true }),
@@ -100,7 +107,7 @@ export async function TodoNow() {
   // 본인이 동의한 지정인 (도와주세요·미납 7일째 문자에 씀)과, 도움 요청에 이미 '보냄'을 누른 문자
   const helpIds = (helps.data ?? []).map((h) => h.id);
   const stopSince = addDays(today, -STOP_NOTICE_DAYS);
-  const [guardians, helpSent, stopSent] = await Promise.all([
+  const [guardians, helpSent, stopSent, monthChecks] = await Promise.all([
     supabase
       .from("guardians")
       .select("id, elder_id, call_name, phone")
@@ -116,11 +123,25 @@ export async function TodoNow() {
       .select("elder_id, guardian_id, sent_at")
       .eq("kind", GUARDIAN_STOPPED_KIND)
       .gte("send_date", stopSince),
+    // 마지막 날 물음에 '왔어요'·'모르겠어요'라고 하셨고 아직 항목을 안 고른 것 (S20)
+    supabase
+      .from("month_checks")
+      .select("id, elder_id, ask_date, answer")
+      .is("handled_at", null)
+      .in("answer", ["came", "unknown"])
+      .order("ask_date", { ascending: true }),
   ]);
 
-  const failed = [elders, failedToday, occurrences, helps, guardians, helpSent, stopSent].find(
-    (r) => r.error,
-  );
+  const failed = [
+    elders,
+    failedToday,
+    occurrences,
+    helps,
+    guardians,
+    helpSent,
+    stopSent,
+    monthChecks,
+  ].find((r) => r.error);
   if (failed?.error) {
     return (
       <ErrorText>
@@ -194,7 +215,9 @@ export async function TodoNow() {
 
     if (o.state === "unpaid") {
       const latest = latestFirst(o.replies as Reply[] | null)[0];
-      const said = `${what}${latest ? ` — ${replyLabel(latest.kind, latest.reason, latest.source)}` : ""}`;
+      // 마지막 날 '고지서 왔어요'로 발신인이 고른 회차는 말로 붙인다 (★★·★, S20)
+      const mark = o.month_mark ? ` ${MONTH_MARK_NOTE}` : "";
+      const said = `${what}${latest ? ` — ${replyLabel(latest.kind, latest.reason, latest.source)}` : ""}${mark}`;
       let todo = latest?.kind === "unknown" ? todoAskUnknown(itemName) : todoAskUnpaid(itemName);
 
       // 7일째(2주면 14일째)부터: 정해 두신 분께 안부 전화 부탁 문자 (S17). 한 회차 한 칸.
@@ -275,6 +298,39 @@ export async function TodoNow() {
     }
   }
 
+  // 마지막 날 물음에 '왔어요'·'모르겠어요' (S20). 그달 회차 중에서 고른다.
+  const checks = monthChecks.data ?? [];
+  const monthCards: MonthCheckCardProps[] = [];
+  if (checks.length > 0) {
+    const earliest = addDays(checks[0].ask_date, -MONTH_PICK_DAYS);
+    const { data: candidates } = await supabase
+      .from("occurrences")
+      .select("id, elder_id, d0, items(name)")
+      .in("elder_id", [...new Set(checks.map((c) => c.elder_id))])
+      .gte("d0", earliest)
+      .order("d0", { ascending: true });
+    for (const c of checks) {
+      const words = monthEndTodo(c.answer as "came" | "unknown");
+      monthCards.push({
+        checkId: c.id,
+        elderId: c.elder_id,
+        text: `${name.get(c.elder_id) ?? "?"} — ${words.said}`,
+        todo: words.todo,
+        choices: (candidates ?? [])
+          .filter(
+            (o) =>
+              o.elder_id === c.elder_id &&
+              o.d0 <= c.ask_date &&
+              o.d0 >= addDays(c.ask_date, -MONTH_PICK_DAYS),
+          )
+          .map((o) => ({
+            occurrenceId: o.id,
+            label: `${(one(o.items) as { name: string } | null)?.name ?? "?"} ${formatKoreanMonthDay(o.d0)}`,
+          })),
+      });
+    }
+  }
+
   // 안 닿음 → 미납 ★ → 답 기다림 순서
   const order: Line["tone"][] = ["amber", "red", "gray"];
   lines.sort((a, b) => order.indexOf(a.tone) - order.indexOf(b.tone));
@@ -314,7 +370,13 @@ export async function TodoNow() {
       {guardianCards.map((card) => (
         <GuardianCard {...card} key={card.key} />
       ))}
-      {lines.length === 0 && helpCards.length === 0 && guardianCards.length === 0 ? (
+      {monthCards.map((card) => (
+        <MonthCheckCard key={card.checkId} {...card} />
+      ))}
+      {lines.length === 0 &&
+      helpCards.length === 0 &&
+      guardianCards.length === 0 &&
+      monthCards.length === 0 ? (
         <p className="text-gray-600">{TODO_NONE}</p>
       ) : (
         <ul className="flex flex-col gap-2">

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { useTapGuard } from "@/lib/use-tap-guard";
 import {
   ANSWER_BUTTONS,
   PAID_THANKS,
@@ -25,7 +26,6 @@ import { answerQuestion } from "./actions";
 // 까닭은 '아직 안 냈어요'에만 묻는다. '모르겠어요'는 바로 끝 (B 묶음).
 // 12/16 잘못 눌림 일(UX 검토): 까닭 화면 맨 위에 누른 것과 [잘못 눌렀어요](저장 없이 처음으로),
 // 화면이 뜬 직후·단계가 바뀐 직후 잠깐은 누름을 받지 않는다 (알림을 열 때 닿는 손가락) [가정: 0.5초].
-const TAP_GUARD_MS = 500;
 
 type Step = { name: "ask" } | { name: "reason" };
 
@@ -50,16 +50,7 @@ export function AnswerItem({
   const { busy: sending, error, run } = useAction();
   // 누른 버튼 (검게 바꾸고 ✓를 붙여 무엇을 눌렀는지 보이게)
   const [chosen, setChosen] = useState<string | null>(null);
-  // 처음 뜰 때와 단계가 바뀔 때 잠깐 누름을 받지 않는다
-  const ready = useRef(false);
-  useEffect(() => {
-    ready.current = false;
-    const t = setTimeout(() => {
-      ready.current = true;
-    }, TAP_GUARD_MS);
-    return () => clearTimeout(t);
-  }, [step]);
-  const tooSoon = () => !ready.current;
+  const tooSoon = useTapGuard(step);
 
   async function send(kind: AnswerKind, reason: ReasonCode | null, pressed: string) {
     if (tooSoon()) return;

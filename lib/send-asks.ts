@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { nowTimeKst, todayKst } from "./dates";
-import { elderPushBody, findForbidden } from "./messages";
+import { MONTH_END_PUSH, elderPushBody, findForbidden } from "./messages";
 import { ASK_KINDS, buildAskD1Previews } from "./outgoing";
 import {
   lastGreetingByElder,
@@ -9,7 +9,7 @@ import {
   saveOccurrences,
 } from "./ask-messages";
 import { sendToSubscriptions } from "./push";
-import { addDays, statusOn } from "./schedule";
+import { addDays, isLastDayOfMonth, statusOn } from "./schedule";
 
 // S11. 10분마다 불려서, 지금부터 10분 안에 연락 시간이 오는 '진행 중' 어르신께
 // 그날 '다음 날 안부' 알림을 보낸다. 계산은 S7 미리 보기와 같은 buildAskD1Previews.
@@ -17,6 +17,8 @@ import { addDays, statusOn } from "./schedule";
 // - 금지어·링크가 있으면 보내지 않고 '금지어로 막힘'으로 남긴다 (지킬 것 2).
 // - 알림 글은 [1] 안부 + 첫 물음 한 줄, 은행 이름 없이 (D31, elderPushBody). 링크 없음. 누르면 어르신 화면(/a)이 열린다.
 // - 연결된 기기가 없거나 알림이 안 닿으면 '안 닿음'으로 남기고, 발신인이 전화로 여쭙는다 (D20).
+// - S20: 달력 마지막 날엔 '마지막 날 물음'도 한 번. 그날 다른 물음이 있으면 같은 알림에
+//   "그리고 1가지 더 여쭤볼게요"로 붙이고, 없으면 마지막 날 알림만 따로 (12/16 UX 검토).
 
 // 연락 시간이 지났는데 못 보낸 것(앞선 실행이 빠졌을 때)은 2시간까지만 따라잡는다 [가정]
 const CATCH_UP_MINUTES = 120;
@@ -39,6 +41,7 @@ export type SendSummary = {
   blocked: number;
   skipped: number; // 이미 보냈거나 다른 실행이 보내는 중
   errors: number;
+  monthEnd: number; // 마지막 날 물음을 맡은 어르신 수 (S20)
 };
 
 // 한국 시간 지금 몇 분째인지 (0~1439)
@@ -73,6 +76,7 @@ export async function sendDueAsks(
     blocked: 0,
     skipped: 0,
     errors: 0,
+    monthEnd: 0,
   };
 
   const { data: eldersData, error: elderError } = await db
@@ -89,6 +93,21 @@ export async function sendDueAsks(
   if (dueElders.length === 0) return summary;
 
   const elderIds = dueElders.map((e) => e.id);
+
+  // S20 마지막 날: 어르신마다 한 번만 맡는다 (이미 있으면 다른 실행이 맡은 것)
+  const monthClaims = new Map<string, string>(); // elderId → month_check id
+  if (isLastDayOfMonth(date)) {
+    const { data: claimed, error: claimError } = await db
+      .from("month_checks")
+      .upsert(
+        dueElders.map((e) => ({ operator_id: e.operator_id, elder_id: e.id, ask_date: date })),
+        { onConflict: "elder_id,ask_date", ignoreDuplicates: true },
+      )
+      .select("id, elder_id");
+    if (claimError) throw claimError;
+    for (const c of claimed ?? []) monthClaims.set(c.elder_id as string, c.id as string);
+    summary.monthEnd = monthClaims.size;
+  }
   const operatorIds = [...new Set(dueElders.map((e) => e.operator_id))];
 
   const [items, holidays, greetings, lastSent, todays, occurrences] =
@@ -158,20 +177,73 @@ export async function sendDueAsks(
     for (const preview of previews) {
       summary.due += 1;
       try {
+        const monthId = monthClaims.get(preview.elderId);
         const result = await sendOne(
           db,
           operatorId,
           preview,
           todayByElder.get(preview.elderId),
+          !!monthId,
         );
         summary[result] += 1;
+        // 같은 알림으로 마지막 날 물음까지 여쭸으면 그 결과를 같이 남긴다
+        if (monthId && (result === "sent" || result === "notDelivered")) {
+          await markMonthCheck(db, monthId, result === "sent" ? null : "push_error");
+          monthClaims.delete(preview.elderId);
+        }
       } catch {
         summary.errors += 1;
       }
     }
   }
 
+  // 그날 다른 물음이 없었던 분(또는 같이 못 보낸 분)께는 마지막 날 알림만 따로
+  for (const [elderId, monthId] of monthClaims) {
+    try {
+      const subs = await elderSubscriptions(db, elderId);
+      if (subs.length === 0) {
+        await markMonthCheck(db, monthId, "no_device");
+        continue;
+      }
+      const result = await sendToSubscriptions(db, subs, MONTH_END_PUSH);
+      await markMonthCheck(db, monthId, result.anySent ? null : result.allGone ? "push_gone" : "push_error");
+    } catch {
+      summary.errors += 1;
+    }
+  }
+
   return summary;
+}
+
+// 마지막 날 물음을 보낸 결과. failReason이 없으면 닿음
+async function markMonthCheck(db: SupabaseClient, id: string, failReason: string | null) {
+  await db
+    .from("month_checks")
+    .update(
+      failReason
+        ? { status: "failed", fail_reason: failReason }
+        : { status: "sent", sent_at: new Date().toISOString() },
+    )
+    .eq("id", id);
+}
+
+// 그분의 연결된 기기 중 알림이 닿는 곳
+async function elderSubscriptions(db: SupabaseClient, elderId: string) {
+  const { data: devices, error: devError } = await db
+    .from("elder_devices")
+    .select("id")
+    .eq("elder_id", elderId)
+    .is("revoked_at", null);
+  if (devError) throw devError;
+  const deviceIds = (devices ?? []).map((d) => d.id);
+  if (deviceIds.length === 0) return [];
+  const { data: subs, error: subError } = await db
+    .from("push_subscriptions")
+    .select("id, endpoint, p256dh, auth")
+    .in("device_id", deviceIds)
+    .is("failed_at", null);
+  if (subError) throw subError;
+  return subs ?? [];
 }
 
 type Preview = ReturnType<typeof buildAskD1Previews>[number];
@@ -182,6 +254,7 @@ async function sendOne(
   operatorId: string,
   preview: Preview,
   existing: TodayMessage,
+  withMonthEnd = false,
 ): Promise<"sent" | "notDelivered" | "blocked" | "skipped"> {
   if (existing && existing.status !== "preview") return "skipped";
 
@@ -243,21 +316,7 @@ async function sendOne(
   }
 
   // 4) 그분의 연결된 기기 중 알림이 닿는 곳
-  const { data: devices, error: devError } = await db
-    .from("elder_devices")
-    .select("id")
-    .eq("elder_id", preview.elderId)
-    .is("revoked_at", null);
-  if (devError) throw devError;
-  const deviceIds = (devices ?? []).map((d) => d.id);
-  const { data: subs, error: subError } = deviceIds.length
-    ? await db
-        .from("push_subscriptions")
-        .select("id, endpoint, p256dh, auth")
-        .in("device_id", deviceIds)
-        .is("failed_at", null)
-    : { data: [], error: null };
-  if (subError) throw subError;
+  const subs = await elderSubscriptions(db, preview.elderId);
 
   if (!subs || subs.length === 0) {
     await finish({
@@ -274,6 +333,7 @@ async function sendOne(
     elderPushBody(
       body,
       preview.items.map((i) => i.institution),
+      withMonthEnd ? 1 : 0,
     ),
   );
   if (result.anySent) {

@@ -112,7 +112,8 @@ export function elderAskBody(greeting: string, items: AskItem[], sendDate?: stri
 // 앱 안 물음에는 은행 이름이 그대로 있다.
 export const PUSH_FALLBACK = "오늘 여쭤볼 것이 있어요.";
 
-export function elderPushBody(messageBody: string, institutions: string[] = []) {
+// extra: 같은 알림에 덧붙여 여쭐 것 수 (마지막 날 물음, S20)
+export function elderPushBody(messageBody: string, institutions: string[] = [], extra = 0) {
   const lines = messageBody
     .split("\n")
     .map((l) => withoutInstitution(l.trim(), institutions))
@@ -120,7 +121,8 @@ export function elderPushBody(messageBody: string, institutions: string[] = []) 
   if (lines.length === 0) return PUSH_FALLBACK;
   const [greeting, firstAsk, ...rest] = lines;
   if (!firstAsk) return greeting;
-  const more = rest.length > 0 ? ` 그리고 ${rest.length}가지 더 여쭤볼게요.` : "";
+  const count = rest.length + extra;
+  const more = count > 0 ? ` 그리고 ${count}가지 더 여쭤볼게요.` : "";
   return `${greeting}\n${firstAsk}${more}`;
 }
 
@@ -553,3 +555,43 @@ export function findForbidden(text: string) {
   if (LINK_PATTERN.test(text)) found.push("링크");
   return found;
 }
+
+// ---------- S20 매달 마지막 날 물음 (D11·D30, 12/16 UX 검토) ----------
+// 기억을 묻지 않고 지금 눈앞의 우편함·문자를 보시게 한다 (가이드라인 2-1, G8). 돈·은행 이름 없음 (D31).
+export const MONTH_END_PUSH =
+  "오늘은 달의 마지막 날이에요.\n우편함과 휴대폰 문자를 한번 봐 주세요.";
+export const MONTH_END_GREETING = "오늘은 달의 마지막 날이에요.";
+export function monthEndQuestion(itemNames: string | null) {
+  const what = itemNames ? `${itemNames} 같은 돈을` : "매달 나가는 돈을";
+  return `지금 우편함과 문자를 봐 주세요. ${what} '아직 안 냈다'는 종이나 문자가 와 있나요?`;
+}
+// 우편함·문자를 보시라고 하면 사기 문자 링크를 누르실 수 있어서 (12/18 사용자, 2-10)
+export const MONTH_END_LINK_WARN = "문자 속 링크는 누르지 마세요.";
+export const MONTH_END_BUTTONS = [
+  { answer: "none", label: "안 왔어요" },
+  { answer: "came", label: "왔어요" },
+  { answer: "unknown", label: "모르겠어요" },
+] as const;
+export type MonthAnswer = (typeof MONTH_END_BUTTONS)[number]["answer"];
+export const MONTH_END_ITEM_LABEL = "고지서·연락";
+export function monthEndThanks(answer: MonthAnswer, senderLabel: string | null) {
+  if (answer === "none") return "알려 주셔서 고마워요. 다음 달에 또 여쭤볼게요.";
+  return `알려 주셔서 고마워요. ${senderName(senderLabel)}이 전화로 여쭤볼 거예요.`;
+}
+
+// 발신인 '지금 할 일' (S20)
+export function monthEndTodo(answer: "came" | "unknown") {
+  return answer === "came"
+    ? {
+        said: "마지막 날: 고지서·'안 냈다' 연락이 왔다고 하심",
+        todo: "→ 전화로 여쭙기: '어디서 온 종이·문자인지 읽어 주실 수 있으세요?' → 아래에서 항목 고르기",
+      }
+    : {
+        said: "마지막 날: 고지서·연락이 왔는지 모르겠다고 하심",
+        todo: "→ 전화로 우편함·문자를 같이 봐 드리기 → 아래에서 항목 고르기",
+      };
+}
+export const MONTH_END_NOT_BILL = "아니었어요 (고지서·미납 연락 아님)";
+export const MONTH_END_PICK_FAILED = "고르지 못했어요. 새로고침한 뒤 다시 눌러 주세요.";
+// 고른 회차 줄 끝에 (★★·★를 말로, 미납이라 단정하지 않음 3-6)
+export const MONTH_MARK_NOTE = "→ 마지막 날 '고지서 왔어요' (안 나갔을 수 있어요)";

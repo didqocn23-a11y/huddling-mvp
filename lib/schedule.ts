@@ -139,3 +139,12 @@ export const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 export function isValidDate(date: string) {
   return DATE_PATTERN.test(date) && fromUtc(toUtc(date)) === date;
 }
+
+// 그달 마지막 날 (S20)
+export function lastDayOfMonth(date: string) {
+  const d = toUtc(date);
+  return fromUtc(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)));
+}
+export function isLastDayOfMonth(date: string) {
+  return lastDayOfMonth(date) === date;
+}

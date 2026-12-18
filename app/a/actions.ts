@@ -185,3 +185,30 @@ export async function askHelp(): Promise<StopResult> {
   if (result.data === "already") return { status: "ok" };
   return { status: "error", message: ELDER_NOT_CONNECTED };
 }
+
+// S20 마지막 날 물음에 답하신다 / '잘못 눌렀어요'
+export async function answerMonthCheck(checkId: string, answer: string): Promise<AnswerResult> {
+  if (!isUuid(checkId) || !["none", "came", "unknown"].includes(answer)) {
+    return { status: "error", message: PRESS_AGAIN };
+  }
+  const result = await callElderRpc(
+    "elder_month_answer",
+    { p_check_id: checkId, p_answer: answer },
+    ANSWER_REFUSED.not_connected,
+  );
+  if (result.status === "error") return result;
+  if (result.data === "ok") return { status: "ok" };
+  return { status: "error", message: ANSWER_REFUSED[String(result.data)] ?? PRESS_AGAIN };
+}
+
+export async function undoMonthAnswer(checkId: string): Promise<AnswerResult> {
+  if (!isUuid(checkId)) return { status: "error", message: PRESS_AGAIN };
+  const result = await callElderRpc(
+    "elder_month_undo",
+    { p_check_id: checkId },
+    ANSWER_REFUSED.not_connected,
+  );
+  if (result.status === "error") return result;
+  if (result.data === "ok") return { status: "ok" };
+  return { status: "error", message: UNDO_NOT_ALLOWED };
+}

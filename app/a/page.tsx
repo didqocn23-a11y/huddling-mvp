@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { currentDeviceHash } from "@/lib/elder-device";
 import { ConnectForm } from "./connect-form";
 import { PushSetup } from "./push-setup";
-import { QuestionQueue } from "./question-queue";
+import { QuestionQueue, type QueueQuestion } from "./question-queue";
 import { StopSection } from "./stop-section";
 import { HelpButton } from "./help-button";
 import {
@@ -15,6 +15,8 @@ import {
   elderConnected,
   elderHello,
   guardianNotifiedNote,
+  MONTH_END_GREETING,
+  monthEndQuestion,
   guardianStopNotifiedNote,
   NOTHING_TO_ASK,
   PAUSED_NOTE,
@@ -125,6 +127,33 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
   // 답할 수 있는 물음: 아직 답이 없거나, '아직 안 냈어요' 뒤에 다시 여쭌 것 (S16)
   const pending = questions.filter((q) => q.answerable);
   const today = todayKst();
+  // S20 마지막 날 물음 (마지막 날부터 3일, 아직 답하지 않으셨을 때만). 늘 맨 끝.
+  const { data: monthRows } = await supabase.rpc("elder_month_check", {
+    p_token_hash: deviceHash,
+  });
+  const monthCheck = ((monthRows ?? []) as MonthCheckRow[]).find((m) => m.answer === null);
+  const queue: QueueQuestion[] = pending.map((q) => {
+    const askAgain = addDays(q.d0, TIMELINE.askAgain);
+    return {
+      type: "occurrence" as const,
+      occurrenceId: q.occurrence_id,
+      // [2] 항목마다 한 줄 (보낸 문자와 같은 틀)
+      question: askLine(
+        { name: q.item_name, institution: q.institution, d0: q.d0, kind: q.item_kind },
+        today,
+      ),
+      itemLabel: `${formatKoreanMonthDay(q.d0)} ${q.item_name}`,
+      askAgainDate: askAgain > today ? askAgain : null,
+    };
+  });
+  if (monthCheck) {
+    queue.push({
+      type: "month",
+      checkId: monthCheck.check_id,
+      question: monthEndQuestion(monthCheck.item_names),
+      senderLabel,
+    });
+  }
 
   return (
     <section className="flex flex-col gap-5">
@@ -148,31 +177,12 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
         <p role="alert" className="text-2xl font-medium">
           {QUESTIONS_LOAD_FAILED}
         </p>
-      ) : pending.length > 0 ? (
+      ) : queue.length > 0 ? (
         <>
-          {/* [1] 안부 한 줄: 보낸 문자의 첫 줄 */}
-          <p className="text-2xl leading-snug">{pending[0].greeting}</p>
+          {/* [1] 안부 한 줄: 보낸 문자의 첫 줄 (마지막 날 물음만 있으면 그 첫 줄) */}
+          <p className="text-2xl leading-snug">{pending[0]?.greeting ?? MONTH_END_GREETING}</p>
           <p className="text-xl font-medium">{ANSWER_LINE}</p>
-          <QuestionQueue
-            questions={pending.map((q) => {
-              const askAgain = addDays(q.d0, TIMELINE.askAgain);
-              return {
-                occurrenceId: q.occurrence_id,
-                // [2] 항목마다 한 줄 (보낸 문자와 같은 틀)
-                question: askLine(
-                  {
-                    name: q.item_name,
-                    institution: q.institution,
-                    d0: q.d0,
-                    kind: q.item_kind,
-                  },
-                  today,
-                ),
-                itemLabel: `${formatKoreanMonthDay(q.d0)} ${q.item_name}`,
-                askAgainDate: askAgain > today ? askAgain : null,
-              };
-            })}
-          />
+          <QuestionQueue questions={queue} />
         </>
       ) : (
         // 물음이 없는 날: 이번 달 요약 (D34). 못 불러오면 예전 한 줄.
@@ -180,7 +190,7 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
           deviceHash={deviceHash!}
           today={today}
           senderLabel={senderLabel}
-          fallback={questions.length > 0 ? ALL_ANSWERED : NOTHING_TO_ASK}
+          fallback={questions.length > 0 || monthRows?.length ? ALL_ANSWERED : NOTHING_TO_ASK}
         />
       )}
       {/* 답 버튼과 떨어뜨려 잘못 누르지 않게 (B 묶음). 누르면 바로 알린다 (S15). */}
@@ -213,6 +223,8 @@ async function MonthOrFallback({
   if (!summary) return <p className={ELDER_NOTE}>{fallback}</p>;
   return <MonthSummaryView summary={summary} senderLabel={senderLabel} />;
 }
+
+type MonthCheckRow = { check_id: string; answer: string | null; item_names: string | null };
 
 type TodayRow = {
   occurrence_id: string;
