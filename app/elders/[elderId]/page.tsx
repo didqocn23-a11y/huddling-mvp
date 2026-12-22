@@ -78,7 +78,7 @@ async function ElderDetail({ elderId }: { elderId: string }) {
           phone: maskPhone(elder.phone),
           contact_time: contactTime,
           first_notice_days: elder.first_notice_days === 14 ? "2주" : "1주",
-          notify_on_stop: elder.notify_on_stop ? "예" : "아니오",
+          notify_on_stop: elder.notify_on_stop ? "예" : "아니요",
           sender_label: elder.sender_label ?? "없음",
           marks: `${ageLabel}${marks.length > 0 ? ` · ${marks.join(" · ")}` : ""}`,
         }}

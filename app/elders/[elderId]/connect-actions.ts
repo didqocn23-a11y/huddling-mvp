@@ -57,14 +57,14 @@ export type TestPushState =
   | { status: "sent" }
   | { status: "error"; message: string };
 
-const TEST_PUSH_BODY = "시험 알림이에요. 이 알림이 보이면 잘 된 거예요.";
+const TEST_PUSH_BODY = "시험 알림이에요. 이 알림이 보이면 잘된 거예요.";
 
 // 그 휴대폰으로 시험 알림을 보낸다 (S10). 닿지 않으면 그 구독을 '닿지 않음'으로 표시한다.
 export async function sendTestPush(deviceId: string): Promise<TestPushState> {
   const access = await requireUser({ value: deviceId, badMessage: "볼 수 없는 기기예요." });
   if (!access.ok) return { status: "error", message: access.message };
   if (!pushConfigured()) {
-    return { status: "error", message: withCode("알림 열쇠가 아직 설정되지 않았어요.", { code: "no_key" }) };
+    return { status: "error", message: withCode("알림 설정값이 아직 들어 있지 않아요.", { code: "no_key" }) };
   }
 
   // 내 어르신의 연결된 기기 구독만 보인다 (RLS). 끊긴 기기에는 보내지 않는다.
@@ -86,7 +86,7 @@ export async function sendTestPush(deviceId: string): Promise<TestPushState> {
     return { status: "error", message: withCode("알림 정보를 불러오지 못했어요.", error) };
   }
   if (!subs || subs.length === 0) {
-    return { status: "error", message: "이 휴대폰은 알림이 꺼져 있어요." };
+    return { status: "error", message: "이 휴대폰은 알림이 안 닿아요." };
   }
 
   const result = await sendToSubscriptions(supabase, subs, TEST_PUSH_BODY);

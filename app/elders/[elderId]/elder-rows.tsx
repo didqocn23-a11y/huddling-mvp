@@ -228,7 +228,7 @@ function RowInput({ row, values }: { row: ElderRowKey; values: ElderRowValues })
               value="no"
               defaultChecked={!values.notify_on_stop}
             />
-            아니오
+            아니요
           </label>
         </fieldset>
       );

@@ -11,7 +11,7 @@ import {
   ELDER_NOT_CONNECTED,
   ELDER_PRESS_LATER,
   PRESS_AGAIN,
-  UNDO_NOT_ALLOWED,
+  undoNotAllowed,
   type AnswerKind,
   type ReasonCode,
 } from "@/lib/messages";
@@ -168,7 +168,7 @@ export async function undoAnswer(occurrenceId: string): Promise<AnswerResult> {
   );
   if (result.status === "error") return result;
   if (result.data === "ok") return { status: "ok" };
-  return { status: "error", message: UNDO_NOT_ALLOWED };
+  return { status: "error", message: await undoRefusedText() };
 }
 
 // 어르신이 "이제 그만 받을래요" → 이번 달만 / 아예 (S14, decisions D12). 다시 시작은 발신인만.
@@ -220,5 +220,12 @@ export async function undoMonthAnswer(checkId: string): Promise<AnswerResult> {
   );
   if (result.status === "error") return result;
   if (result.data === "ok") return { status: "ok" };
-  return { status: "error", message: UNDO_NOT_ALLOWED };
+  return { status: "error", message: await undoRefusedText() };
+}
+
+// 되돌릴 수 없을 때 안내에 부르는 이름을 넣는다 (12/22 한국어 검수). 못 읽으면 '처음 연결해 드린 분'
+async function undoRefusedText() {
+  const me = await callElderRpc("elder_me", {}).catch(() => null);
+  const row = me && me.status !== "error" ? (me.data as { sender_label?: string | null }[] | null)?.[0] : null;
+  return undoNotAllowed(row?.sender_label ?? null);
 }

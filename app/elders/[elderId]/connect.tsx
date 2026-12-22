@@ -59,7 +59,7 @@ export async function ConnectSection({ elderId }: { elderId: string }) {
         <span data-testid="elder-app-url" className="font-mono">
           {appUrl}
         </span>{" "}
-        을 열고, 아래 코드 6자리를 함께 넣어 주세요. 연결되면 크롬 메뉴(⋮)에서 &lsquo;홈 화면에
+        주소를 열고, 아래 코드 6자리를 함께 넣어 주세요. 연결되면 크롬 메뉴(⋮)에서 &lsquo;홈 화면에
         추가&rsquo;를 하고, 어르신 화면의 &lsquo;알림 받기&rsquo;를 눌러 허용해 주세요.
       </p>
 
@@ -108,8 +108,8 @@ export async function ConnectSection({ elderId }: { elderId: string }) {
                         {push === "on"
                           ? "알림 켜짐"
                           : push === "gone"
-                            ? "알림 꺼짐 (시험 알림이 닿지 않았어요)"
-                            : "알림 꺼짐"}
+                            ? "알림 안 닿음 (시험 알림이 닿지 않았어요)"
+                            : "알림 안 닿음"}
                       </span>
                     </div>
                     <div className="flex flex-col items-end gap-2">

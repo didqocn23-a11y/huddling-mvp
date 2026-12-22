@@ -109,7 +109,7 @@ export function ElderForm({ action, submitLabel, initial }: Props) {
             value="no"
             defaultChecked={v.notify_on_stop !== "yes"}
           />
-          아니오
+          아니요
         </label>
       </fieldset>
 

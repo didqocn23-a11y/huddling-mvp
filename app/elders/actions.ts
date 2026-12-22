@@ -108,7 +108,7 @@ export async function updateElderRow(
     phone: maskPhone(parsed.input.phone ?? ""),
     contact_time: contactTimeKo(parsed.input.contact_time),
     first_notice_days: parsed.input.first_notice_days === 14 ? "2주" : "1주",
-    notify_on_stop: parsed.input.notify_on_stop ? "예" : "아니오",
+    notify_on_stop: parsed.input.notify_on_stop ? "예" : "아니요",
     sender_label: parsed.input.sender_label ?? "",
     marks: null,
   };

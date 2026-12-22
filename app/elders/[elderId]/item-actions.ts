@@ -69,7 +69,7 @@ export async function createItem(
   }
 
   refresh();
-  return { status: "saved", message: `${parsed.input.name}을(를) 넣었어요.` };
+  return { status: "saved", message: `${parsed.input.name}${josa(parsed.input.name, "을", "를")} 넣었어요.` };
 }
 
 export type ToggleState = { status: "idle" } | { status: "error"; message: string };

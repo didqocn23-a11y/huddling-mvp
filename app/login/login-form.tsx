@@ -15,7 +15,7 @@ export function LoginForm({ linkError }: { linkError: boolean }) {
   if (state.status === "sent") {
     return (
       <p className="rounded border p-3">
-        {state.email}로 메일을 보냈어요. 메일함을 확인해 주세요.
+        {state.email} 주소로 메일을 보냈어요. 메일함을 확인해 주세요.
       </p>
     );
   }

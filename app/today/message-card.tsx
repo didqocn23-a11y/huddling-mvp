@@ -27,8 +27,8 @@ type Props = {
 };
 
 const FAIL_REASON: Record<string, string> = {
-  no_device: "연결된 휴대폰이 없거나 알림이 꺼져 있어요",
-  push_gone: "어르신 휴대폰에서 알림이 꺼졌어요",
+  no_device: "연결된 휴대폰이 없거나 알림이 안 닿아요",
+  push_gone: "어르신 휴대폰에 알림이 안 닿았어요",
   push_error: "보내지 못했어요",
 };
 

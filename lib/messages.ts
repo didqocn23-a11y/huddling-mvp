@@ -8,7 +8,7 @@ export const PRESS_AGAIN = "다시 눌러 주세요.";
 export const CONNECTION_LOST = "연결이 잠시 끊겼어요. 다시 눌러 주세요.";
 // 지정인 문안에는 금액·잔액·계좌 칸이 없다 (지킬 것 1).
 
-import { dayOfMonth, formatKoreanMonth, formatKoreanMonthDay, formatMonthDay } from "./dates";
+import { dayOfMonth, formatKoreanMonth, formatKoreanMonthDay } from "./dates";
 import { addDays } from "./schedule";
 
 type GuardianNoticeInput = {
@@ -86,13 +86,13 @@ export function rowSavedText(label: string, shown: string | null) {
 
 type AskItem = { name: string; institution: string; d0: string; kind: string };
 
-// [2] 날짜·은행·항목을 콕 집는다. 카드 종류는 PRD 문장대로 ("신용카드 대금이 잘 인출되었나요?").
-// 문자는 D+1에 나가므로 "어제(12/15)". 어르신 화면을 며칠 뒤에 여시면 그날(today)을 넘겨 "12/15에"로 바꾼다.
+// [2] 날짜·은행·항목을 콕 집는다. 카드도 다른 항목과 같은 말 '잘 나갔나요?'로 (12/22 한국어 검수, 2-9).
+// 문자는 D+1에 나가므로 "어제(12월 15일)". 어르신 화면을 며칠 뒤에 여시면 그날(today)을 넘겨 "12월 15일에"로 바꾼다.
 export function askLine(item: AskItem, today?: string) {
-  const date = formatMonthDay(item.d0);
+  const date = formatKoreanMonthDay(item.d0);
   const when = today && addDays(item.d0, 1) !== today ? `${date}에` : `어제(${date})`;
   if (item.kind === "card") {
-    return `${when} ${item.name}${josa(item.name, "이", "가")} 잘 인출되었나요?`;
+    return `${when} ${item.name}${josa(item.name, "이", "가")} 잘 나갔나요?`;
   }
   return `${when} ${item.institution}에서 ${item.name}${josa(item.name, "이", "가")} 잘 나갔나요?`;
 }
@@ -184,7 +184,7 @@ export const PUSH_ON = "알림을 받을 수 있어요";
 export const PUSH_DENIED = "알림이 꺼져 있어요.";
 export const PUSH_UNSUPPORTED = "이 화면에서는 알림을 켤 수 없어요.";
 export const PUSH_FAILED = "알림을 켜지 못했어요. 잠시 뒤에 다시 눌러 주세요.";
-export const PUSH_HOW = "누르신 다음 ‘허용’을 눌러 주세요. 돈이 잘 나갔는지 여쭤볼 때 알림이 와요.";
+export const PUSH_HOW = "누르신 다음 '허용'을 눌러 주세요. 돈이 잘 나갔는지 여쭤볼 때 알림이 와요.";
 
 // 답을 보냈는데 DB가 받지 않았을 때
 export const ANSWER_REFUSED: Record<string, string> = {
@@ -195,7 +195,7 @@ export const ANSWER_REFUSED: Record<string, string> = {
 
 export const ANSWER_BUTTONS = [
   { kind: "paid", label: "나갔어요" },
-  { kind: "unpaid", label: "아직 안 냈어요" },
+  { kind: "unpaid", label: "아직 안 나갔어요" },
   { kind: "unknown", label: "모르겠어요" },
 ] as const;
 
@@ -203,11 +203,11 @@ export type AnswerKind = (typeof ANSWER_BUTTONS)[number]["kind"];
 
 // '아직 안 냈어요'·'모르겠어요' 다음에 고르는 이유 (건너뛸 수 있음)
 export const REASON_BUTTONS = [
-  { reason: "balance", label: "잔고" },
-  { reason: "card_changed", label: "카드 바뀜" },
-  { reason: "busy", label: "바빴음" },
-  { reason: "forgot", label: "잊음" },
-  { reason: "other", label: "그 밖" },
+  { reason: "balance", label: "돈이 모자랐어요" },
+  { reason: "card_changed", label: "카드가 바뀌었어요" },
+  { reason: "busy", label: "바빴어요" },
+  { reason: "forgot", label: "잊었어요" },
+  { reason: "other", label: "다른 까닭" },
 ] as const;
 
 export type ReasonCode = (typeof REASON_BUTTONS)[number]["reason"];
@@ -222,7 +222,7 @@ export function pressedNote(label: string) {
 export const ANSWER_SENDING = "알려 드리는 중…";
 
 // 답을 받으면 (PRD 3장). 조언·훈계는 하지 않는다.
-export const PAID_THANKS = "네, 알겠어요. 고맙습니다. 따뜻한 저녁 보내세요!";
+export const PAID_THANKS = "네, 알겠어요. 고맙습니다. 좋은 하루 보내세요.";
 
 // "○일에 다시 여쭤볼게요": 다시 묻는 날이 이미 지났으면 날짜 없이
 function askAgainWhen(askAgainDate: string | null) {
@@ -230,7 +230,7 @@ function askAgainWhen(askAgainDate: string | null) {
 }
 
 export function unpaidThanks(askAgainDate: string | null) {
-  return `알려 주셔서 고마워요. 편하실 때 처리하시고, ${askAgainWhen(askAgainDate)} 다시 여쭤볼게요.`;
+  return `알려 주셔서 고마워요. 편하실 때 내시고, ${askAgainWhen(askAgainDate)} 다시 여쭤볼게요.`;
 }
 
 // '모르겠어요'에는 까닭을 묻지 않는다 (B 묶음)
@@ -253,8 +253,12 @@ export function answerReadBack(itemLabel: string, buttonLabel: string) {
 // '잘못 눌렀어요' 되돌리기 (가이드라인 2-4, G1)
 export const UNDO_BUTTON = "잘못 눌렀어요";
 export const UNDO_DONE = "되돌렸어요. 다시 골라 주세요.";
-export const UNDO_NOT_ALLOWED =
-  "이미 전해 드려서 여기서는 되돌릴 수 없어요. 도와주세요를 눌러 말씀해 주세요.";
+// 이미 전해져서 되돌릴 수 없을 때: 그다음 일만 알려 드린다 (12/22 한국어 검수.
+// '도와주세요'는 급할 때만 누르시게 했으니 여기서 권하지 않는다)
+export function undoNotAllowed(senderLabel: string | null) {
+  const who = senderName(senderLabel);
+  return `이미 ${who}께 전해졌어요. ${who}이 전화로 여쭤볼 거예요.`;
+}
 
 // '도와주세요'를 언제 누르는지 (가이드라인 G14)
 export const HELP_WHEN = "급한 일이나 혼자 하기 어려운 일이 있을 때만 눌러 주세요.";
@@ -370,7 +374,7 @@ export function monthNext(d0: string, name: string, checking: boolean) {
 export function monthNone(monthDate: string) {
   return `${monthKo(monthDate)}에는 낼 돈이 없어요.`;
 }
-export const NOTHING_TO_ASK = "오늘은 여쭤볼 게 없어요.";
+export const NOTHING_TO_ASK = "오늘은 여쭤볼 것이 없어요.";
 
 export const NO_REPLY_YET = "아직 답 없음";
 
@@ -383,7 +387,7 @@ export function replyLabel(kind: string, reason: string | null, source?: string 
   const answer = ANSWER_BUTTONS.find((b) => b.kind === kind)?.label ?? kind;
   const reasonLabel = REASON_BUTTONS.find((r) => r.reason === reason)?.label;
   const said = reasonLabel ? `${answer} (${reasonLabel})` : answer;
-  return `${source === "sender" ? "발신인 기록" : "어르신 말씀"}: ${said}`;
+  return `${source === "sender" ? "대신 적은 답" : "어르신 말씀"}: ${said}`;
 }
 
 // ---------- 그만 받기 (S14, decisions D12, 지킬 것 3) ----------
@@ -517,9 +521,9 @@ export function todoAskUnpaid(itemName: string) {
 }
 // 7일째(2주를 고르셨으면 14일째) 지정인 문자 (S17, 12/15 UX 검토)
 export const todoDays = (days: number) => `${days}일째`;
-export const TODO_GUARDIAN_DO = "→ 정해 두신 분께 안부 전화 부탁 문자 보내기";
+export const TODO_GUARDIAN_DO = "→ 지정인께 안부 전화 부탁 문자 보내기";
 export const TODO_GUARDIAN_ONE_LEFT = "한 분 남았어요";
-export const TODO_GUARDIAN_STOP_DO = "→ 정해 두신 분께 알림을 끄셨다고 문자 보내기";
+export const TODO_GUARDIAN_STOP_DO = "→ 지정인께 알림을 끄셨다고 문자 보내기";
 export const TODO_STOP_NO_GUARDIAN = "동의 전이라 문자 안 보냄";
 export function todoNoGuardian(days: number) {
   return `→ ${days}일째. 지정인 문자 없음(동의 전) — 직접 전화로 여쭙기`;
@@ -580,8 +584,8 @@ export const MONTH_END_PUSH =
   "오늘은 달의 마지막 날이에요.\n우편함과 휴대폰 문자를 한번 봐 주세요.";
 export const MONTH_END_GREETING = "오늘은 달의 마지막 날이에요.";
 export function monthEndQuestion(itemNames: string | null) {
-  const what = itemNames ? `${itemNames} 같은 돈을` : "매달 나가는 돈을";
-  return `지금 우편함과 문자를 봐 주세요. ${what} '아직 안 냈다'는 종이나 문자가 와 있나요?`;
+  const what = itemNames ? `${itemNames} 같은 돈이` : "매달 나가는 돈이";
+  return `지금 우편함과 문자를 봐 주세요. ${what} 아직 안 나갔다는 종이나 문자가 와 있나요?`;
 }
 // 우편함·문자를 보시라고 하면 사기 문자 링크를 누르실 수 있어서 (12/18 사용자, 2-10)
 export const MONTH_END_LINK_WARN = "문자 속 링크는 누르지 마세요.";
@@ -624,19 +628,19 @@ export const METRICS_TRIAL_NOTE = "12월 시험 기록이에요. 판정에 안 �
 export const METRICS_TRIAL_LINK = "12월 시험 (판정에 안 들어가요)";
 export const METRICS_MAIN_LINK = "실험 기간(1~3월) 보기";
 export const metricsStayed = (goal: number, now: number) =>
-  `계속 답하신 분 — 목표 5분 중 ${goal}분 / 지금 ${now}분`;
+  `계속 답하신 분 — 목표 5명 중 ${goal}명 / 지금 ${now}명`;
 export function metricsAnswerRate(goal: number, rate: number | null, self: number, reached: number) {
   const nowText = rate === null ? "아직 없음" : `${Math.round(rate * 100)}%`;
   return `답한 비율 — 목표 ${Math.round(goal * 100)}% / 지금 ${nowText} (닿은 물음 ${reached}개 중 ${self}개에 직접 답하심)`;
 }
 export const metricsSenderAnswered = (n: number) => `전화로 여쭤 적은 답 ${n}개 (위 비율에는 안 셈)`;
 export const metricsInitiated = (goal: number, now: number) =>
-  `먼저 연락하신 분 — 목표 5분 중 ${goal}분 / 지금 ${now}분`;
+  `먼저 연락하신 분 — 목표 5명 중 ${goal}명 / 지금 ${now}명`;
 export const METRICS_INITIATED_HOW = "세는 것: 먼저 연락하심 · 도와주세요";
 export const metricsQuit = (limit: number, now: number) =>
-  `그만두신 분 (첫 두 달) — 기준: ${limit}분 이상이면 방식을 다시 정해요 / 지금 ${now}분`;
-export const METRICS_COUNTS_TITLE = "생기면 전부 기록 (목표 없음)";
-export const metricsStar = (n: number) => `★ '아직 안 냈어요'·'모르겠어요' — ${n}번`;
+  `그만두신 분 (첫 두 달) — 기준: ${limit}명 이상이면 방식을 다시 정해요 / 지금 ${now}명`;
+export const METRICS_COUNTS_TITLE = "생길 때마다 센 것 (목표 없음)";
+export const metricsStar = (n: number) => `★ '아직 안 나갔어요'·'모르겠어요' — ${n}번`;
 export const STAR_REASON_LABEL: Record<string, string> = {
   balance: "잔고",
   card_changed: "카드 바뀜",
@@ -658,7 +662,7 @@ export const METRICS_PER_ELDER = "어르신별로 보기";
 export const METRICS_QUIT_MARK = "아예 멈추심";
 // S22: 지운 분은 이름 없이 숫자만 더해 센다. 기간 안에 지운 분은 '그만두신 분'으로 (12/22 사용자)
 export const metricsDeleted = (n: number) =>
-  `기록을 지운 분 ${n}분 — 이름 없이 숫자만 더해 셈 (기간 안에 지우셨으면 그만두신 분으로)`;
+  `기록을 지운 분 ${n}명 — 이름 없이 숫자만 더해 셈 (기간 안에 지우셨으면 그만두신 분으로)`;
 
 // ---------- S22 기록 전부 지우기 (D15, 12/22 UX 검토·사용자 "추천으로 해") ----------
 export const DELETE_SECTION = "기록 지우기";
@@ -669,9 +673,9 @@ export function deleteWarning(callName: string) {
 export const DELETE_METRICS_NOTE = "지표 숫자는 이름 없이 남아요.";
 // 이름 끝 받침에 따라 '을/를'이 달라져 조사 없이 쓴다
 export const deleteNameLabel = (callName: string) => `확인하려면 이름을 써 주세요: ${callName}`;
-export const DELETE_CANCEL = "그만두기";
+export const DELETE_CANCEL = "취소";
 export const DELETE_CONFIRM = "모두 지우기";
 export const DELETE_WORKING = "지우는 중…";
 export const DELETE_NAME_MISMATCH = "써 주신 이름이 달라요. 부르는 이름을 그대로 써 주세요.";
 export const DELETE_FAILED = "지우지 못했어요. 잠시 뒤에 다시 시도해 주세요.";
-export const DELETED_DONE = "1분의 기록을 지웠어요";
+export const DELETED_DONE = "한 분의 기록을 지웠어요";
