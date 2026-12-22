@@ -9,6 +9,7 @@ import { GuardiansSection } from "./guardians";
 import { ConnectSection } from "./connect";
 import { AnswersSection } from "./answers";
 import { ResumeButton } from "./resume-button";
+import { DeleteElder } from "./delete-elder";
 import { todayKst } from "@/lib/dates";
 import { statusOn } from "@/lib/schedule";
 import { ErrorText } from "@/components/ui";
@@ -97,6 +98,9 @@ async function ElderDetail({ elderId }: { elderId: string }) {
       <GuardiansSection elder={elder} />
 
       <ConnectSection elderId={elder.id} />
+
+      {/* 무거운 버튼은 멀리: 맨 아래 따로 (S22, 가이드라인 2-5) */}
+      <DeleteElder elderId={elder.id} callName={elder.call_name} />
     </>
   );
 }

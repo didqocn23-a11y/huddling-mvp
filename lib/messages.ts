@@ -656,3 +656,22 @@ export const metricsStops = (month: number, all: number) =>
   `'이번 달만 쉼' ${month}번 · '아예 멈춤' ${all}번 (12월 22일부터 셈)`;
 export const METRICS_PER_ELDER = "어르신별로 보기";
 export const METRICS_QUIT_MARK = "아예 멈추심";
+// S22: 지운 분은 이름 없이 숫자만 더해 센다. 기간 안에 지운 분은 '그만두신 분'으로 (12/22 사용자)
+export const metricsDeleted = (n: number) =>
+  `기록을 지운 분 ${n}분 — 이름 없이 숫자만 더해 셈 (기간 안에 지우셨으면 그만두신 분으로)`;
+
+// ---------- S22 기록 전부 지우기 (D15, 12/22 UX 검토·사용자 "추천으로 해") ----------
+export const DELETE_SECTION = "기록 지우기";
+export const DELETE_BUTTON = "기록 전부 지우기";
+export function deleteWarning(callName: string) {
+  return `${callName}님의 정보·항목·지정인·답 기록이 모두 지워져요. 어르신 휴대폰에는 알림이 더 가지 않고, 처음 연결 화면으로 돌아가요. 되돌릴 수 없어요.`;
+}
+export const DELETE_METRICS_NOTE = "지표 숫자는 이름 없이 남아요.";
+// 이름 끝 받침에 따라 '을/를'이 달라져 조사 없이 쓴다
+export const deleteNameLabel = (callName: string) => `확인하려면 이름을 써 주세요: ${callName}`;
+export const DELETE_CANCEL = "그만두기";
+export const DELETE_CONFIRM = "모두 지우기";
+export const DELETE_WORKING = "지우는 중…";
+export const DELETE_NAME_MISMATCH = "써 주신 이름이 달라요. 부르는 이름을 그대로 써 주세요.";
+export const DELETE_FAILED = "지우지 못했어요. 잠시 뒤에 다시 시도해 주세요.";
+export const DELETED_DONE = "1분의 기록을 지웠어요";

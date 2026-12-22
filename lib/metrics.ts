@@ -198,16 +198,10 @@ export function computeMetrics(input: MetricsInput) {
 
   const stopsIn = input.stops.filter((s) => inRange(toKstDate(s.created_at), from, to));
 
-  const goalsMet = [
-    stayed >= GOAL.stayed,
-    answerRate !== null && answerRate >= GOAL.answerRate,
-    initiatedIds.size >= GOAL.initiated,
-  ].filter(Boolean).length;
-
   return {
     months,
     perElder,
-    goalsMet,
+    goalsMet: 0,
     stayed,
     answer: { reached, selfAnswered, senderAnswered, rate: answerRate },
     initiated: initiatedIds.size,
@@ -224,3 +218,105 @@ export function computeMetrics(input: MetricsInput) {
 }
 
 export type Metrics = ReturnType<typeof computeMetrics>;
+
+// 판정 지표 셋 중 채운 수
+export function goalsMet(m: Metrics) {
+  return [
+    m.stayed >= GOAL.stayed,
+    m.answer.rate !== null && m.answer.rate >= GOAL.answerRate,
+    m.initiated >= GOAL.initiated,
+  ].filter(Boolean).length;
+}
+
+// 지표 기간. 실험은 2027년 1~3월, 12월은 시험 (판정에 안 들어감)
+export const PERIODS = {
+  main: { from: "2027-01-01", to: "2027-03-31" },
+  trial: { from: "2026-12-01", to: "2026-12-31" },
+} as const;
+export type PeriodKey = keyof typeof PERIODS;
+
+// ---------- S22: 지운 분의 숫자 (이름 없이, 12/22 사용자 "추천으로 해") ----------
+// 지울 때 기간마다 그분 숫자만 남긴다. 누구였는지 알 수 있는 값은 넣지 않는다.
+export type ElderSnapshot = {
+  stayed: boolean;
+  quit: boolean; // 첫 두 달 안에 아예 멈추심
+  reached: number;
+  selfAnswered: number;
+  senderAnswered: number;
+  initiated: boolean;
+  star: number;
+  starReasons: Record<string, number>;
+  hollowStar: number;
+  doubleStar: number;
+  guardianSent: number;
+  guardianFollowed: number;
+  stopsMonth: number;
+  stopsAll: number;
+};
+
+// 한 분만 든 지표 → 남길 숫자
+export function snapshotOf(m: Metrics): ElderSnapshot {
+  return {
+    stayed: m.stayed > 0,
+    quit: m.quitEarly > 0,
+    reached: m.answer.reached,
+    selfAnswered: m.answer.selfAnswered,
+    senderAnswered: m.answer.senderAnswered,
+    initiated: m.initiated > 0,
+    star: m.star.count,
+    starReasons: Object.fromEntries(m.star.reasons),
+    hollowStar: m.hollowStar,
+    doubleStar: m.doubleStar,
+    guardianSent: m.guardian.sent,
+    guardianFollowed: m.guardian.followed,
+    stopsMonth: m.stops.month,
+    stopsAll: m.stops.all,
+  };
+}
+
+// 지운 분 숫자를 더한다. 기간 안에 지운 분은 '그만두신 분'으로 센다 (첫 두 달 안이면 그만두기 규칙에도).
+export function withDeleted(
+  m: Metrics,
+  deletions: { deleted_on: string; snapshot: Partial<Record<PeriodKey, ElderSnapshot>> }[],
+  period: PeriodKey,
+) {
+  const { from, to } = PERIODS[period];
+  const firstMonths = new Set(m.months.slice(0, GOAL.quitMonths));
+  const out = {
+    ...m,
+    answer: { ...m.answer },
+    star: { count: m.star.count, reasons: new Map(m.star.reasons) },
+    guardian: { ...m.guardian },
+    stops: { ...m.stops },
+    deleted: 0,
+  };
+  for (const d of deletions) {
+    const s = d.snapshot[period];
+    if (!s) continue;
+    out.deleted++;
+    const during = inRange(d.deleted_on, from, to);
+    if (during) {
+      if (s.quit || firstMonths.has(d.deleted_on.slice(0, 7))) out.quitEarly++;
+    } else {
+      if (s.stayed) out.stayed++;
+      if (s.quit) out.quitEarly++;
+    }
+    out.answer.reached += s.reached;
+    out.answer.selfAnswered += s.selfAnswered;
+    out.answer.senderAnswered += s.senderAnswered;
+    if (s.initiated) out.initiated++;
+    out.star.count += s.star;
+    for (const [k, n] of Object.entries(s.starReasons)) {
+      out.star.reasons.set(k, (out.star.reasons.get(k) ?? 0) + n);
+    }
+    out.hollowStar += s.hollowStar;
+    out.doubleStar += s.doubleStar;
+    out.guardian.sent += s.guardianSent;
+    out.guardian.followed += s.guardianFollowed;
+    out.stops.month += s.stopsMonth;
+    out.stops.all += s.stopsAll;
+  }
+  out.answer.rate = out.answer.reached > 0 ? out.answer.selfAnswered / out.answer.reached : null;
+  out.goalsMet = goalsMet(out);
+  return out;
+}

@@ -6,15 +6,24 @@ import { todayKst } from "@/lib/dates";
 import { statusOn } from "@/lib/schedule";
 import { createElder } from "./actions";
 import { ElderForm } from "./elder-form";
-import { ErrorText } from "@/components/ui";
+import { ErrorText, SavedText } from "@/components/ui";
+import { DELETED_DONE } from "@/lib/messages";
 
-export default function EldersPage() {
+export default function EldersPage({ searchParams }: PageProps<"/elders">) {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-col gap-4 p-6">
       <Link href="/today" className="text-sm text-gray-600 underline">
         ← 오늘
       </Link>
       <h1 className="text-xl font-bold">어르신</h1>
+      {/* 기록을 지운 뒤 (S22). 누구였는지는 주소에 없다 */}
+      <Suspense fallback={null}>
+        {searchParams.then(({ deleted }) =>
+          deleted === "1" ? (
+            <SavedText>{DELETED_DONE}</SavedText>
+          ) : null,
+        )}
+      </Suspense>
       <Suspense fallback={<p>불러오는 중…</p>}>
         <ElderList />
       </Suspense>

@@ -2,8 +2,15 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { createClient, requirePageUser } from "@/lib/supabase/server";
 import { formatKoreanMonth, todayKst } from "@/lib/dates";
-import { ASK_KINDS } from "@/lib/outgoing";
-import { computeMetrics, FOLLOW_DAYS, GOAL, type MetricsInput } from "@/lib/metrics";
+import {
+  computeMetrics,
+  FOLLOW_DAYS,
+  GOAL,
+  PERIODS,
+  type PeriodKey,
+  withDeleted,
+} from "@/lib/metrics";
+import { loadMetricsInput } from "@/lib/metrics-load";
 import {
   METRICS_COUNTS_TITLE,
   METRICS_INITIATED_HOW,
@@ -19,6 +26,7 @@ import {
   metricsHeadline,
   metricsHollowStar,
   metricsInitiated,
+  metricsDeleted,
   metricsQuit,
   metricsSenderAnswered,
   metricsStar,
@@ -27,14 +35,10 @@ import {
   STAR_REASON_LABEL,
 } from "@/lib/messages";
 import { ErrorText } from "@/components/ui";
-import { many, one, withCode } from "@/lib/form";
+import { withCode } from "@/lib/form";
 
 // S21 지표 (PRD 5장, decisions D16·D32). 보기만 하는 화면이다. 발신인이 새로 할 일은 없다.
 // 기본은 실험 기간 2027년 1~3월. 12월 시험 기록은 따로 본다 (판정에 안 들어감).
-const PERIODS = {
-  main: { from: "2027-01-01", to: "2027-03-31" },
-  trial: { from: "2026-12-01", to: "2026-12-31" },
-} as const;
 
 export default function MetricsPage({ searchParams }: PageProps<"/metrics">) {
   return (
@@ -54,80 +58,24 @@ export default function MetricsPage({ searchParams }: PageProps<"/metrics">) {
   );
 }
 
-async function Metrics({ period }: { period: keyof typeof PERIODS }) {
+async function Metrics({ period }: { period: PeriodKey }) {
   await requirePageUser();
-  const { from, to } = PERIODS[period];
   const today = todayKst();
   const supabase = await createClient();
-
-  // 3일째 다시 여쭘·지정인 문자 뒤 기록이 기간 끝을 넘을 수 있어 앞뒤를 조금 넉넉히 읽는다
-  const [elders, messages, replies, occurrences, monthChecks, helps, stops] = await Promise.all([
-    supabase.from("elders").select("id, call_name, stopped_at").order("created_at"),
-    supabase
-      .from("messages")
-      .select(
-        "id, elder_id, kind, status, send_date, sent_at, guardian_id, message_occurrences(occurrence_id)",
-      )
-      .gte("send_date", from)
-      .lte("send_date", to),
-    supabase
-      .from("replies")
-      .select(
-        "occurrence_id, kind, reason, source, recorded_at, elder_initiated, occurrences(elder_id)",
-      )
-      .gte("recorded_at", `${from}T00:00:00+09:00`),
-    supabase
-      .from("occurrences")
-      .select("id, elder_id, d0, month_mark")
-      .gte("d0", from)
-      .lte("d0", to),
-    supabase
-      .from("month_checks")
-      .select("elder_id, ask_date, status, answer, answered_at")
-      .gte("ask_date", from)
-      .lte("ask_date", to),
-    supabase
-      .from("help_requests")
-      .select("elder_id, requested_at")
-      .gte("requested_at", `${from}T00:00:00+09:00`),
-    supabase.from("stop_events").select("elder_id, mode, created_at"),
+  const [{ input, error }, deletions] = await Promise.all([
+    loadMetricsInput(supabase, PERIODS[period], today),
+    // 지운 분 숫자 (S22, 이름 없음)
+    supabase.from("deletions").select("deleted_on, snapshot"),
   ]);
-  const failed = [elders, messages, replies, occurrences, monthChecks, helps, stops].find(
-    (r) => r.error,
-  );
-  if (failed?.error) {
+  const failed = error ?? deletions.error;
+  if (!input || failed) {
     return (
       <ErrorText>
-        {withCode("지표를 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요.", failed.error)}
+        {withCode("지표를 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요.", failed ?? {})}
       </ErrorText>
     );
   }
-
-  const linked = (m: { message_occurrences: unknown }) =>
-    many(
-      m.message_occurrences as { occurrence_id: string }[] | { occurrence_id: string } | null,
-    ).map((mo) => mo.occurrence_id);
-  const input: MetricsInput = {
-    from,
-    to,
-    today,
-    elders: elders.data ?? [],
-    asks: (messages.data ?? [])
-      .filter((m) => (ASK_KINDS as readonly string[]).includes(m.kind) && m.guardian_id === null)
-      .map((m) => ({ ...m, occurrenceIds: linked(m) })),
-    guardianMessages: (messages.data ?? [])
-      .filter((m) => m.guardian_id !== null && m.status === "sent")
-      .map((m) => ({ kind: m.kind, sent_at: m.sent_at, occurrenceIds: linked(m) })),
-    replies: (replies.data ?? []).map((r) => ({
-      ...r,
-      elder_id: (one(r.occurrences) as { elder_id: string } | null)?.elder_id ?? "",
-    })),
-    occurrences: occurrences.data ?? [],
-    monthChecks: monthChecks.data ?? [],
-    helps: helps.data ?? [],
-    stops: stops.data ?? [],
-  };
-  const m = computeMetrics(input);
+  const m = withDeleted(computeMetrics(input), deletions.data ?? [], period);
 
   return (
     <div className="flex flex-col gap-4">
@@ -160,6 +108,7 @@ async function Metrics({ period }: { period: keyof typeof PERIODS }) {
         </li>
         <li className="rounded border-2 border-black p-3">
           {metricsQuit(GOAL.quitLimit, m.quitEarly)}
+          {m.deleted > 0 && <span className="mt-1 block text-sm">{metricsDeleted(m.deleted)}</span>}
         </li>
       </ul>
 
