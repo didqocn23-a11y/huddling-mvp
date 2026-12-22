@@ -23,9 +23,14 @@ export default function TodayPage({ searchParams }: PageProps<"/today">) {
     <main className="mx-auto flex w-full max-w-xl flex-col gap-4 p-6">
       <header className="order-1 flex items-center justify-between">
         <h1>오늘</h1>
-        <Link href="/elders" className="rounded border border-gray-400 px-3 py-1 text-sm">
-          어르신 목록
-        </Link>
+        <nav className="flex gap-2">
+          <Link href="/metrics" className="rounded border border-gray-400 px-3 py-1 text-sm">
+            지표
+          </Link>
+          <Link href="/elders" className="rounded border border-gray-400 px-3 py-1 text-sm">
+            어르신 목록
+          </Link>
+        </nav>
       </header>
       <div className="order-2">
         <Suspense fallback={<p>불러오는 중…</p>}>

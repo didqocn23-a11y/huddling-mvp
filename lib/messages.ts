@@ -613,3 +613,46 @@ export const MONTH_END_NOT_BILL = "아니었어요 (고지서·미납 연락 아
 export const MONTH_END_PICK_FAILED = "고르지 못했어요. 새로고침한 뒤 다시 눌러 주세요.";
 // 고른 회차 줄 끝에 (★★·★를 말로, 미납이라 단정하지 않음 3-6)
 export const MONTH_MARK_NOTE = "→ 마지막 날 '고지서 왔어요' (안 나갔을 수 있어요)";
+
+// ---------- S21 지표 화면 (PRD 5장, D16·D32, 12/22 UX 검토·사용자 "추천으로 해") ----------
+// 실험 중간 숫자를 결과로 오해하지 않게 맨 위에 판정 상태를 한 줄로 (가이드라인 3-6).
+export const METRICS_TITLE = "지표";
+export function metricsHeadline(met: number) {
+  return `판정 지표 3개 중 ${met}개 채움 · 3월 말에 정해져요`;
+}
+export const METRICS_TRIAL_NOTE = "12월 시험 기록이에요. 판정에 안 들어가요.";
+export const METRICS_TRIAL_LINK = "12월 시험 (판정에 안 들어가요)";
+export const METRICS_MAIN_LINK = "실험 기간(1~3월) 보기";
+export const metricsStayed = (goal: number, now: number) =>
+  `계속 답하신 분 — 목표 5분 중 ${goal}분 / 지금 ${now}분`;
+export function metricsAnswerRate(goal: number, rate: number | null, self: number, reached: number) {
+  const nowText = rate === null ? "아직 없음" : `${Math.round(rate * 100)}%`;
+  return `답한 비율 — 목표 ${Math.round(goal * 100)}% / 지금 ${nowText} (닿은 물음 ${reached}개 중 ${self}개에 직접 답하심)`;
+}
+export const metricsSenderAnswered = (n: number) => `전화로 여쭤 적은 답 ${n}개 (위 비율에는 안 셈)`;
+export const metricsInitiated = (goal: number, now: number) =>
+  `먼저 연락하신 분 — 목표 5분 중 ${goal}분 / 지금 ${now}분`;
+export const METRICS_INITIATED_HOW = "세는 것: 먼저 연락하심 · 도와주세요";
+export const metricsQuit = (limit: number, now: number) =>
+  `그만두신 분 (첫 두 달) — 기준: ${limit}분 이상이면 방식을 다시 정해요 / 지금 ${now}분`;
+export const METRICS_COUNTS_TITLE = "생기면 전부 기록 (목표 없음)";
+export const metricsStar = (n: number) => `★ '아직 안 냈어요'·'모르겠어요' — ${n}번`;
+export const STAR_REASON_LABEL: Record<string, string> = {
+  balance: "잔고",
+  card_changed: "카드 바뀜",
+  busy: "바빴음",
+  forgot: "잊음",
+  other: "그 밖",
+  unknown: "모르겠어요",
+  none: "까닭 안 고름",
+  month: "마지막 날 고지서로 찾음",
+};
+export const metricsHollowStar = (n: number) => `☆ 3일째 다시 여쭈어도 답 없음 — ${n}번`;
+export const metricsDoubleStar = (n: number) =>
+  `★★ 어르신 말씀 '나갔어요' 뒤 마지막 날 고지서 옴 — ${n}번`;
+export const metricsGuardian = (sent: number, followed: number, days: number) =>
+  `지정인 문자 ${sent}통 · 그 뒤 ${days}일 안에 답이나 대신 기록이 이어짐 ${followed}번`;
+export const metricsStops = (month: number, all: number) =>
+  `'이번 달만 쉼' ${month}번 · '아예 멈춤' ${all}번 (12월 22일부터 셈)`;
+export const METRICS_PER_ELDER = "어르신별로 보기";
+export const METRICS_QUIT_MARK = "아예 멈추심";
