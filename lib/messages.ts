@@ -528,7 +528,25 @@ export function todoNoGuardian(days: number) {
 export function todoAskUnknown(itemName: string) {
   return `→ 전화로 여쭙기: "은행 문자나 통장에 ${itemName} 빠진 게 보이시는지"`;
 }
-export const TODO_NOT_DELIVERED = "알림 안 닿음 — 전화로 여쭤 주세요";
+// G7 알림 끊김 (12/22 UX 검토·사용자 "추천으로 해"). '꺼져 있어요'는 쓰지 않는다:
+// 어르신이 끄신 것처럼 들리고 '아예 끄셨어요'(멈춤)와 헷갈린다 (가이드라인 2-9, 3-6).
+export const PUSH_OFF_LABEL = "알림 안 닿음";
+export function todoPushOff(nextAsk: string | null) {
+  return `휴대폰 알림이 안 닿아요${nextAsk ? ` · 다음 물음 ${formatKoreanMonthDay(nextAsk)}` : ""}`;
+}
+export const TODO_NOT_DELIVERED = "오늘 물음 안 닿음";
+// 화면을 열기만 해도 저절로 다시 이어진다 (권한이 '허용'이면). '차단'이면 설정에서 풀어야 한다.
+const OPEN_SCREEN_ASK = "'통장안부 화면을 한 번 열어 봐 주실 수 있으세요?'";
+export const TODO_PUSH_OFF_OPEN = `→ 전화로 여쭙기: ${OPEN_SCREEN_ASK}`;
+export const TODO_PUSH_OFF_BLOCKED =
+  "→ 전화로 함께 휴대폰 설정에서 알림 허용하기 (어려우시면 찾아뵐 때)";
+// 보낸 날 안 닿았을 때: 물을 것과 고칠 것을 한 줄에 (G12)
+export function todoNotDelivered(itemNames: string[], blocked: boolean) {
+  const ask = itemNames.length > 0 ? `'${itemNames.join("·")} 잘 나갔는지'` : "'잘 나갔는지'";
+  return blocked
+    ? `→ 전화로 여쭙기: ${ask} + 휴대폰 설정에서 알림 허용하기`
+    : `→ 전화로 여쭙기: ${ask} + '화면 한 번 열어 봐 주세요'`;
+}
 
 // ---------- 금지어·링크 검사 (지킬 것 2, decisions D14) ----------
 

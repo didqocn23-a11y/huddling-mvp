@@ -12,7 +12,8 @@ import {
   stopNoticeDue,
 } from "@/lib/guardian-notice";
 import { ASK_KINDS } from "@/lib/outgoing";
-import { addDays, ELDER_ANSWER_DAYS, STOP_NOTICE_DAYS } from "@/lib/schedule";
+import { addDays, ELDER_ANSWER_DAYS, statusOn, STOP_NOTICE_DAYS } from "@/lib/schedule";
+import { nextAskDate, pushOffElders } from "@/lib/push-health";
 import {
   guardianHelpText,
   MONTH_MARK_NOTE,
@@ -28,6 +29,10 @@ import {
   todoNoGuardian,
   TODO_NONE,
   TODO_NOT_DELIVERED,
+  TODO_PUSH_OFF_BLOCKED,
+  TODO_PUSH_OFF_OPEN,
+  todoNotDelivered,
+  todoPushOff,
   TODO_STOPPED,
   TODO_TITLE,
   todoAskUnknown,
@@ -52,7 +57,8 @@ type Line = {
   elderId: string;
   text: string;
   todo?: string; // 아랫줄: 할 일·여쭐 말 (굵게)
-  tone: "amber" | "red" | "gray";
+  // offSoon·off: 알림 끊김 (G7). 다음 물음이 이틀 안이면 굵게, 멀면 보통 글씨 (12/22 사용자)
+  tone: "amber" | "red" | "offSoon" | "off" | "gray";
   testId: string;
 };
 
@@ -60,6 +66,8 @@ type Line = {
 const TONE = {
   amber: "border-black font-bold",
   red: "border-black font-bold",
+  offSoon: "border-black font-bold",
+  off: "border-gray-300 bg-white text-gray-900 font-normal",
   gray: "border-gray-300 bg-white text-gray-900 font-normal",
 } as const;
 
@@ -68,7 +76,8 @@ const MONTH_PICK_DAYS = 40;
 
 // 발신인 '오늘' 맨 위: 지금 할 일 (S13).
 // - 마지막 날 '왔어요'·'모르겠어요' (S20): 전화로 여쭌 뒤 항목 고르기
-// - 알림 안 닿음: 오늘 다음 날 묻기가 안 닿은 분 (S11) → 전화로 여쭙는다
+// - 오늘 물음 안 닿음: 오늘 묻기가 안 닿은 분 (S11) → 물을 것 + 화면 열어 달라고 (G7, 한 줄로 합침)
+// - 알림 안 닿아요: 보내지 않는 날에도 알림 길이 끊긴 분은 고쳐질 때까지 날마다 (G7)
 // - 챙길 회차(지표상 ★): '아직 안 냈어요'·'모르겠어요'인 회차. 굵게 보인다. '나갔어요'가 기록될 때까지 남는다 (12/14 사용자 결정)
 // - 답 기다림: 물음이 나갔는데(또는 안 닿았는데) 아직 답이 없는 회차 (최근 14일, 어르신 화면과 같게)
 export async function TodoNow() {
@@ -84,7 +93,7 @@ export async function TodoNow() {
       ),
     supabase
       .from("messages")
-      .select("elder_id")
+      .select("elder_id, message_occurrences(occurrences(items(name)))")
       .eq("send_date", today)
       .in("kind", ASK_KINDS)
       .is("guardian_id", null)
@@ -107,7 +116,10 @@ export async function TodoNow() {
   // 본인이 동의한 지정인 (도와주세요·미납 7일째 문자에 씀)과, 도움 요청에 이미 '보냄'을 누른 문자
   const helpIds = (helps.data ?? []).map((h) => h.id);
   const stopSince = addDays(today, -STOP_NOTICE_DAYS);
-  const [guardians, helpSent, stopSent, monthChecks] = await Promise.all([
+  const activeIds = (elders.data ?? [])
+    .filter((e) => statusOn(e, today) === "active")
+    .map((e) => e.id);
+  const [guardians, helpSent, stopSent, monthChecks, askItems, holidays, pushOff] = await Promise.all([
     supabase
       .from("guardians")
       .select("id, elder_id, call_name, phone")
@@ -130,6 +142,14 @@ export async function TodoNow() {
       .is("handled_at", null)
       .in("answer", ["came", "unknown"])
       .order("ask_date", { ascending: true }),
+    // 알림 끊김의 '다음 물음' 날짜를 셈 (G7)
+    supabase
+      .from("items")
+      .select("elder_id, repeat, due_day, due_month")
+      .eq("active", true)
+      .in("elder_id", activeIds),
+    supabase.from("holidays").select("date"),
+    pushOffElders(supabase, activeIds),
   ]);
 
   const failed = [
@@ -141,6 +161,9 @@ export async function TodoNow() {
     helpSent,
     stopSent,
     monthChecks,
+    askItems,
+    holidays,
+    pushOff,
   ].find((r) => r.error);
   if (failed?.error) {
     return (
@@ -198,13 +221,45 @@ export async function TodoNow() {
     });
   }
 
+  // 알림 끊김 (G7). 오늘 물음이 안 닿은 분은 물을 것과 함께 한 줄로, 그 밖은 고쳐질 때까지 날마다.
+  const offMap = pushOff.data;
+  const failedElders = new Set<string>();
   for (const m of failedToday.data ?? []) {
+    if (failedElders.has(m.elder_id)) continue;
+    failedElders.add(m.elder_id);
+    const itemNames = [
+      ...new Set(
+        (m.message_occurrences ?? [])
+          .flatMap((mo) => many(mo.occurrences))
+          .flatMap((o) => many(o?.items))
+          .map((i) => (i as { name: string } | null)?.name)
+          .filter((n): n is string => Boolean(n)),
+      ),
+    ];
     lines.push({
       key: `failed-${m.elder_id}`,
       elderId: m.elder_id,
       text: `${name.get(m.elder_id) ?? "?"} — ${TODO_NOT_DELIVERED}`,
+      todo: todoNotDelivered(itemNames, offMap.get(m.elder_id) === "denied"),
       tone: "amber",
       testId: "not-delivered-banner",
+    });
+  }
+  const holidaySet = new Set((holidays.data ?? []).map((h) => h.date));
+  for (const [elderId, why] of offMap) {
+    if (failedElders.has(elderId)) continue;
+    const next = nextAskDate(
+      (askItems.data ?? []).filter((i) => i.elder_id === elderId),
+      holidaySet,
+      today,
+    );
+    lines.push({
+      key: `off-${elderId}`,
+      elderId,
+      text: `${name.get(elderId) ?? "?"} — ${todoPushOff(next)}`,
+      todo: why === "denied" ? TODO_PUSH_OFF_BLOCKED : TODO_PUSH_OFF_OPEN,
+      tone: next <= addDays(today, 2) ? "offSoon" : "off",
+      testId: "todo-push-off",
     });
   }
 
@@ -286,7 +341,8 @@ export async function TodoNow() {
           (m.status === "sent" || m.status === "failed") &&
           m.send_date >= since,
       );
-    if (asked) {
+    // 오늘 물음이 안 닿은 분은 위 줄에서 챙긴다 ('기다리기'는 틀린 안내라 뺀다, 12/22 UX 검토)
+    if (asked && !failedElders.has(o.elder_id)) {
       lines.push({
         key: o.id,
         elderId: o.elder_id,
@@ -331,8 +387,8 @@ export async function TodoNow() {
     }
   }
 
-  // 안 닿음 → 미납 ★ → 답 기다림 순서
-  const order: Line["tone"][] = ["amber", "red", "gray"];
+  // 멈춤·오늘 안 닿음 → 미납 ★ → 알림 끊김 → 답 기다림 순서 (12/22 UX 검토)
+  const order: Line["tone"][] = ["amber", "red", "offSoon", "off", "gray"];
   lines.sort((a, b) => order.indexOf(a.tone) - order.indexOf(b.tone));
 
   // 맨 위: 도와 달라고 하신 분 (D13)

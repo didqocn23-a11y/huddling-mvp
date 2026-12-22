@@ -62,6 +62,16 @@ export async function connectWithCode(
 
 export type SavePushResult = "ok" | "not_connected" | "error";
 
+// 어르신 화면을 열었는데 알림을 받을 수 없으면 서버에 알린다 (G7).
+// 발신인이 보내는 날 전에 '지금 할 일'에서 알게 된다. 어르신 화면은 그대로.
+export async function reportPushOff(reason: "denied" | "unsupported"): Promise<void> {
+  if (reason !== "denied" && reason !== "unsupported") return;
+  const deviceHash = await currentDeviceHash();
+  if (!deviceHash) return;
+  const supabase = await createClient();
+  await supabase.rpc("elder_push_off", { p_token_hash: deviceHash, p_reason: reason });
+}
+
 // 어르신이 "알림 받기"를 허용하면, 그 휴대폰으로 알림을 보낼 주소(구독)를 저장한다 (S10).
 // 기기 열쇠가 맞는 연결된 기기일 때만 DB 함수가 저장한다.
 export async function savePushSubscription(sub: {

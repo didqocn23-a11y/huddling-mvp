@@ -8,6 +8,7 @@ import { NO_REPLY_YET, replyLabel } from "@/lib/messages";
 import { addDays, isValidDate, statusOn, weekday } from "@/lib/schedule";
 import { signOut } from "../login/actions";
 import { WeekList } from "./week-list";
+import { pushOffElders } from "@/lib/push-health";
 import { TodoNow } from "./todo";
 import { SenderPushSetup } from "./sender-push-setup";
 import { Button, ErrorText } from "@/components/ui";
@@ -153,6 +154,9 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
   }
   const activeElders = (elders.data ?? []).filter((e) => statusOn(e, today) === "active");
   const activeElderIds = new Set(activeElders.map((e) => e.id));
+  // 알림 길이 끊긴 분 (G7). 못 불러와도 목록은 보여 준다.
+  const pushOff = await pushOffElders(supabase, [...activeElderIds]);
+  const offElders = new Set(pushOff.data.keys());
   const activeItems = (items.data ?? []).filter((i) => activeElderIds.has(i.elder_id));
 
   const weekData = days.map((date) => {
@@ -224,7 +228,13 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
           </Link>
         </nav>
       </div>
-      <WeekList weekData={weekData} picked={picked} today={today} answers={answers} />
+      <WeekList
+        weekData={weekData}
+        picked={picked}
+        today={today}
+        answers={answers}
+        offElders={offElders}
+      />
 
       {/* 살펴보기 도구는 아래로 (12/15 UX 검토) */}
       <form action="/today" className="flex items-center gap-2 text-sm">

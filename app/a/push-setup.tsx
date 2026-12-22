@@ -12,7 +12,8 @@ import {
   PUSH_WORKING,
 } from "@/lib/messages";
 import { usePushSetup, type SaveResult } from "@/lib/use-push-setup";
-import { savePushSubscription } from "./actions";
+import { useEffect } from "react";
+import { reportPushOff, savePushSubscription } from "./actions";
 
 // 어르신 화면의 "알림 받기" (S10 · decisions D20·D23). 글씨와 버튼을 크게.
 // 알림 프로그램은 public/sw.js. 알림을 누르면 이 화면(/a)이 열린다.
@@ -26,6 +27,11 @@ async function save(sub: Parameters<typeof savePushSubscription>[0]): Promise<Sa
 
 export function PushSetup() {
   const { state, turnOn } = usePushSetup("/sw.js", "/a", save);
+
+  // 알림을 받을 수 없는 휴대폰이면 발신인이 먼저 알 수 있게 알린다 (G7). 실패해도 화면은 그대로.
+  useEffect(() => {
+    if (state === "denied" || state === "unsupported") reportPushOff(state).catch(() => {});
+  }, [state]);
 
   if (state === "checking") return null;
 
