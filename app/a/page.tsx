@@ -123,7 +123,15 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
   const { data: rows, error: todayError } = await supabase.rpc("elder_today", {
     p_token_hash: deviceHash,
   });
-  const questions = ((rows ?? []) as TodayRow[]).sort((a, b) => a.d0.localeCompare(b.d0));
+  // S23: 발신인이 정지됐으면 물음 없는 날처럼 보인다 (12/22 UX 검토). 답을 받아 볼 사람이 없어서.
+  // '도와주세요'는 그대로 둔다 (안전).
+  const { data: senderSuspended } = await supabase.rpc("elder_sender_suspended", {
+    p_token_hash: deviceHash,
+  });
+  const questions =
+    senderSuspended === true
+      ? []
+      : ((rows ?? []) as TodayRow[]).sort((a, b) => a.d0.localeCompare(b.d0));
   // 답할 수 있는 물음: 아직 답이 없거나, '아직 안 냈어요' 뒤에 다시 여쭌 것 (S16)
   const pending = questions.filter((q) => q.answerable);
   const today = todayKst();
@@ -131,7 +139,10 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
   const { data: monthRows } = await supabase.rpc("elder_month_check", {
     p_token_hash: deviceHash,
   });
-  const monthCheck = ((monthRows ?? []) as MonthCheckRow[]).find((m) => m.answer === null);
+  const monthCheck =
+    senderSuspended === true
+      ? undefined
+      : ((monthRows ?? []) as MonthCheckRow[]).find((m) => m.answer === null);
   const queue: QueueQuestion[] = pending.map((q) => {
     const askAgain = addDays(q.d0, TIMELINE.askAgain);
     return {
@@ -190,7 +201,11 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
           deviceHash={deviceHash!}
           today={today}
           senderLabel={senderLabel}
-          fallback={questions.length > 0 || monthRows?.length ? ALL_ANSWERED : NOTHING_TO_ASK}
+          fallback={
+            questions.length > 0 || (senderSuspended !== true && monthRows?.length)
+              ? ALL_ANSWERED
+              : NOTHING_TO_ASK
+          }
         />
       )}
       {/* 답 버튼과 떨어뜨려 잘못 누르지 않게 (B 묶음). 누르면 바로 알린다 (S15). */}

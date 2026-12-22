@@ -629,11 +629,17 @@ export const METRICS_TRIAL_LINK = "12월 시험 (판정에 안 들어가요)";
 export const METRICS_MAIN_LINK = "실험 기간(1~3월) 보기";
 export const metricsStayed = (goal: number, now: number) =>
   `계속 답하신 분 — 목표 5명 중 ${goal}명 / 지금 ${now}명`;
-export function metricsAnswerRate(goal: number, rate: number | null, self: number, reached: number) {
+export function metricsAnswerRate(
+  goal: number,
+  rate: number | null,
+  self: number,
+  reached: number,
+) {
   const nowText = rate === null ? "아직 없음" : `${Math.round(rate * 100)}%`;
   return `답한 비율 — 목표 ${Math.round(goal * 100)}% / 지금 ${nowText} (닿은 물음 ${reached}개 중 ${self}개에 직접 답하심)`;
 }
-export const metricsSenderAnswered = (n: number) => `전화로 여쭤 적은 답 ${n}개 (위 비율에는 안 셈)`;
+export const metricsSenderAnswered = (n: number) =>
+  `전화로 여쭤 적은 답 ${n}개 (위 비율에는 안 셈)`;
 export const metricsInitiated = (goal: number, now: number) =>
   `먼저 연락하신 분 — 목표 5명 중 ${goal}명 / 지금 ${now}명`;
 export const METRICS_INITIATED_HOW = "세는 것: 먼저 연락하심 · 도와주세요";
@@ -679,3 +685,29 @@ export const DELETE_WORKING = "지우는 중…";
 export const DELETE_NAME_MISMATCH = "써 주신 이름이 달라요. 부르는 이름을 그대로 써 주세요.";
 export const DELETE_FAILED = "지우지 못했어요. 잠시 뒤에 다시 시도해 주세요.";
 export const DELETED_DONE = "한 분의 기록을 지웠어요";
+
+// S23 관리자 화면 (12/22 UX 검토). 숫자만 보인다. 어르신 이름·답·전화번호는 없다 (D17).
+export const ADMIN_TITLE = "관리";
+export const ADMIN_NOT_ALLOWED = "볼 수 없는 화면이에요.";
+export const ADMIN_BACK = "오늘로 돌아가기";
+export const ADMIN_LOAD_FAILED = "목록을 불러오지 못했어요.";
+export const ADMIN_EMPTY = "발신인이 없어요.";
+export const ADMIN_ME = "나";
+export const ADMIN_COLUMNS = {
+  email: "이메일",
+  joined: "가입한 날",
+  elders: "어르신",
+  asks: "이번 달 보낸 물음",
+  lastLogin: "마지막 로그인",
+  status: "상태",
+} as const;
+export const ADMIN_ACTIVE = "사용 중";
+export const ADMIN_SUSPENDED = "정지됨";
+export const ADMIN_NEVER = "없음";
+export const ADMIN_HOW_TO_SUSPEND = "정지·풀기는 Supabase에서 해요 (docs/slices.md S23).";
+export const adminCount = (n: number) => `${n}명`;
+
+// S23 정지된 발신인이 로그인했을 때
+export const SUSPENDED_TITLE = "이 계정은 지금 쓸 수 없어요.";
+export const SUSPENDED_ALERTS = "어르신께 가는 알림도 멈춰 있어요.";
+export const SUSPENDED_WHAT_TO_DO = "다시 쓰시려면 처음 계정을 만들어 드린 분께 연락해 주세요.";

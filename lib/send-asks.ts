@@ -84,9 +84,17 @@ export async function sendDueAsks(
     .select("id, operator_id, call_name, contact_time, status, paused_month")
     .in("status", ["active", "paused_month"]);
   if (elderError) throw elderError;
+  // S23: 정지된 발신인의 어르신에게는 보내지 않는다 (줄이 있고 suspended_at이 찬 발신인)
+  const { data: suspendedRows, error: suspendedError } = await db
+    .from("operator_status")
+    .select("operator_id")
+    .not("suspended_at", "is", null);
+  if (suspendedError) throw suspendedError;
+  const suspended = new Set((suspendedRows ?? []).map((r) => String(r.operator_id)));
   // 아예 멈추신 분은 위에서 빠지고, 이번 달만 쉬시는 분은 쉰 달이 지났을 때만 (S14)
   const dueElders = (eldersData as ElderRow[]).filter(
     (e) =>
+      !suspended.has(String(e.operator_id)) &&
       statusOn(e, date) === "active" &&
       isDueNow(String(e.contact_time), nowMinutes),
   );

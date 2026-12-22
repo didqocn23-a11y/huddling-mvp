@@ -22,7 +22,8 @@ function isElderPath(pathname: string) {
 
 // 모든 주소에 들어가기 전에 실행된다.
 // 1) Supabase 로그인 상태(쿠키)를 새로 고친다.
-// 2) 로그인 안 한 사람이 운영자 화면에 오면 /login으로 보낸다.
+// 2) 로그인 안 한 사람이 발신인 화면에 오면 /login으로 보낸다.
+// 3) 정지된 발신인은 /suspended로 보낸다 (S23).
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
 
@@ -63,8 +64,28 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // S23 정지된 발신인: 로그인돼 있어도 발신인 화면을 막고 안내 화면으로 보낸다.
+  // 자기 정지 줄만 읽을 수 있다 (RLS). 못 읽으면 막지 않는다 [가정: DB 오류로 모두가 막히지 않게].
+  const path = request.nextUrl.pathname;
+  if (isLoggedIn && !isPublic && path !== SUSPENDED_PATH) {
+    const { data: status } = await supabase
+      .from("operator_status")
+      .select("suspended_at")
+      .eq("operator_id", String(data!.claims.sub))
+      .maybeSingle();
+    if (status?.suspended_at) {
+      if (request.method !== "GET") return new NextResponse(null, { status: 403 });
+      const url = request.nextUrl.clone();
+      url.pathname = SUSPENDED_PATH;
+      url.search = "";
+      return NextResponse.redirect(url);
+    }
+  }
+
   return response;
 }
+
+const SUSPENDED_PATH = "/suspended";
 
 export const config = {
   matcher: [
