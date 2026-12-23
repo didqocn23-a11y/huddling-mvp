@@ -35,14 +35,21 @@ self.addEventListener("notificationclick", (event) => {
     (async () => {
       const target = new URL(SENDER_PATH, self.location.origin).href;
       const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      // 열려 있는 '오늘' 화면이 있으면 앞으로 가져온다. 안 되면(휴대폰이 막으면) 새로 연다.
+      // 12/23 갤럭시 시험: 알림을 눌러도 화면이 안 열림 → 앞으로 가져오기가 실패해도 새로 열게 함
       for (const client of windows) {
         const url = new URL(client.url);
         if (url.pathname.startsWith(SENDER_PATH) && "focus" in client) {
-          await client.navigate(target).catch(() => {});
-          return client.focus();
+          try {
+            await client.navigate(target).catch(() => {});
+            await client.focus();
+            return;
+          } catch {
+            break;
+          }
         }
       }
-      return self.clients.openWindow(target);
+      await self.clients.openWindow(target);
     })(),
   );
 });
