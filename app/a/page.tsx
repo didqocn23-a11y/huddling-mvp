@@ -88,6 +88,10 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
         )}
         <p className="text-2xl font-bold">{elderHello(callName)}</p>
         <FamilyConsent sender={sender} />
+        {/* 동의 전이라도 도움 요청은 하실 수 있게 아래에 작게 (4-1 안전 먼저, 12/23 UX 검토) */}
+        <div className="mt-10 flex flex-col gap-6 border-t-2 pt-8">
+          <HelpButton sender={sender} />
+        </div>
       </section>
     );
   }

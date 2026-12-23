@@ -30,7 +30,7 @@ export const ELDER_ROWS = {
   notify_on_stop: { label: "멈추면 지정인 알림", columns: ["notify_on_stop"] },
   sender_label: { label: "내 이름", columns: ["sender_label"] },
   // 가족 모드만 보인다: 자녀 화면에서 어르신을 부르는 말 (예: 어머니, D35 2단계)
-  family_title: { label: "내가 부르는 말", columns: ["family_title"] },
+  family_title: { label: "평소 부르는 말", columns: ["family_title"] },
   marks: { label: "실험 표시", columns: ["age_band", "lives_alone", "vision_hearing"] },
 } as const;
 

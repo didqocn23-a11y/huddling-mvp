@@ -66,6 +66,7 @@ export function ElderRows({ elderId, values, shown, statusCell, hasGuardian, fam
               elderId={elderId}
               row={key}
               values={values}
+              family={family}
               onCancel={() => setOpen(null)}
               onSaved={(text, tellElder) => {
                 setOpen(null);
@@ -119,12 +120,14 @@ function RowEditor({
   elderId,
   row,
   values,
+  family,
   onCancel,
   onSaved,
 }: {
   elderId: string;
   row: ElderRowKey;
   values: ElderRowValues;
+  family: boolean;
   onCancel: () => void;
   onSaved: (text: string, tellElder: boolean) => void;
 }) {
@@ -139,7 +142,7 @@ function RowEditor({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-2">
-      <RowInput row={row} values={values} />
+      <RowInput row={row} values={values} family={family} />
       {error && <ErrorText small>{error}</ErrorText>}
       <div className="flex gap-2">
         <Button type="submit" disabled={busy}>
@@ -153,7 +156,15 @@ function RowEditor({
   );
 }
 
-function RowInput({ row, values }: { row: ElderRowKey; values: ElderRowValues }) {
+function RowInput({
+  row,
+  values,
+  family,
+}: {
+  row: ElderRowKey;
+  values: ElderRowValues;
+  family: boolean;
+}) {
   const label = ELDER_ROWS[row].label;
   switch (row) {
     case "call_name":
@@ -165,7 +176,14 @@ function RowInput({ row, values }: { row: ElderRowKey; values: ElderRowValues })
           aria-label={label}
           defaultValue={values[row]}
           placeholder={
-            row === "call_name" ? "예: 김순자" : row === "sender_label" ? "예: 이손수" : "예: 어머니"
+            row === "call_name"
+              ? "예: 김순자"
+              : row === "sender_label"
+                ? // 가족 모드: 어르신 화면에 "수진이에게"로 나오니 성 없이 (12/23 UX 검토)
+                  family
+                  ? "예: 수진 (성 없이)"
+                  : "예: 이손수"
+                : "예: 어머니, 엄마"
           }
           className={INPUT_CLASS}
           autoFocus

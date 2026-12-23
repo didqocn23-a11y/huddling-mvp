@@ -276,7 +276,7 @@ export const UNDO_DONE = "되돌렸어요. 다시 골라 주세요.";
 // '도와주세요'는 급할 때만 누르시게 했으니 여기서 권하지 않는다)
 export function undoNotAllowed(sender: Sender) {
   const who = senderWho(sender);
-  return `이미 ${who.to} 전해졌어요. ${who.subj} 전화로 여쭤볼 거예요.`;
+  return `이미 ${who.to} 전해졌어요. ${callBack(sender)}`;
 }
 
 // '도와주세요'를 언제 누르는지 (가이드라인 G14)
@@ -327,6 +327,7 @@ function senderSubject(sender: Sender) {
 }
 
 export function monthSenderCheck(sender: Sender) {
+  if (sender.family) return `${senderWho(sender).also} 봤어요`;
   return `${senderSubject(sender)} 확인했어요`;
 }
 
@@ -442,15 +443,21 @@ export function senderWho(sender: Sender) {
   return { to: `${name}께`, subj: `${name}${josa(name, "이", "가")}`, also: `${name}도` };
 }
 
+// 전화로 다시 여쭙는다는 말. 가족 사이는 가볍게 '전화 드릴 거예요' (12/23 UX 검토)
+function callBack(sender: Sender) {
+  const who = senderWho(sender);
+  return sender.family ? `${who.subj} 전화 드릴 거예요.` : `${who.subj} 전화로 여쭤볼 거예요.`;
+}
+
 // 가족 모드 처음 연결 뒤 한 번 (D35 2단계). 어르신이 아시고 괜찮다고 하셔야 물음이 간다 (D13).
 export function familyShareNote(sender: Sender) {
   return `여기서 누르신 답은 ${senderWho(sender).also} 같이 봐요.`;
 }
-export const FAMILY_SHARE_SAFE = "돈 액수와 계좌는 묻지 않아요.";
+export const FAMILY_SHARE_SAFE = "돈 액수, 계좌, 비밀번호는 절대 묻지 않아요.";
 export function familyShareNo(sender: Sender) {
-  return `싫으시면 누르지 마시고 ${senderWho(sender).to} 말씀해 주세요.`;
+  return `싫으시면 ${senderWho(sender).to} 말씀해 주세요.`;
 }
-export const FAMILY_SHARE_OK = "괜찮아요";
+export const FAMILY_SHARE_OK = "네, 알겠어요";
 
 export function stoppedNote(sender: Sender) {
   return `알림을 멈췄어요. 다시 받고 싶으시면 ${senderWho(sender).to} 말씀해 주세요.`;
@@ -519,8 +526,9 @@ export const TODO_HELP = "도와 달라고 하셨어요";
 // 가족 모드면 자녀가 부르는 말로 (예: "→ 바로 어머니께 전화 드리기", D35 2단계)
 export function helpNoGuardian(familyTitle: string | null) {
   const ask = '"무슨 일 있으세요? 지금 도와드릴까요?"';
+  // 가족 모드: 호칭+조사가 어색해지지 않게 호칭 없이 (12/23 UX 검토)
   return familyTitle
-    ? `→ 바로 ${familyTitle}께 전화 드리기: ${ask}`
+    ? '→ 바로 전화 드리기: "무슨 일 있으세요? 어디 불편하세요?"'
     : `→ 바로 어르신께 전화로 여쭙기: ${ask}`;
 }
 
@@ -688,7 +696,7 @@ export type MonthAnswer = (typeof MONTH_END_BUTTONS)[number]["answer"];
 export const MONTH_END_ITEM_LABEL = "고지서·연락";
 export function monthEndThanks(answer: MonthAnswer, sender: Sender) {
   if (answer === "none") return "알려 주셔서 고마워요. 다음 달에 또 여쭤볼게요.";
-  return `알려 주셔서 고마워요. ${senderWho(sender).subj} 전화로 여쭤볼 거예요.`;
+  return `알려 주셔서 고마워요. ${callBack(sender)}`;
 }
 
 // 발신인 '지금 할 일' (S20)
