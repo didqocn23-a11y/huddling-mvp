@@ -495,9 +495,9 @@ export const SMS_OPEN = "문자 보내기";
 export const SMS_COPY = "문안 복사";
 export const SMS_COPIED = "✓ 복사했어요";
 export const SMS_COPY_FAILED = "복사하지 못했어요. 번호와 문안을 직접 옮겨 주세요.";
-export const SMS_MARK_SENT = "보냈어요";
+export const SMS_MARK_SENT = "보냈다고 적기"; // 앱은 적기만 한다 (D22, 12/23 사용자·UX 검토)
 export const SMS_MARKING = "적는 중…";
-export const smsSentNote = (time: string) => `✓ 보냄으로 적었어요 (${time})`;
+export const smsSentNote = (time: string) => `✓ 보냈다고 적었어요 (${time})`;
 export const SMS_UNDO = "아직 안 보냈어요";
 export const SMS_UNDO_TOO_LATE = "오늘 적은 것만 되돌릴 수 있어요.";
 export const HELP_HANDLED = "확인함";
