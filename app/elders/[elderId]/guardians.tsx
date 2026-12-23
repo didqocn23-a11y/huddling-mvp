@@ -112,7 +112,11 @@ export async function GuardiansSection({ elder }: { elder: Elder }) {
                     </span>
                   </div>
                   <GuardianConsent guardianId={guardian.id} consentDate={guardian.consent_date} />
-                  <GuardianDelete guardianId={guardian.id} name={guardian.call_name} />
+                  <GuardianDelete
+                    guardianId={guardian.id}
+                    name={guardian.call_name}
+                    last={guardians.length === 1}
+                  />
                 </li>
               );
             })}

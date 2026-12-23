@@ -820,8 +820,8 @@ export const SUSPENDED_WHAT_TO_DO = "다시 쓰시려면 처음 계정을 만들
 
 // 지정인 한 명 빼기 (12/23 보안 검토)
 export const GUARDIAN_DELETE = "이 지정인 빼기";
-export const GUARDIAN_DELETE_CONFIRM = "빼기";
-export const GUARDIAN_DELETE_CANCEL = "그만두기";
+// 버튼 순서·취소 말은 '기록 전부 지우기'(S22)와 같게. 누구를 빼는지 버튼에도 (12/23 UX 검토)
+export const guardianDeleteConfirm = (name: string) => `${name}님 빼기`;
 export function guardianDeleteWarn(name: string) {
-  return `${name}님을 빼면 전화번호와 이분께 보낸 문자 기록이 지워져요. 되돌릴 수 없어요.`;
+  return `${name}님을 빼면 전화번호와 이분께 보낸 문자 기록이 지워지고, 되돌릴 수 없어요.`;
 }
