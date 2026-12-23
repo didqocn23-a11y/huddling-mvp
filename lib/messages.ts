@@ -41,6 +41,7 @@ const GUARDIAN_ASK = "오늘 안부 전화 한번 부탁드려요.";
 // 도와주세요는 급한 정도가 다르다 (12/24 UX 검토). 발신인이 늦게 보낼 수 있어 '지금' 대신
 const GUARDIAN_HELP_ASK = "되도록 빨리 전화 한번 부탁드려요.";
 const GUARDIAN_ASK_URGENT = "오늘 꼭 전화 한번 부탁드려요.";
+// 지정인 문자는 '님'을 붙여 쓴다 (화면은 띄어 씀). 지정인은 문자만 받아 섞여 보이지 않는다 (12/24 사용자 결정)
 const guardianHeader = (elderName: string) => `<${elderName}님 통장안부>`;
 
 // [미납 확인] 지정인 1차·2차 (PRD 3장 지정인 문자 표 첫 줄)
