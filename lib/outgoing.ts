@@ -112,6 +112,16 @@ export function buildAskD1Previews(input: {
         }
         return { item, ...occ, reask: true };
       }),
+      // D+14 어르신께 다시 (S19, PRD 3장 시점표): 아직 '아직 안 나갔어요'·'모르겠어요'로 남은 회차만.
+      // 답이 없는 회차는 '답 없음' 갈래라 다시 묻지 않는다 (PRD: 그 뒤엔 마지막 날 질문만).
+      ...elderItems.map((item) => {
+        const occ = occurrenceForDay(item, input.date, TIMELINE.guardianSecond, input.holidays);
+        if (!occ) return null;
+        const key = `${item.id}|${occ.dueDate}`;
+        if (input.locked?.has(`${input.date}|${key}`)) return { item, ...occ, reask: true };
+        if (input.date < input.today) return null;
+        return known.get(key) === "unpaid" ? { item, ...occ, reask: true } : null;
+      }),
     ]
       .filter((x) => x !== null)
       .sort((a, b) => a.dueDate.localeCompare(b.dueDate));

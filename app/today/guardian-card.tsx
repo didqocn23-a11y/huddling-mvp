@@ -20,6 +20,7 @@ export type GuardianCardProps = {
   text: string; // 윗줄: 누가 · 무엇 · 언제 — 어르신 말씀 · 7일째
   smsText: string; // 보낼 문자 (서버가 만든 것)
   warning?: string; // 맨 위에 먼저 보일 사실 (S18: 알림이 안 닿는 중이면)
+  urgent?: boolean; // 25·45일째 '급해요' (S19): 테두리를 더 굵게
   guardians: HelpGuardian[];
 };
 
@@ -33,6 +34,7 @@ export function GuardianCard({
   text,
   smsText,
   warning,
+  urgent,
   guardians,
 }: Omit<GuardianCardProps, "key">) {
   const { busy, error, run } = useAction();
@@ -41,7 +43,7 @@ export function GuardianCard({
   return (
     <div
       data-testid="guardian-card"
-      className="flex flex-col gap-3 rounded border-2 border-black p-3"
+      className={`flex flex-col gap-3 rounded border-black p-3 ${urgent ? "border-4" : "border-2"}`}
     >
       {warning && <p className="font-bold">{warning}</p>}
       <Link

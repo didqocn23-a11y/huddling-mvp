@@ -8,7 +8,7 @@ export const PRESS_AGAIN = "다시 눌러 주세요.";
 export const CONNECTION_LOST = "연결이 잠시 끊겼어요. 다시 눌러 주세요.";
 // 지정인 문안에는 금액·잔액·계좌 칸이 없다 (지킬 것 1).
 
-import { dayOfMonth, formatKoreanMonth, formatKoreanMonthDay } from "./dates";
+import { formatKoreanMonth, formatKoreanMonthDay } from "./dates";
 import { addDays } from "./schedule";
 
 type GuardianNoticeInput = {
@@ -35,6 +35,7 @@ export function paymentLabel(
 // 지정인 문자는 습니다체와 해요체를 섞는다: 알리는 문장은 '습니다', 부탁은 '해요' (12/15 사용자·UX 검토).
 // 처음 받는 분께 사실은 무게 있게, 부탁은 부드럽게.
 const GUARDIAN_ASK = "오늘 안부 전화 한번 부탁드려요.";
+const GUARDIAN_ASK_URGENT = "오늘 꼭 전화 한번 부탁드려요.";
 const guardianHeader = (elderName: string) => `<${elderName}님 통장안부>`;
 
 // [미납 확인] 지정인 1차·2차 (PRD 3장 지정인 문자 표 첫 줄)
@@ -48,11 +49,12 @@ export function guardianNoReplyNotice(elderName: string, days: number) {
   ].join("\n");
 }
 
-export function guardianUnpaidNotice(input: GuardianNoticeInput) {
+// 25·45일째는 "급해요." + "오늘 꼭 전화 한번 부탁드려요." (PRD 3장 표, S19)
+export function guardianUnpaidNotice(input: GuardianNoticeInput & { urgent?: boolean }) {
   return [
     guardianHeader(input.elderName),
-    `${input.elderName}님이 챙겨 달라고 해 두신 ${paymentLabel(input)}이 ${input.days}일째 확인되지 않았습니다.`,
-    GUARDIAN_ASK,
+    `${input.urgent ? "급해요. " : ""}${input.elderName}님이 챙겨 달라고 해 두신 ${paymentLabel(input)}이 ${input.days}일째 확인되지 않았습니다.`,
+    input.urgent ? GUARDIAN_ASK_URGENT : GUARDIAN_ASK,
   ].join("\n");
 }
 
@@ -234,9 +236,9 @@ export const ANSWER_SENDING = "알려 드리는 중…";
 // 답을 받으면 (PRD 3장). 조언·훈계는 하지 않는다.
 export const PAID_THANKS = "네, 알겠어요. 고맙습니다. 좋은 하루 보내세요.";
 
-// "○일에 다시 여쭤볼게요": 다시 묻는 날이 이미 지났으면 날짜 없이
+// "12월 24일에 다시 여쭤볼게요" (S19: 3일째 → 14일째 → 마지막 날 중 가장 가까운 날, 날짜는 달까지 2-9)
 function askAgainWhen(askAgainDate: string | null) {
-  return askAgainDate ? `${dayOfMonth(askAgainDate)}일에` : "며칠 뒤에";
+  return askAgainDate ? `${formatKoreanMonthDay(askAgainDate)}에` : "며칠 뒤에";
 }
 
 export function unpaidThanks(askAgainDate: string | null) {
@@ -536,6 +538,14 @@ export function todoAskUnpaid(itemName: string) {
 }
 // 7일째(2주를 고르셨으면 14일째) 지정인 문자 (S17, 12/15 UX 검토)
 export const todoDays = (days: number) => `${days}일째`;
+// S19 단계 (12/23 UX 검토): 25·45일째는 맨 앞에 "급해요 ·", 끝에 단계
+export const TODO_URGENT_PREFIX = "급해요 · ";
+export function todoStage(days: number, s: { second: boolean; last: boolean }) {
+  return `${days}일째${s.second ? " · 두 번째" : ""}${s.last ? " · 마지막" : ""}`;
+}
+export function todoNoMoreSms(itemName: string) {
+  return `→ 앱이 보낼 문자는 여기까지예요. 전화로 여쭙기: "${itemName} 내셨는지, 도와드릴 게 있는지"`;
+}
 export const TODO_GUARDIAN_DO = "→ 지정인께 안부 전화 부탁 문자 보내기";
 export const TODO_GUARDIAN_ONE_LEFT = "한 분 남았어요";
 export const TODO_GUARDIAN_STOP_DO = "→ 지정인께 알림을 끄셨다고 문자 보내기";

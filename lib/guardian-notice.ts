@@ -34,6 +34,48 @@ export function guardianNoticeDue(
   return { due, days };
 }
 
+// S19: 해결되지 않으면 단계마다 다시 (PRD 3장 시점표, 12/23 UX 검토·사용자 '추천으로 해').
+// 단계 = 첫 알림 날(7/14일), 14일, 25일(급해요), 45일(급해요, 마지막). 2주를 고르셨으면 14일째가 첫 번째.
+// 발신인 일 줄이기: 회차마다 칸은 하나(앞 단계를 안 보냈으면 그날 것으로 바뀜),
+// 그 단계 날 앞 7일 안에 이미 보낸 지정인은 그 단계를 건너뛴다.
+export const UNPAID_LATER_STAGES = [TIMELINE.guardianSecond, TIMELINE.urgent, 45] as const;
+export const NOTICE_GAP_DAYS = 7;
+
+export type SentNotice = { guardian_id: string; send_date: string };
+
+export function unpaidNotice(
+  occurrence: { state: string; d0: string },
+  elder: GuardianNoticeElder,
+  today: string,
+  sent: SentNotice[], // 이 회차에 보낸 지정인 문자 (보냄)
+) {
+  const { due, days } = guardianNoticeDue(occurrence, elder, today);
+  const stages = [
+    elder.first_notice_days,
+    ...UNPAID_LATER_STAGES.filter((d) => d > elder.first_notice_days),
+  ];
+  const stage = [...stages].reverse().find((d) => d <= days) ?? stages[0];
+  const stageDate = addDays(occurrence.d0, stage);
+  const gapFrom = addDays(stageDate, -NOTICE_GAP_DAYS);
+  // 이 단계에 이미 보낸 것으로 보는가 (단계 날 앞 7일 안에 보냈으면 같은 단계로 친다)
+  const doneFor = (guardianId: string) =>
+    sent.some((m) => m.guardian_id === guardianId && m.send_date > gapFrom);
+  const last = UNPAID_LATER_STAGES[UNPAID_LATER_STAGES.length - 1];
+  return {
+    due,
+    days,
+    stage,
+    urgent: stage >= TIMELINE.urgent,
+    last: stage === last,
+    // '두 번째'는 이 단계 전에 실제로 보낸 것이 있을 때만 (14일째)
+    second:
+      stage === TIMELINE.guardianSecond &&
+      stage !== elder.first_notice_days &&
+      sent.some((m) => m.send_date <= gapFrom),
+    doneFor,
+  };
+}
+
 // 아예 멈추셨다고 알릴 때인가: '아예 멈춤' + 지정인에게 알리기 '예' + 멈춘 날부터 7일 안
 export function stopNoticeDue(
   elder: { status: string; stopped_at: string | null; notify_on_stop: boolean },

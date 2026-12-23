@@ -15,8 +15,8 @@ import {
 import {
   GUARDIAN_STOPPED_KIND,
   GUARDIAN_UNPAID_KIND,
-  guardianNoticeDue,
   stopNoticeDue,
+  unpaidNotice,
 } from "@/lib/guardian-notice";
 import { nowTimeKst, toKstDate, todayKst } from "@/lib/dates";
 import { GUARDIAN_NO_REPLY_KIND } from "@/lib/guardian-notice";
@@ -151,7 +151,19 @@ export async function markUnpaidGuardianSent(
   if (!elder || !item) return { status: "error", message: OCC_NOT_FOUND };
 
   const today = todayKst();
-  const { due, days } = guardianNoticeDue(occ, elder, today);
+  // 이 회차에 이미 보낸 지정인 문자 (단계 계산, S19)
+  const { data: sentRows, error: sentError } = await supabase
+    .from("message_occurrences")
+    .select("messages!inner(guardian_id, send_date, kind, status)")
+    .eq("occurrence_id", occurrenceId)
+    .eq("messages.kind", GUARDIAN_UNPAID_KIND)
+    .eq("messages.status", "sent");
+  if (sentError) return { status: "error", message: withCode(SAVE_FAILED, sentError) };
+  const sent = (sentRows ?? [])
+    .map((r) => one(r.messages) as { guardian_id: string | null; send_date: string } | null)
+    .filter((m): m is { guardian_id: string; send_date: string } => Boolean(m?.guardian_id));
+  const notice = unpaidNotice(occ, elder, today, sent);
+  const { due, days } = notice;
   if (!due || !elder.sample_consent_date) {
     return {
       status: "error",
@@ -168,15 +180,8 @@ export async function markUnpaidGuardianSent(
     .maybeSingle();
   if (!guardian) return { status: "error", message: "동의한 지정인이 아니에요." };
 
-  // 이미 '보냄'을 눌렀으면 다시 남기지 않는다
-  const { data: already } = await supabase
-    .from("message_occurrences")
-    .select("messages!inner(id)")
-    .eq("occurrence_id", occurrenceId)
-    .eq("messages.kind", GUARDIAN_UNPAID_KIND)
-    .eq("messages.guardian_id", guardianId)
-    .limit(1);
-  if (already && already.length > 0) {
+  // 이 단계에 이미 '보냄'을 눌렀으면 다시 남기지 않는다
+  if (notice.doneFor(guardianId)) {
     refresh();
     return { status: "saved" };
   }
@@ -188,6 +193,7 @@ export async function markUnpaidGuardianSent(
     itemName: item.name,
     hideItemName: elder.hide_item_name,
     days,
+    urgent: notice.urgent,
   });
   if (findForbidden(body).length > 0) {
     return { status: "error", message: "문안에 쓰면 안 되는 말이 있어요." };

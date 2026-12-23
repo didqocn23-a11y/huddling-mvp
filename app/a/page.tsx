@@ -25,7 +25,7 @@ import {
   stoppedNote,
 } from "@/lib/messages";
 import { formatKoreanMonthDay, todayKst } from "@/lib/dates";
-import { addDays, TIMELINE } from "@/lib/schedule";
+import { nextAskAfterUnpaid } from "@/lib/schedule";
 import { ELDER_NOTE } from "@/components/elder-ui";
 import { buildMonthSummary, type MonthData } from "@/lib/month-summary";
 import { MonthSummaryView } from "./month-summary";
@@ -151,7 +151,6 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
       ? undefined
       : ((monthRows ?? []) as MonthCheckRow[]).find((m) => m.answer === null);
   const queue: QueueQuestion[] = pending.map((q) => {
-    const askAgain = addDays(q.d0, TIMELINE.askAgain);
     return {
       type: "occurrence" as const,
       occurrenceId: q.occurrence_id,
@@ -161,7 +160,7 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
         today,
       ),
       itemLabel: `${formatKoreanMonthDay(q.d0)} ${q.item_name}`,
-      askAgainDate: askAgain > today ? askAgain : null,
+      askAgainDate: nextAskAfterUnpaid(q.d0, today),
     };
   });
   if (monthCheck) {

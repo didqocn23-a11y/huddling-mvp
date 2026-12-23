@@ -8,8 +8,8 @@ import { MonthCheckCard, type MonthCheckCardProps } from "./month-check-card";
 import {
   GUARDIAN_STOPPED_KIND,
   GUARDIAN_UNPAID_KIND,
-  guardianNoticeDue,
   stopNoticeDue,
+  unpaidNotice,
 } from "@/lib/guardian-notice";
 import { ASK_KINDS } from "@/lib/outgoing";
 import {
@@ -39,8 +39,10 @@ import {
   TODO_STOP_NO_GUARDIAN,
   TODO_STOPPED_SHORT,
   replyLabel,
-  todoDays,
   todoNoGuardian,
+  todoNoMoreSms,
+  todoStage,
+  TODO_URGENT_PREFIX,
   TODO_NONE,
   TODO_NOT_DELIVERED,
   TODO_PUSH_OFF_BLOCKED,
@@ -347,32 +349,39 @@ export async function TodoNow() {
       const said = `${what}${latest ? ` — ${replyLabel(latest.kind, latest.reason, latest.source)}` : ""}${mark}`;
       let todo = latest?.kind === "unknown" ? todoAskUnknown(itemName) : todoAskUnpaid(itemName);
 
-      // 7일째(2주면 14일째)부터: 정해 두신 분께 안부 전화 부탁 문자 (S17). 한 회차 한 칸.
+      // 7일째(2주면 14일째)부터: 정해 두신 분께 안부 전화 부탁 문자 (S17).
+      // 해결되지 않으면 14·25·45일째 다시 (S19). 한 회차 한 칸, 그 단계에 안 보낸 지정인이 있을 때만.
       const elder = elderById.get(o.elder_id);
-      const notice = elder ? guardianNoticeDue(o, elder, today) : { due: false, days: 0 };
-      if (elder && item && notice.due) {
+      const sentList = (
+        (o.message_occurrences ?? []) as { messages: LinkedMessage | LinkedMessage[] | null }[]
+      )
+        .flatMap((mo) => many(mo.messages))
+        .filter((m) => m.kind === GUARDIAN_UNPAID_KIND && m.guardian_id && m.status === "sent");
+      const notice = elder
+        ? unpaidNotice(
+            o,
+            elder,
+            today,
+            sentList.map((m) => ({ guardian_id: m.guardian_id as string, send_date: m.send_date })),
+          )
+        : null;
+      if (elder && item && notice?.due) {
         const consented = (guardians.data ?? []).filter((g) => g.elder_id === o.elder_id);
         if (elder.sample_consent_date && consented.length > 0) {
-          const sent = new Map(
-            (
-              (o.message_occurrences ?? []) as {
-                messages: LinkedMessage | LinkedMessage[] | null;
-              }[]
-            )
-              .flatMap((mo) => many(mo.messages))
-              .filter(
-                (m) => m.kind === GUARDIAN_UNPAID_KIND && m.guardian_id && m.status === "sent",
-              )
-              .map((m) => [m.guardian_id as string, m.sent_at]),
-          );
-          // 모두 보냈으면 원래 줄로 돌아간다
-          if (consented.some((g) => !sent.has(g.id))) {
+          // 모두 보냈으면 원래 줄로 돌아간다 (마지막 단계 뒤면 할 일을 바꾼다)
+          if (consented.some((g) => !notice.doneFor(g.id))) {
+            const lastSent = new Map(
+              sentList
+                .filter((m) => notice.doneFor(m.guardian_id as string))
+                .map((m) => [m.guardian_id as string, m.sent_at]),
+            );
             guardianCards.push({
               key: o.id,
               about: { kind: "unpaid", occurrenceId: o.id },
               elderId: o.elder_id,
+              urgent: notice.urgent,
               doText: TODO_GUARDIAN_DO,
-              text: `${said} · ${todoDays(notice.days)}`,
+              text: `${notice.urgent ? TODO_URGENT_PREFIX : ""}${said} · ${todoStage(notice.days, notice)}`,
               smsText: guardianUnpaidNotice({
                 elderName: elder.call_name,
                 d0: o.d0,
@@ -380,11 +389,13 @@ export async function TodoNow() {
                 itemName: item.name,
                 hideItemName: elder.hide_item_name,
                 days: notice.days,
+                urgent: notice.urgent,
               }),
-              guardians: consented.map((g) => guardianRow(g, sent.get(g.id))),
+              guardians: consented.map((g) => guardianRow(g, lastSent.get(g.id))),
             });
             continue;
           }
+          if (notice.last) todo = todoNoMoreSms(itemName);
         } else {
           todo = todoNoGuardian(notice.days);
         }
@@ -496,7 +507,8 @@ export async function TodoNow() {
       {helpCards.map((card) => (
         <HelpCard key={card.helpRequestId} {...card} />
       ))}
-      {guardianCards.map((card) => (
+      {/* 급해요(25·45일째) 칸은 도와주세요 바로 아래 (S19, 12/23 UX 검토) */}
+      {[...guardianCards.filter((c) => c.urgent), ...guardianCards.filter((c) => !c.urgent)].map((card) => (
         <GuardianCard {...card} key={card.key} />
       ))}
       {monthCards.map((card) => (
