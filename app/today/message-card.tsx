@@ -97,7 +97,7 @@ export function MessageCard(props: Props) {
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span>
-          <span className="font-medium">{props.elderName}님</span> · {props.sendTime}에 나감{" "}
+          <span className="font-medium">{props.elderName} 님</span> · {props.sendTime}에 나감{" "}
           <StatusBadge status={props.status} sentAt={props.sentAt} failReason={props.failReason} />
         </span>
         <span className="text-sm text-gray-600">{props.itemsLabel}</span>

@@ -82,7 +82,7 @@ async function ElderList() {
               href={`/elders/${elder.id}`}
               className="flex justify-between p-3 hover:bg-gray-50"
             >
-              <span className="font-medium">{elder.call_name}님</span>
+              <span className="font-medium">{elder.call_name} 님</span>
               <span className="text-gray-600">
                 {maskPhone(elder.phone)} · {STATUS_LABELS[statusOn(elder, today)] ?? elder.status}
               </span>

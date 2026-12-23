@@ -96,7 +96,7 @@ export async function GuardiansSection({ elder }: { elder: Elder }) {
                 <li key={guardian.id} className="flex flex-col gap-2 p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span>
-                      <span className="font-medium">{guardian.call_name}님</span> ·{" "}
+                      <span className="font-medium">{guardian.call_name} 님</span> ·{" "}
                       {relationLabel(guardian.relation)} · {maskPhone(guardian.phone)}
                     </span>
                     <span

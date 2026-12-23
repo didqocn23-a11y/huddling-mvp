@@ -51,7 +51,7 @@ export function MonthSummaryView({
                   {MARK[r.status]} {formatKoreanMonthDay(r.d0)} {r.name}
                 </span>
                 <span>
-                  {monthStatusText(r.status, r.d0, summary.today)}
+                  {monthStatusText(r.status, r.d0, summary.today, sender)}
                   {r.bySender && ` (${monthSenderCheck(sender)})`}
                 </span>
               </li>

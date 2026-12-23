@@ -11,7 +11,7 @@ export const NEED_SAMPLE_CONSENT =
 
 export const RELATIONS = [
   { value: "spouse", label: "배우자" },
-  { value: "sibling", label: "형제" },
+  { value: "sibling", label: "형제자매" },
   { value: "friend", label: "친구" },
   { value: "child", label: "자녀" },
   { value: "other", label: "그 밖" },

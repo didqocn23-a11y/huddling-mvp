@@ -66,7 +66,7 @@ async function ElderDetail({ elderId }: { elderId: string }) {
 
   return (
     <>
-      <h1 className="text-xl font-bold">{elder.call_name}님</h1>
+      <h1 className="text-xl font-bold">{elder.call_name} 님</h1>
       <ElderRows
         elderId={elder.id}
         values={{

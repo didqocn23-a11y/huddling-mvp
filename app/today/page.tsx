@@ -310,7 +310,7 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
         확인 대상: 진행 중 어르신 {activeElders.length}분 · 켜진 항목{" "}
         {activeItems.length}개
         {activeItems.length === 0 &&
-          " — 어르신 화면에서 항목을 넣거나 켜 주세요"}
+          " — 어르신 목록에서 어르신을 골라 항목을 넣거나 켜 주세요"}
       </p>
     </section>
   );
