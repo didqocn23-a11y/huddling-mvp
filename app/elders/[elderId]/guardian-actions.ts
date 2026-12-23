@@ -163,3 +163,26 @@ export async function saveSampleConsent(
   refresh();
   return { status: "saved" };
 }
+
+// 지정인 한 명을 뺀다 (12/23 보안 검토). 제3자라 동의를 거두면 번호를 지운다.
+// 그 지정인에게 보낸 문자 기록도 같이 지워진다 (DB가 이어서 지움).
+export async function deleteGuardian(guardianId: string): Promise<SimpleState> {
+  const access = await requireUser({ value: guardianId, badMessage: "볼 수 없는 지정인이에요." });
+  if (!access.ok) return { status: "error", message: access.message };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("guardians")
+    .delete()
+    .eq("id", guardianId)
+    .select("id");
+  if (error) {
+    return { status: "error", message: withCode("빼지 못했어요. 잠시 뒤에 다시 시도해 주세요.", error) };
+  }
+  if (!data || data.length === 0) {
+    return { status: "error", message: "이미 빠졌거나 볼 수 없는 지정인이에요." };
+  }
+
+  refresh();
+  return { status: "saved" };
+}

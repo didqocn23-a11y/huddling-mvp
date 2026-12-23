@@ -5,6 +5,7 @@ import { maskPhone } from "@/lib/elders";
 import { canNotify, MAX_GUARDIANS, NEED_SAMPLE_CONSENT, relationLabel } from "@/lib/guardians";
 import { createGuardian } from "./guardian-actions";
 import { GuardianConsent } from "./guardian-consent";
+import { GuardianDelete } from "./guardian-delete";
 import { GuardianForm } from "./guardian-form";
 import { SampleConsent } from "./sample-consent";
 import { ErrorText } from "@/components/ui";
@@ -111,6 +112,7 @@ export async function GuardiansSection({ elder }: { elder: Elder }) {
                     </span>
                   </div>
                   <GuardianConsent guardianId={guardian.id} consentDate={guardian.consent_date} />
+                  <GuardianDelete guardianId={guardian.id} name={guardian.call_name} />
                 </li>
               );
             })}

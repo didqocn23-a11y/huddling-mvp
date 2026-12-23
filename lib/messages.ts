@@ -817,3 +817,11 @@ export const adminCount = (n: number) => `${n}명`;
 export const SUSPENDED_TITLE = "이 계정은 지금 쓸 수 없어요.";
 export const SUSPENDED_ALERTS = "어르신께 가는 알림도 멈춰 있어요.";
 export const SUSPENDED_WHAT_TO_DO = "다시 쓰시려면 처음 계정을 만들어 드린 분께 연락해 주세요.";
+
+// 지정인 한 명 빼기 (12/23 보안 검토)
+export const GUARDIAN_DELETE = "이 지정인 빼기";
+export const GUARDIAN_DELETE_CONFIRM = "빼기";
+export const GUARDIAN_DELETE_CANCEL = "그만두기";
+export function guardianDeleteWarn(name: string) {
+  return `${name}님을 빼면 전화번호와 이분께 보낸 문자 기록이 지워져요. 되돌릴 수 없어요.`;
+}

@@ -1,8 +1,10 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { createHash } from "node:crypto";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { isUuid } from "@/lib/form";
 import { notifySenderOfHelp } from "@/lib/sender-push";
 import {
@@ -37,10 +39,21 @@ export async function connectWithCode(
   }
 
   const token = newDeviceToken();
-  const supabase = await createClient();
+  // 틀린 횟수를 접속마다 따로 센다 (12/23 보안 검토). 주소는 바꾼 값(해시)만 넘기고 저장한다.
+  // 휴대폰이 값을 속이지 못하게 서버 열쇠로만 부른다.
+  const h = await headers();
+  const ip = (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip") || "unknown";
+  const clientHash = createHash("sha256").update(`connect:${ip}`).digest("hex");
+  let supabase;
+  try {
+    supabase = createAdminClient();
+  } catch {
+    return { status: "error", message: CONNECT_ERRORS.failed };
+  }
   const { data, error } = await supabase.rpc("connect_elder", {
     p_code: code,
     p_token_hash: hashDeviceToken(token),
+    p_client_hash: clientHash,
   });
 
   if (error) {

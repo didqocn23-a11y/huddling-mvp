@@ -26,7 +26,14 @@ export async function POST(request: Request) {
 
   try {
     const summary = await sendDueAsks(db);
-    return Response.json(summary);
+    // 하루 한 번(한국 시간 새벽 3시대 첫 실행) 오래된 기록을 지운다 (12/23 보안 검토). 실패해도 보내기는 그대로
+    let purged: unknown = null;
+    const kst = new Date(Date.now() + 9 * 60 * 60 * 1000);
+    if (kst.getUTCHours() === 3 && kst.getUTCMinutes() < 10) {
+      const { data, error: purgeError } = await db.rpc("purge_old_records", { p_days: 120 });
+      purged = purgeError ? { error: purgeError.code ?? "unknown" } : data;
+    }
+    return Response.json({ ...summary, purged });
   } catch (e) {
     const code = (e as { code?: string })?.code ?? "unknown";
     return Response.json({ error: "send_failed", code }, { status: 500 });
