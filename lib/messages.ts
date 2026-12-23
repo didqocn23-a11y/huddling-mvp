@@ -178,6 +178,8 @@ export const ELDER_PRESS_LATER = "잠시 뒤에 다시 눌러 주세요.";
 // 연결 코드 넣기
 export const CONNECT_LABEL = "연결 코드 6자리를 넣어 주세요";
 export const CONNECT_BUTTON = "연결하기";
+// 발신인 어르신 상세: 휴대폰이 연결된 뒤에는 코드 안내를 접어 둔다 (12/23 UX 검토)
+export const CONNECT_ANOTHER = "다른 휴대폰 연결하기 ▾";
 export const CONNECT_SENDING = "연결하는 중…";
 export const CONNECT_WHO_GIVES =
   "6자리 숫자는 가족이나 복지관 담당자처럼 통장안부를 함께 챙겨 드리는 분이 알려 드려요.";
@@ -557,7 +559,9 @@ export function todoNoMoreSms(itemName: string) {
 }
 export const TODO_GUARDIAN_DO = "→ 지정인께 안부 전화 부탁 문자 보내기";
 // 모두 보냈으면 그날 안에는 칸을 회색으로 남긴다 (12/23 UX 검토)
-export const TODO_GUARDIAN_DONE = "✓ 오늘 보냈어요. 잘못 적었으면 [아직 안 보냈어요]";
+export const TODO_GUARDIAN_DONE = "오늘 보냈어요";
+// 할 일 없는 줄(답 기다림 등)을 묶은 접힌 줄 (12/23 PM·UX 검토)
+export const todoWaitingFold = (n: number) => `기다리는 중 ${n}건 ▾`;
 export const TODO_GUARDIAN_ONE_LEFT = "한 분 남았어요";
 export const TODO_GUARDIAN_STOP_DO = "→ 지정인께 알림을 끄셨다고 문자 보내기";
 export const TODO_STOP_NO_GUARDIAN = "동의 전이라 문자 안 보냄";

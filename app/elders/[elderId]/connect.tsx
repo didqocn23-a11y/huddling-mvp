@@ -4,6 +4,7 @@ import { CreateCodeButton, RevokeButton, TestPushButton } from "./connect-button
 import { ErrorText } from "@/components/ui";
 import { withCode } from "@/lib/form";
 import { formatDateTimeKst } from "@/lib/dates";
+import { CONNECT_ANOTHER } from "@/lib/messages";
 
 // 지금 접속한 사이트 주소 (예: http://localhost:3000, https://○○.vercel.app)
 async function getOrigin() {
@@ -51,9 +52,11 @@ export async function ConnectSection({ elderId }: { elderId: string }) {
   const code = codes?.[0];
   const appUrl = `${await getOrigin()}/a`;
 
-  return (
-    <section className="flex flex-col gap-3">
-      <h2 className="font-bold">어르신 휴대폰 연결</h2>
+  const hasDevice = Boolean(devices && devices.length > 0);
+
+  // 코드 안내·코드·만들기 버튼 (연결된 휴대폰이 있으면 아래에 접어 둔다, 12/23 UX 검토)
+  const codePart = (
+    <>
       <p className="text-sm text-gray-600">
         처음 만날 때 어르신 휴대폰 크롬에서{" "}
         <span data-testid="elder-app-url" className="font-mono">
@@ -62,68 +65,80 @@ export async function ConnectSection({ elderId }: { elderId: string }) {
         주소를 열고, 아래 코드 6자리를 함께 넣어 주세요. 연결되면 크롬 메뉴(⋮)에서 &lsquo;홈 화면에
         추가&rsquo;를 하고, 어르신 화면의 &lsquo;알림 받기&rsquo;를 눌러 허용해 주세요.
       </p>
+      {code && (
+        <div className="rounded border border-gray-300 p-3">
+          <p data-testid="connect-code" className="font-mono text-3xl tracking-[0.3em]">
+            {code.code}
+          </p>
+          <p className="text-sm text-gray-600">
+            {formatDateTimeKst(code.expires_at)}까지 · 한 번만 쓸 수 있어요
+          </p>
+        </div>
+      )}
+      <CreateCodeButton elderId={elderId} hasCode={Boolean(code)} />
+    </>
+  );
 
-      {codeError || deviceError || subError ? (
+  if (codeError || deviceError || subError) {
+    return (
+      <section className="flex flex-col gap-3">
+        <h2 className="font-bold">어르신 휴대폰 연결</h2>
         <ErrorText>
           {withCode("연결 정보를 불러오지 못했어요.", codeError ?? deviceError ?? subError)}
         </ErrorText>
-      ) : (
-        <>
-          {code && (
-            <div className="rounded border border-gray-300 p-3">
-              <p data-testid="connect-code" className="font-mono text-3xl tracking-[0.3em]">
-                {code.code}
-              </p>
-              <p className="text-sm text-gray-600">
-                {formatDateTimeKst(code.expires_at)}까지 · 한 번만 쓸 수 있어요
-              </p>
-            </div>
-          )}
-          <CreateCodeButton elderId={elderId} hasCode={Boolean(code)} />
+      </section>
+    );
+  }
 
-          <h3 className="font-medium">연결된 휴대폰</h3>
-          {devices && devices.length > 0 ? (
-            <ul
-              data-testid="device-list"
-              className="flex flex-col divide-y divide-gray-200 rounded border border-gray-300"
-            >
-              {devices.map((device, i) => {
-                const push = pushStatus(device.id);
-                return (
-                  <li key={device.id} className="flex items-start justify-between gap-2 p-3">
-                    <div className="flex flex-col gap-1">
-                      <span className="text-sm">
-                        휴대폰 {i + 1} · {formatDateTimeKst(device.created_at)} 연결
-                        {device.last_seen_at &&
-                          ` · 마지막으로 연 때 ${formatDateTimeKst(device.last_seen_at)}`}
-                      </span>
-                      <span
-                        data-testid="push-status"
-                        className={
-                          push === "on"
-                            ? "text-sm font-medium"
-                            : "text-sm font-medium"
-                        }
-                      >
-                        {push === "on"
-                          ? "알림 켜짐"
-                          : push === "gone"
-                            ? "알림 안 닿음 (시험 알림이 닿지 않았어요)"
-                            : "알림 안 닿음"}
-                      </span>
-                    </div>
-                    <div className="flex flex-col items-end gap-2">
-                      {push === "on" && <TestPushButton deviceId={device.id} />}
-                      <RevokeButton deviceId={device.id} />
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <p className="text-gray-600">아직 연결된 휴대폰이 없어요.</p>
-          )}
-        </>
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="font-bold">어르신 휴대폰 연결</h2>
+      {!hasDevice && codePart}
+
+      <h3 className="font-medium">연결된 휴대폰</h3>
+      {devices && devices.length > 0 ? (
+        <ul
+          data-testid="device-list"
+          className="flex flex-col divide-y divide-gray-200 rounded border border-gray-300"
+        >
+          {devices.map((device, i) => {
+            const push = pushStatus(device.id);
+            return (
+              <li key={device.id} className="flex items-start justify-between gap-2 p-3">
+                <div className="flex flex-col gap-1">
+                  <span className="text-sm">
+                    휴대폰 {i + 1} · {formatDateTimeKst(device.created_at)} 연결
+                    {device.last_seen_at &&
+                      ` · 마지막으로 연 때 ${formatDateTimeKst(device.last_seen_at)}`}
+                  </span>
+                  <span data-testid="push-status" className="text-sm font-medium">
+                    {push === "on"
+                      ? "알림 켜짐"
+                      : push === "gone"
+                        ? "알림 안 닿음 (시험 알림이 닿지 않았어요)"
+                        : "알림 안 닿음"}
+                  </span>
+                </div>
+                <div className="flex flex-col items-end gap-2">
+                  {push === "on" && <TestPushButton deviceId={device.id} />}
+                  <RevokeButton deviceId={device.id} />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="text-gray-600">아직 연결된 휴대폰이 없어요.</p>
+      )}
+
+      {hasDevice && (
+        // 코드를 막 만들었으면 펼친 채로 (코드가 보여야 한다)
+        <details open={Boolean(code)} className="flex flex-col gap-3">
+          <summary className="cursor-pointer list-none rounded border border-gray-400 px-3 py-2 active:bg-gray-200 [&::-webkit-details-marker]:hidden">
+            {CONNECT_ANOTHER}
+          </summary>
+          <div className="mt-3 flex flex-col gap-3">{codePart}</div>
+        </details>
       )}
     </section>
   );

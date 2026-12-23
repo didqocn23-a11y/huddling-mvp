@@ -24,9 +24,6 @@ export default function TodayPage({ searchParams }: PageProps<"/today">) {
       <header className="order-1 flex items-center justify-between">
         <h1>오늘</h1>
         <nav className="flex gap-2">
-          <Link href="/metrics" className="rounded border border-gray-400 px-3 py-1 text-sm">
-            {METRICS_TITLE}
-          </Link>
           <Link href="/elders" className="rounded border border-gray-400 px-3 py-1 text-sm">
             어르신 목록
           </Link>
@@ -62,6 +59,10 @@ async function SignedInBar() {
       <p>
         로그인됨: <span>{user.email}</span>
       </p>
+      {/* 실험 결과는 할 일이 아니라 맨 아래 작은 링크로 (가이드라인 3-1, 12/23 PM·UX 검토) */}
+      <Link href="/metrics" className="underline">
+        {METRICS_TITLE}
+      </Link>
       <form action={signOut}>
         <Button variant="secondary" type="submit">
           로그아웃

@@ -22,6 +22,7 @@ import {
 import { nextAskDate, pushOffElders } from "@/lib/push-health";
 import { loadNoReply } from "@/lib/no-reply";
 import {
+  todoWaitingFold,
   guardianHelpText,
   MONTH_MARK_NOTE,
   monthEndTodo,
@@ -496,6 +497,8 @@ export async function TodoNow() {
     };
   });
 
+  const waiting = lines.filter((l) => l.tone === "gray");
+
   return (
     <section className="flex flex-col gap-2" data-testid="todo-now">
       <h2 className="text-xl font-bold">{TODO_TITLE}</h2>
@@ -517,29 +520,50 @@ export async function TodoNow() {
       monthCards.length === 0 ? (
         <p className="text-gray-600">{TODO_NONE}</p>
       ) : (
-        <ul className="flex flex-col gap-2">
-          {lines.map((line) => (
-            <li key={line.key}>
-              <Link
-                href={`/elders/${line.elderId}#answers`}
-                data-testid={line.testId}
-                role={line.tone === "amber" ? "alert" : undefined}
-                className={`flex items-center gap-3 rounded border-2 p-3 active:bg-gray-200 ${TONE[line.tone]}`}
-              >
-                {/* 오른쪽 '›' = 눌러서 들어가기 (12/15 UX 검토: 줄이 버튼처럼 안 보임) */}
-                <span className="flex-1">
-                  {line.text}
-                  {line.todo && <span className="mt-1 block font-bold">{line.todo}</span>}
-                </span>
-                <span aria-hidden="true" className="text-3xl leading-none">
-                  ›
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <>
+          <LineList lines={lines.filter((l) => l.tone !== "gray")} />
+          {/* 할 일 없는 줄(답 기다림 등)은 한 줄로 접는다. 맨 위에는 할 일만 (가이드라인 3-1, 12/23 PM·UX 검토) */}
+          {waiting.length > 0 && (
+            <details data-testid="todo-waiting-fold">
+              <summary className="cursor-pointer list-none rounded border border-gray-300 p-3 text-gray-900 active:bg-gray-200 [&::-webkit-details-marker]:hidden">
+                {todoWaitingFold(waiting.length)}
+              </summary>
+              <div className="mt-2">
+                <LineList lines={waiting} />
+              </div>
+            </details>
+          )}
+        </>
       )}
     </section>
+  );
+}
+
+// 지금 할 일 줄들 (누르면 그 어르신 '회차와 답'으로)
+function LineList({ lines }: { lines: Line[] }) {
+  if (lines.length === 0) return null;
+  return (
+    <ul className="flex flex-col gap-2">
+      {lines.map((line) => (
+        <li key={line.key}>
+          <Link
+            href={`/elders/${line.elderId}#answers`}
+            data-testid={line.testId}
+            role={line.tone === "amber" ? "alert" : undefined}
+            className={`flex items-center gap-3 rounded border-2 p-3 active:bg-gray-200 ${TONE[line.tone]}`}
+          >
+            {/* 오른쪽 '›' = 눌러서 들어가기 (12/15 UX 검토: 줄이 버튼처럼 안 보임) */}
+            <span className="flex-1">
+              {line.text}
+              {line.todo && <span className="mt-1 block font-bold">{line.todo}</span>}
+            </span>
+            <span aria-hidden="true" className="text-3xl leading-none">
+              ›
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 

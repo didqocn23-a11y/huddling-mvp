@@ -44,12 +44,37 @@ export function GuardianCard({
   // 모두 '보냄'으로 적었으면 그날 안에는 회색 '한 일' 모양으로 남긴다 (되돌릴 자리, 12/23 UX 검토)
   const done = left === 0;
 
+  // 다 보낸 칸은 작게: 한 줄 + 지정인마다 '보냈다고 적었어요'와 되돌리기만 (12/23 UX 검토)
+  if (done) {
+    return (
+      <div
+        data-testid="guardian-card"
+        className="flex flex-col gap-2 rounded border border-gray-400 p-3 text-gray-600"
+      >
+        <p>
+          {text}: {TODO_GUARDIAN_DONE}
+        </p>
+        <ul className="flex flex-col gap-2">
+          {guardians.map((g) => (
+            <SmsRow
+              key={g.id}
+              guardian={g}
+              smsText={smsText}
+              busy={busy}
+              onMark={() => {}}
+              onUndo={(messageId) => run(() => undoGuardianSent(messageId))}
+            />
+          ))}
+        </ul>
+        {error && <ErrorText small>{error}</ErrorText>}
+      </div>
+    );
+  }
+
   return (
     <div
       data-testid="guardian-card"
-      className={`flex flex-col gap-3 rounded p-3 ${
-        done ? "border border-gray-400 text-gray-600" : `border-black ${urgent ? "border-4" : "border-2"}`
-      }`}
+      className={`flex flex-col gap-3 rounded border-black p-3 ${urgent ? "border-4" : "border-2"}`}
     >
       {warning && <p className="font-bold">{warning}</p>}
       <Link
@@ -61,7 +86,7 @@ export function GuardianCard({
           ›
         </span>
       </Link>
-      <p className="font-bold">{done ? TODO_GUARDIAN_DONE : doText}</p>
+      <p className="font-bold">{doText}</p>
 
       {/* 무엇을 보내는지 그대로 본다 (지킬 것 1) */}
       <p className="whitespace-pre-line rounded border border-gray-300 bg-white p-2 text-gray-900">
