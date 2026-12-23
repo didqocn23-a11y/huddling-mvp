@@ -2,19 +2,24 @@
 
 import Link from "next/link";
 import { useAction } from "@/lib/use-action";
-import { markStopGuardianSent, markUnpaidGuardianSent } from "./help-actions";
+import {
+  markNoReplyGuardianSent,
+  markStopGuardianSent,
+  markUnpaidGuardianSent,
+} from "./help-actions";
 import { Button, ErrorText } from "@/components/ui";
 import type { HelpGuardian } from "./help-card";
 import { SMS_MARK_SENT, SMS_OPEN, SMS_SENT, TODO_GUARDIAN_ONE_LEFT } from "@/lib/messages";
 
 export type GuardianCardProps = {
   key: string;
-  // 무엇을 알리는 문자인가: 미납 7일째(회차) 또는 아예 멈추심(S14)
-  about: { kind: "unpaid"; occurrenceId: string } | { kind: "stopped" };
+  // 무엇을 알리는 문자인가: 미납 7일째(회차), 아예 멈추심(S14), 답 없음(S18, 어르신마다)
+  about: { kind: "unpaid"; occurrenceId: string } | { kind: "stopped" } | { kind: "no_reply" };
   elderId: string;
   doText: string; // 굵은 할 일 줄
   text: string; // 윗줄: 누가 · 무엇 · 언제 — 어르신 말씀 · 7일째
   smsText: string; // 보낼 문자 (서버가 만든 것)
+  warning?: string; // 맨 위에 먼저 보일 사실 (S18: 알림이 안 닿는 중이면)
   guardians: HelpGuardian[];
 };
 
@@ -27,6 +32,7 @@ export function GuardianCard({
   doText,
   text,
   smsText,
+  warning,
   guardians,
 }: Omit<GuardianCardProps, "key">) {
   const { busy, error, run } = useAction();
@@ -37,6 +43,7 @@ export function GuardianCard({
       data-testid="guardian-card"
       className="flex flex-col gap-3 rounded border-2 border-black p-3"
     >
+      {warning && <p className="font-bold">{warning}</p>}
       <Link
         href={`/elders/${elderId}#answers`}
         className="flex items-center gap-3 font-bold active:bg-gray-200"
@@ -79,7 +86,9 @@ export function GuardianCard({
                     run(() =>
                       about.kind === "unpaid"
                         ? markUnpaidGuardianSent(about.occurrenceId, g.id)
-                        : markStopGuardianSent(elderId, g.id),
+                        : about.kind === "no_reply"
+                          ? markNoReplyGuardianSent(elderId, g.id)
+                          : markStopGuardianSent(elderId, g.id),
                     )
                   }
                 >

@@ -9,6 +9,7 @@ import {
   findForbidden,
   guardianHelpText,
   guardianStoppedText,
+  guardianNoReplyNotice,
   guardianUnpaidNotice,
 } from "@/lib/messages";
 import {
@@ -18,6 +19,8 @@ import {
   stopNoticeDue,
 } from "@/lib/guardian-notice";
 import { nowTimeKst, toKstDate, todayKst } from "@/lib/dates";
+import { GUARDIAN_NO_REPLY_KIND } from "@/lib/guardian-notice";
+import { loadNoReply } from "@/lib/no-reply";
 import { STOP_NOTICE_DAYS, addDays } from "@/lib/schedule";
 
 export type HelpActionState = ActionState;
@@ -290,6 +293,89 @@ export async function markStopGuardianSent(
     sent_at: new Date().toISOString(),
   });
   if (error) return { status: "error", message: withCode(SAVE_FAILED, error) };
+  refresh();
+  return { status: "saved" };
+}
+
+// S18: 다시 여쭤도 답이 없어서 지정인께 안부 전화 부탁 문자를 보낸 뒤 '보냄'을 누른다.
+// 어르신마다 한 번, 지정인마다 한 번. 칸에 든 회차 모두에 이어 둔다 (지표 '이어진 답'에 씀).
+export async function markNoReplyGuardianSent(
+  elderId: string,
+  guardianId: string,
+): Promise<HelpActionState> {
+  const notFound = "어르신을 찾을 수 없어요. 새로고침해 주세요.";
+  const access = await requireUser({ value: elderId, badMessage: notFound });
+  if (!access.ok) return { status: "error", message: access.message };
+  if (!isUuid(guardianId)) return { status: "error", message: notFound };
+
+  const supabase = await createClient();
+  const { data: elder } = await supabase
+    .from("elders")
+    .select("id, call_name, status, paused_month, first_notice_days, sample_consent_date")
+    .eq("id", elderId)
+    .maybeSingle();
+  if (!elder) return { status: "error", message: notFound };
+
+  const today = todayKst();
+  const { data: noReply, error: loadError } = await loadNoReply(supabase, [elder], today);
+  if (loadError) return { status: "error", message: withCode(SAVE_FAILED, loadError) };
+  const due = noReply.get(elderId);
+  if (!due || !elder.sample_consent_date) {
+    return {
+      status: "error",
+      message: "지금은 지정인 문자를 보낼 때가 아니에요. 새로고침해 주세요.",
+    };
+  }
+
+  const { data: guardian } = await supabase
+    .from("guardians")
+    .select("id")
+    .eq("id", guardianId)
+    .eq("elder_id", elderId)
+    .not("consent_date", "is", null)
+    .maybeSingle();
+  if (!guardian) return { status: "error", message: "동의한 지정인이 아니에요." };
+
+  // 이미 '보냄'을 눌렀으면 다시 남기지 않는다
+  if (due.sent.has(guardianId)) {
+    refresh();
+    return { status: "saved" };
+  }
+
+  const body = guardianNoReplyNotice(elder.call_name, due.days);
+  if (findForbidden(body).length > 0) {
+    return { status: "error", message: "문안에 쓰면 안 되는 말이 있어요." };
+  }
+
+  const { data: message, error } = await supabase
+    .from("messages")
+    .insert({
+      operator_id: access.user.id,
+      elder_id: elderId,
+      guardian_id: guardianId,
+      kind: GUARDIAN_NO_REPLY_KIND,
+      send_date: today,
+      send_time: nowTimeKst(),
+      body,
+      status: "sent",
+      channel: "sender_phone",
+      sent_at: new Date().toISOString(),
+    })
+    .select("id")
+    .single();
+  if (error || !message) {
+    return { status: "error", message: withCode(SAVE_FAILED, error) };
+  }
+  const { error: linkError } = await supabase.from("message_occurrences").insert(
+    due.occurrenceIds.map((occurrenceId) => ({
+      message_id: message.id,
+      occurrence_id: occurrenceId,
+      operator_id: access.user.id,
+    })),
+  );
+  if (linkError) {
+    return { status: "error", message: withCode(SAVE_FAILED, linkError) };
+  }
   refresh();
   return { status: "saved" };
 }

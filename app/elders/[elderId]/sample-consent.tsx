@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { formatKoreanDate } from "@/lib/dates";
-import { guardianUnpaidNotice } from "@/lib/messages";
+import { guardianNoReplyNotice, guardianUnpaidNotice, SAMPLE_NO_REPLY_TITLE } from "@/lib/messages";
 import { saveSampleConsent, type SimpleState } from "./guardian-actions";
 import { ErrorText } from "@/components/ui";
 
@@ -48,6 +48,14 @@ export function SampleConsent(props: Props) {
         className="whitespace-pre-wrap rounded bg-gray-100 p-2 font-sans text-sm"
       >
         {sample}
+      </pre>
+      {/* S18: 답이 오래 없을 때 가는 문자도 함께 보여 드린다. 동의는 하나로 (12/23 UX 검토) */}
+      <p className="text-sm text-gray-600">{SAMPLE_NO_REPLY_TITLE}</p>
+      <pre
+        data-testid="guardian-sample-no-reply"
+        className="whitespace-pre-wrap rounded bg-gray-100 p-2 font-sans text-sm"
+      >
+        {guardianNoReplyNotice(props.elderName, props.days - 1)}
       </pre>
       {props.isExample && (
         <p className="text-sm text-gray-600">

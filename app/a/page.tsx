@@ -14,6 +14,7 @@ import {
   ELDER_TRY_LATER,
   elderConnected,
   elderHello,
+  guardianNoReplyNote,
   guardianNotifiedNote,
   MONTH_END_GREETING,
   monthEndQuestion,
@@ -28,7 +29,7 @@ import { addDays, TIMELINE } from "@/lib/schedule";
 import { ELDER_NOTE } from "@/components/elder-ui";
 import { buildMonthSummary, type MonthData } from "@/lib/month-summary";
 import { MonthSummaryView } from "./month-summary";
-import { GUARDIAN_STOPPED_KIND } from "@/lib/guardian-notice";
+import { GUARDIAN_NO_REPLY_KIND, GUARDIAN_STOPPED_KIND } from "@/lib/guardian-notice";
 
 // 어르신 화면. 로그인 없이 열리고, 연결된 기기만 자기 화면을 본다 (decisions D17·D18).
 export default function ElderHome({ searchParams }: PageProps<"/a">) {
@@ -95,7 +96,13 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
       noticeList
         .filter((n) => n.kind !== GUARDIAN_STOPPED_KIND)
         .map((n) =>
-          guardianNotifiedNote(n.guardian_name, n.d0 ? { d0: n.d0, itemName: n.item_name } : null),
+          // 답이 없어서 부탁드린 일(S18)은 항목·날짜 없이
+          n.kind === GUARDIAN_NO_REPLY_KIND
+            ? guardianNoReplyNote(n.guardian_name)
+            : guardianNotifiedNote(
+                n.guardian_name,
+                n.d0 ? { d0: n.d0, itemName: n.item_name } : null,
+              ),
         ),
     ),
   ];

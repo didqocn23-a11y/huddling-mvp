@@ -38,6 +38,16 @@ const GUARDIAN_ASK = "오늘 안부 전화 한번 부탁드려요.";
 const guardianHeader = (elderName: string) => `<${elderName}님 통장안부>`;
 
 // [미납 확인] 지정인 1차·2차 (PRD 3장 지정인 문자 표 첫 줄)
+// S18 답 없음 (12/23 UX 검토). 어르신이 주어면 탓하는 말처럼 들려서 "답이 오지 않았습니다".
+// 날수는 처음 여쭌 날부터. 돈·항목·날짜·은행은 넣지 않는다.
+export function guardianNoReplyNotice(elderName: string, days: number) {
+  return [
+    guardianHeader(elderName),
+    `${elderName}님께 여쭌 통장안부 알림에 ${days}일째 답이 오지 않았습니다.`,
+    GUARDIAN_ASK,
+  ].join("\n");
+}
+
 export function guardianUnpaidNotice(input: GuardianNoticeInput) {
   return [
     guardianHeader(input.elderName),
@@ -443,6 +453,11 @@ export function guardianNotifiedNote(
   return `정해 두신 대로 ${guardianName}님께 ${what} 일로 연락드렸어요.`;
 }
 
+// S18: 답이 없어서 지정인께 안부 전화를 부탁드린 일. 항목·날짜는 말하지 않는다 (12/23 UX 검토)
+export function guardianNoReplyNote(guardianName: string) {
+  return `정해 두신 대로 ${guardianName}님께 안부 전화를 부탁드렸어요.`;
+}
+
 // S14: 아예 멈추셨다고 지정인께 알려 드린 일 (어르신 멈춘 화면에 7일, '보냄' 기록 뒤에만).
 // 바로 위 "알림을 멈췄어요"와 같은 말로 (12/16 UX 검토 2-9). 두 분이면 "김영희님, 박철수님께".
 export function guardianStopNotifiedNote(guardianNames: string[]) {
@@ -528,6 +543,17 @@ export const TODO_STOP_NO_GUARDIAN = "동의 전이라 문자 안 보냄";
 export function todoNoGuardian(days: number) {
   return `→ ${days}일째. 지정인 문자 없음(동의 전) — 직접 전화로 여쭙기`;
 }
+
+// S18 답 없음 칸 (12/23 UX 검토)
+export const todoNoReply = (days: number) => `여쭌 지 ${days}일째 답이 없어요`;
+export const TODO_NO_REPLY_PUSH_OFF = "휴대폰 알림이 안 닿아요 — 물음을 못 보셨을 수 있어요";
+export const TODO_NO_REPLY_PUSH_OFF_DO = "→ 먼저 어르신께 전화. 안 받으시면 지정인께 문자 보내기";
+export const TODO_NO_REPLY_NO_GUARDIAN =
+  "→ 지정인 문자 없음(동의 전) — 직접 전화로 여쭙기: '요즘 별일 없으신지, 알림이 잘 보이시는지'";
+export const TODO_NO_REPLY_SENT = "아직 답이 없어요 · 지정인께 보냄";
+export const todoNextMonthEnd = (date: string) =>
+  `→ 다음은 ${formatKoreanMonthDay(date)} 마지막 날 물음`;
+export const SAMPLE_NO_REPLY_TITLE = "답이 오래 없을 때";
 
 export function todoAskUnknown(itemName: string) {
   return `→ 전화로 여쭙기: "은행 문자나 통장에 ${itemName} 빠진 게 보이시는지"`;
