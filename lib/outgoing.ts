@@ -8,6 +8,12 @@ import { addDays, occurrenceForDay, statusOn, TIMELINE } from "./schedule";
 // 다시 묻기만 있는 날은 'ask_d3', 하나라도 처음 묻기가 있으면 'ask_d1'.
 export const ASK_KINDS = ["ask_d1", "ask_d3"] as const;
 
+// 어르신께 묻는 물음 종류인가 (지정인 문자·마지막 날 물음 등은 아님)
+export const isAskKind = (kind: string) => (ASK_KINDS as readonly string[]).includes(kind);
+// 어르신께 실제로 보낸 물음인가 (닿았든 안 닿았든. 미리 보기·보내는 중은 아님)
+export const isSentElderAsk = (m: { kind: string; guardian_id: string | null; status: string }) =>
+  isAskKind(m.kind) && m.guardian_id === null && (m.status === "sent" || m.status === "failed");
+
 type Elder = {
   id: string;
   call_name: string;

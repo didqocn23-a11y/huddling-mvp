@@ -6,7 +6,8 @@ import {
   type GuardianNoticeElder,
   type NoReplyOccurrence,
 } from "./guardian-notice";
-import { ASK_KINDS } from "./outgoing";
+import { many } from "./form";
+import { isSentElderAsk } from "./outgoing";
 import { addDays } from "./schedule";
 import { toKstDate } from "./dates";
 
@@ -63,19 +64,14 @@ export async function loadNoReply(
     if (mine.length === 0) continue;
     const messagesOf = (o: (typeof mine)[number]) =>
       ((o.message_occurrences ?? []) as { messages: Linked | Linked[] | null }[]).flatMap((mo) =>
-        Array.isArray(mo.messages) ? mo.messages : mo.messages ? [mo.messages] : [],
+        many(mo.messages),
       );
     const input: NoReplyOccurrence[] = mine.map((o) => ({
       id: o.id,
       d0: o.d0,
       state: o.state,
       askDates: messagesOf(o)
-        .filter(
-          (m) =>
-            (ASK_KINDS as readonly string[]).includes(m.kind) &&
-            m.guardian_id === null &&
-            (m.status === "sent" || m.status === "failed"),
-        )
+        .filter(isSentElderAsk)
         .map((m) => m.send_date),
     }));
     const replyDates = (replies.data ?? [])

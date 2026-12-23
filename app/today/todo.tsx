@@ -11,7 +11,7 @@ import {
   stopNoticeDue,
   unpaidNotice,
 } from "@/lib/guardian-notice";
-import { ASK_KINDS } from "@/lib/outgoing";
+import { ASK_KINDS, isSentElderAsk } from "@/lib/outgoing";
 import {
   addDays,
   ELDER_ANSWER_DAYS,
@@ -417,13 +417,7 @@ export async function TodoNow() {
       (o.message_occurrences ?? []) as { messages: LinkedMessage | LinkedMessage[] | null }[]
     )
       .flatMap((mo) => many(mo.messages))
-      .some(
-        (m) =>
-          (ASK_KINDS as readonly string[]).includes(m.kind) &&
-          m.guardian_id === null &&
-          (m.status === "sent" || m.status === "failed") &&
-          m.send_date >= since,
-      );
+      .some((m) => isSentElderAsk(m) && m.send_date >= since);
     // 오늘 물음이 안 닿은 분은 위 줄에서 챙긴다 ('기다리기'는 틀린 안내라 뺀다, 12/22 UX 검토)
     // 답 없음 칸(S18)에 든 회차도 뺀다
     if (asked && !failedElders.has(o.elder_id) && !noReplyShown.has(o.id)) {
@@ -490,13 +484,7 @@ export async function TodoNow() {
           const sent = (helpSent.data ?? []).find(
             (m) => m.help_request_id === h.id && m.guardian_id === g.id,
           );
-          return {
-            id: g.id,
-            name: g.call_name,
-            phone: g.phone,
-            maskedPhone: maskPhone(g.phone),
-            sentTime: sent?.sent_at ? formatTimeKst(sent.sent_at) : null,
-          };
+          return guardianRow(g, sent?.sent_at);
         }),
     };
   });

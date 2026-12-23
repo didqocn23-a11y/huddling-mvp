@@ -1,4 +1,4 @@
-// 문자 문안은 모두 이 파일에서 만든다 (decisions D14, PRD 3장 틀).
+// 화면 문구·알림 글·지정인 문자 문안은 모두 이 파일에서 만든다 (decisions D14, PRD 3장 틀).
 
 // 여러 화면이 같이 쓰는 짧은 오류 안내
 export const ELDER_NOT_VISIBLE = "볼 수 없는 어르신이에요.";
@@ -195,6 +195,8 @@ export const PUSH_WORKING = "알림을 켜는 중…";
 export const PUSH_ON = "알림을 받을 수 있어요";
 export const PUSH_DENIED = "알림이 꺼져 있어요.";
 export const PUSH_UNSUPPORTED = "이 화면에서는 알림을 켤 수 없어요.";
+// 꺼졌을 때 어르신께 일을 넘기지 않는다: 앱이 이미 발신인에게 알린다 (G7, 2-8, 12/23 UX 검토)
+export const PUSH_OFF_TOLD = "함께 챙겨 드리는 분께 저희가 알려 드릴게요.";
 export const PUSH_FAILED = "알림을 켜지 못했어요. 잠시 뒤에 다시 눌러 주세요.";
 export const PUSH_HOW = "누르신 다음 '허용'을 눌러 주세요. 돈이 잘 나갔는지 여쭤볼 때 알림이 와요.";
 
@@ -215,10 +217,10 @@ export type AnswerKind = (typeof ANSWER_BUTTONS)[number]["kind"];
 
 // '아직 안 냈어요'·'모르겠어요' 다음에 고르는 이유 (건너뛸 수 있음)
 export const REASON_BUTTONS = [
-  { reason: "balance", label: "돈이 모자랐어요" },
+  { reason: "balance", label: "통장에 돈이 모자랐어요" },
   { reason: "card_changed", label: "카드가 바뀌었어요" },
   { reason: "busy", label: "바빴어요" },
-  { reason: "forgot", label: "잊었어요" },
+  { reason: "forgot", label: "미처 못 챙겼어요" },
   { reason: "other", label: "다른 까닭" },
 ] as const;
 
@@ -537,7 +539,6 @@ export function todoAskUnpaid(itemName: string) {
   return `→ 전화로 여쭙기: "${itemName} 내셨는지, 도와드릴 게 있는지"`;
 }
 // 7일째(2주를 고르셨으면 14일째) 지정인 문자 (S17, 12/15 UX 검토)
-export const todoDays = (days: number) => `${days}일째`;
 // S19 단계 (12/23 UX 검토): 25·45일째는 맨 앞에 "급해요 ·", 끝에 단계
 export const TODO_URGENT_PREFIX = "급해요 · ";
 export function todoStage(days: number, s: { second: boolean; last: boolean }) {

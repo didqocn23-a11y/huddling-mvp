@@ -63,11 +63,6 @@ export function formatKoreanMonth(isoDate: string) {
   return `${Number(isoDate.split("-")[1])}월`;
 }
 
-// "2027-01-15" → 15
-export function dayOfMonth(isoDate: string) {
-  return Number(isoDate.split("-")[2]);
-}
-
 // "2027-01-15" → "2027년 1월 15일"
 export function formatKoreanDate(isoDate: string) {
   const [y, m, d] = isoDate.split("-").map(Number);

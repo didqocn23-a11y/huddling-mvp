@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "통장안부 운영",
-  description: "통장안부 운영자 도구",
+  title: "통장안부",
+  description: "통장안부",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

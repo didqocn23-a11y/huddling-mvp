@@ -14,7 +14,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Supabase에 계정이 없는 이메일일 때 오는 오류 (새 가입을 막았으므로)
 const NOT_ALLOWED_CODES = ["otp_disabled", "signup_disabled", "user_not_found"];
 
-// 이메일로 로그인 링크를 보낸다. 운영자는 한 명이라 이미 있는 계정에만 보낸다.
+// 이메일로 로그인 링크를 보낸다. 발신인 계정은 따로 만들어 두니 이미 있는 계정에만 보낸다.
 export async function sendLoginLink(
   _prev: LoginState,
   formData: FormData,

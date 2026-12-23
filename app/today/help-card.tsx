@@ -53,7 +53,7 @@ export function HelpCard({
         <p>{HELP_NO_GUARDIAN}</p>
       ) : (
         <>
-          <p className="rounded bg-white p-2 text-gray-900">{smsText}</p>
+          <p className="whitespace-pre-line rounded bg-white p-2 text-gray-900">{smsText}</p>
           <ul className="flex flex-col gap-2">
             {guardians.map((g) => (
               <li key={g.id} className="flex flex-wrap items-center gap-2">

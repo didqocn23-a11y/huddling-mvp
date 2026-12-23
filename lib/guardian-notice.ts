@@ -38,7 +38,7 @@ export function guardianNoticeDue(
 // 단계 = 첫 알림 날(7/14일), 14일, 25일(급해요), 45일(급해요, 마지막). 2주를 고르셨으면 14일째가 첫 번째.
 // 발신인 일 줄이기: 회차마다 칸은 하나(앞 단계를 안 보냈으면 그날 것으로 바뀜),
 // 그 단계 날 앞 7일 안에 이미 보낸 지정인은 그 단계를 건너뛴다.
-export const UNPAID_LATER_STAGES = [TIMELINE.guardianSecond, TIMELINE.urgent, 45] as const;
+export const UNPAID_LATER_STAGES = [TIMELINE.guardianSecond, TIMELINE.urgent, TIMELINE.last] as const;
 export const NOTICE_GAP_DAYS = 7;
 
 export type SentNotice = { guardian_id: string; send_date: string };

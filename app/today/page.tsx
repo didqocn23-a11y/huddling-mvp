@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { createClient, requirePageUser } from "@/lib/supabase/server";
 import { formatMonthDay, todayKst } from "@/lib/dates";
-import { ASK_KINDS, buildAskD1Previews } from "@/lib/outgoing";
+import { ASK_KINDS, buildAskD1Previews, isAskKind } from "@/lib/outgoing";
 import { lastGreetingByElder } from "@/lib/ask-messages";
 import { NO_REPLY_YET, replyLabel } from "@/lib/messages";
 import { addDays, isValidDate, statusOn, weekday } from "@/lib/schedule";
@@ -152,7 +152,7 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
       const list = many(mo.messages as Linked | Linked[] | null);
       for (const m of list) {
         if (!m || m.guardian_id !== null || m.status === "preview") continue;
-        if (!(ASK_KINDS as readonly string[]).includes(m.kind)) continue;
+        if (!isAskKind(m.kind)) continue;
         locked.add(`${m.send_date}|${o.item_id}|${o.due_date}`);
       }
     }
@@ -216,7 +216,7 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
   return (
     <section className="flex flex-col gap-3">
       <div className="flex flex-col gap-2">
-        <h2 className="text-lg font-bold">나갈 문자 (다음 날 묻기)</h2>
+        <h2 className="text-lg font-bold">이번 주 여쭐 것 (나간 다음 날 알림)</h2>
         <p>
           {formatMonthDay(monday)} ~ {formatMonthDay(sunday)}
           {days.includes(today) ? " · 이번 주" : ""}

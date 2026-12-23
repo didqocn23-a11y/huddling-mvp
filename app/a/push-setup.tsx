@@ -2,9 +2,9 @@
 
 import { ELDER_MAIN, ELDER_NOTE } from "@/components/elder-ui";
 import {
-  ELDER_HELPER,
   PUSH_BUTTON,
   PUSH_DENIED,
+  PUSH_OFF_TOLD,
   PUSH_FAILED,
   PUSH_HOW,
   PUSH_ON,
@@ -47,7 +47,7 @@ export function PushSetup() {
   if (state === "denied" || state === "unsupported") {
     return (
       <p role="alert" data-testid="push-off" className={`${ELDER_NOTE} font-bold`}>
-        {state === "denied" ? PUSH_DENIED : PUSH_UNSUPPORTED} {ELDER_HELPER}
+        {state === "denied" ? PUSH_DENIED : PUSH_UNSUPPORTED} {PUSH_OFF_TOLD}
       </p>
     );
   }

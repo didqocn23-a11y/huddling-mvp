@@ -35,7 +35,7 @@ export async function createClient() {
   );
 }
 
-// 지금 로그인한 운영자를 확인한다. 로그인 안 했으면 null.
+// 지금 로그인한 발신인(관리자 포함)을 확인한다. 로그인 안 했으면 null.
 export async function getCurrentUser() {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();

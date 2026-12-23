@@ -7,7 +7,7 @@ import { isUuid, requireUser, withCode } from "@/lib/action-helpers";
 import type { ActionState } from "@/lib/form";
 import { linkOccurrences, saveOccurrences, type AskItemRef } from "@/lib/ask-messages";
 import { isValidDate } from "@/lib/schedule";
-import { ASK_KINDS } from "@/lib/outgoing";
+import { ASK_KINDS, isAskKind } from "@/lib/outgoing";
 
 export type EditState = ActionState;
 
@@ -29,7 +29,7 @@ export async function saveMessageEdit(
   const greetingLineId = String(formData.get("greeting_line_id") ?? "");
   const body = String(formData.get("body") ?? "").trim();
   const rawKind = String(formData.get("kind") ?? "");
-  const kind = (ASK_KINDS as readonly string[]).includes(rawKind) ? rawKind : "ask_d1";
+  const kind = isAskKind(rawKind) ? rawKind : "ask_d1";
 
   let items: AskItemRef[] = [];
   try {

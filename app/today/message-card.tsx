@@ -16,7 +16,7 @@ type Props = {
   itemsLabel: string;
   items: { itemId: string; dueDate: string; d0: string }[];
   greetingLineId: string | null;
-  // 운영자가 고쳐 저장한 문안이면 그 문자 ID
+  // 발신인이 고쳐 저장한 문안이면 그 문자 ID
   editedMessageId: string | null;
   // S11: preview(미리 보기) / scheduled(보내는 중) / sent(보냄) / failed(안 닿음) / needs_review(금지어로 막힘)
   status: string;

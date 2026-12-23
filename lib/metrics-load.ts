@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ASK_KINDS } from "./outgoing";
+import { isAskKind } from "./outgoing";
 import { many } from "./form";
 import type { MetricsInput } from "./metrics";
 
@@ -73,7 +73,7 @@ export async function loadMetricsInput(
       today,
       elders: elders.data ?? [],
       asks: (messages.data ?? [])
-        .filter((m) => (ASK_KINDS as readonly string[]).includes(m.kind) && m.guardian_id === null)
+        .filter((m) => isAskKind(m.kind) && m.guardian_id === null)
         .map((m) => ({ ...m, occurrenceIds: linked(m) })),
       guardianMessages: (messages.data ?? [])
         .filter((m) => m.guardian_id !== null && m.status === "sent")
