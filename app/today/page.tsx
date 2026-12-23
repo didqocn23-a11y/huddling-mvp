@@ -14,7 +14,12 @@ import { SenderPushSetup } from "./sender-push-setup";
 import { Button, ErrorText } from "@/components/ui";
 import { many, withCode } from "@/lib/form";
 
-type Linked = { send_date: string; status: string; kind: string; guardian_id: string | null };
+type Linked = {
+  send_date: string;
+  status: string;
+  kind: string;
+  guardian_id: string | null;
+};
 
 export default function TodayPage({ searchParams }: PageProps<"/today">) {
   return (
@@ -24,7 +29,10 @@ export default function TodayPage({ searchParams }: PageProps<"/today">) {
       <header className="order-1 flex items-center justify-between">
         <h1>오늘</h1>
         <nav className="flex gap-2">
-          <Link href="/elders" className="rounded border border-gray-400 px-3 py-1 text-sm">
+          <Link
+            href="/elders"
+            className="rounded border border-gray-400 px-3 py-1 text-sm"
+          >
             어르신 목록
           </Link>
         </nav>
@@ -73,7 +81,8 @@ async function SignedInBar() {
 }
 
 // 주 넘기기: 손가락으로 누르기 좋은 테두리 버튼
-const WEEK_BUTTON = "rounded border border-gray-400 px-3 py-2 text-sm active:bg-gray-200";
+const WEEK_BUTTON =
+  "rounded border border-gray-400 px-3 py-2 text-sm active:bg-gray-200";
 
 // 고른 날이 든 주(월~일)의 '다음 날 묻는 문자'를 날마다 보여 준다.
 // 보기만 하고 저장하지 않는다 (decisions D8).
@@ -89,57 +98,81 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
 
   // 내 것만 보인다. 걸러 내는 일은 DB 권한(RLS)이 한다.
   const supabase = await createClient();
-  const [elders, items, holidays, greetings, edited, lastSent] = await Promise.all([
-    supabase.from("elders").select("id, call_name, contact_time, status, paused_month"),
-    supabase
-      .from("items")
-      .select("id, elder_id, name, institution, repeat, due_day, due_month, kind")
-      .eq("active", true),
-    supabase.from("holidays").select("date"),
-    supabase.from("greeting_lines").select("id, item_kind, text"),
-    // 이번 주에 저장된 문자 (발신인이 고쳐 둔 것, 보냈거나 안 닿은 것)
-    supabase
-      .from("messages")
-      .select("id, elder_id, body, send_date, status, edited, sent_at, fail_reason")
-      .gte("send_date", monday)
-      .lte("send_date", sunday)
-      .in("kind", ASK_KINDS)
-      .is("guardian_id", null),
-    // 어르신마다 바로 전에 보낸 안부 문장 (겹치지 않게).
-    // 실제 보내기(lib/send-asks.ts)와 같이 '보냄'인 문자만 센다 → 미리 보기 = 실제 문장 (12/14 사용자 결정)
-    supabase
-      .from("messages")
-      .select("elder_id, greeting_line_id, send_date")
-      .lte("send_date", sunday)
-      .eq("status", "sent")
-      .not("greeting_line_id", "is", null)
-      .order("send_date", { ascending: false }),
-  ]);
+  // 한꺼번에 부른다. 회차의 답은 회차에 붙여 받는다 (12/23 데이터 길 점검: 기다림 네 번 → 두 번)
+  const [elders, items, holidays, greetings, edited, lastSent, occurrences] =
+    await Promise.all([
+      supabase
+        .from("elders")
+        .select("id, call_name, contact_time, status, paused_month"),
+      supabase
+        .from("items")
+        .select(
+          "id, elder_id, name, institution, repeat, due_day, due_month, kind",
+        )
+        .eq("active", true),
+      supabase.from("holidays").select("date"),
+      supabase.from("greeting_lines").select("id, item_kind, text"),
+      // 이번 주에 저장된 문자 (발신인이 고쳐 둔 것, 보냈거나 안 닿은 것)
+      supabase
+        .from("messages")
+        .select(
+          "id, elder_id, body, send_date, status, edited, sent_at, fail_reason",
+        )
+        .gte("send_date", monday)
+        .lte("send_date", sunday)
+        .in("kind", ASK_KINDS)
+        .is("guardian_id", null),
+      // 어르신마다 바로 전에 보낸 안부 문장 (겹치지 않게).
+      // 실제 보내기(lib/send-asks.ts)와 같이 '보냄'인 문자만 센다 → 미리 보기 = 실제 문장 (12/14 사용자 결정)
+      supabase
+        .from("messages")
+        .select("elder_id, greeting_line_id, send_date")
+        .lte("send_date", sunday)
+        .eq("status", "sent")
+        .not("greeting_line_id", "is", null)
+        .order("send_date", { ascending: false }),
+      // 이번 주 문자에 묶인 회차와 어르신 답 (S12). 회차의 나간 날(D0)은 보낸 날보다 앞선다.
+      supabase
+        .from("occurrences")
+        .select(
+          "id, item_id, due_date, state, message_occurrences(messages(send_date, status, kind, guardian_id)), replies(occurrence_id, kind, reason, source, recorded_at)",
+        )
+        .gte("d0", addDays(monday, -31))
+        .lte("d0", sunday)
+        .order("recorded_at", { referencedTable: "replies", ascending: false }),
+    ]);
+  const replies = {
+    data: (occurrences.data ?? [])
+      .flatMap(
+        (o) =>
+          (o.replies ?? []) as {
+            occurrence_id: string;
+            kind: string;
+            reason: string | null;
+            source: string | null;
+            recorded_at: string;
+          }[],
+      )
+      // 가장 나중 답이 먼저 (DB 정렬에만 기대지 않는다)
+      .sort((a, b) => b.recorded_at.localeCompare(a.recorded_at)),
+  };
 
-  // 이번 주 문자에 묶인 회차와 어르신 답 (S12). 회차의 나간 날(D0)은 보낸 날보다 앞선다.
-  const occurrences = await supabase
-    .from("occurrences")
-    .select(
-      "id, item_id, due_date, state, message_occurrences(messages(send_date, status, kind, guardian_id))",
-    )
-    .gte("d0", addDays(monday, -31))
-    .lte("d0", sunday);
-  const replies = await supabase
-    .from("replies")
-    .select("occurrence_id, kind, reason, source, recorded_at")
-    .in(
-      "occurrence_id",
-      (occurrences.data ?? []).map((o) => o.id),
-    )
-    .order("recorded_at", { ascending: false });
-
-  const failed = [elders, items, holidays, greetings, edited, lastSent, occurrences, replies].find(
-    (r) => r.error,
-  );
+  const failed = [
+    elders,
+    items,
+    holidays,
+    greetings,
+    edited,
+    lastSent,
+    occurrences,
+  ].find((r) => r.error);
   if (failed?.error) {
     return (
       <ErrorText>
-        {withCode("문자를 계산하지 못했어요. 잠시 뒤에 다시 시도해 주세요.", failed.error)}
+        {withCode(
+          "문자를 계산하지 못했어요. 잠시 뒤에 다시 시도해 주세요.",
+          failed.error,
+        )}
       </ErrorText>
     );
   }
@@ -158,12 +191,16 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
       }
     }
   }
-  const activeElders = (elders.data ?? []).filter((e) => statusOn(e, today) === "active");
+  const activeElders = (elders.data ?? []).filter(
+    (e) => statusOn(e, today) === "active",
+  );
   const activeElderIds = new Set(activeElders.map((e) => e.id));
   // 알림 길이 끊긴 분 (G7). 못 불러와도 목록은 보여 준다.
   const pushOff = await pushOffElders(supabase, [...activeElderIds]);
   const offElders = new Set(pushOff.data.keys());
-  const activeItems = (items.data ?? []).filter((i) => activeElderIds.has(i.elder_id));
+  const activeItems = (items.data ?? []).filter((i) =>
+    activeElderIds.has(i.elder_id),
+  );
 
   const weekData = days.map((date) => {
     // 그날보다 앞서 보낸 안부 문장
@@ -217,19 +254,27 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
   return (
     <section className="flex flex-col gap-3">
       <div className="flex flex-col gap-2">
-        <h2 className="text-lg font-bold">이번 주 여쭐 것 (나간 다음 날 알림)</h2>
+        <h2 className="text-lg font-bold">
+          이번 주 여쭐 것 (나간 다음 날 알림)
+        </h2>
         <p>
           {formatMonthDay(monday)} ~ {formatMonthDay(sunday)}
           {days.includes(today) ? " · 이번 주" : ""}
         </p>
         <nav className="flex gap-2">
-          <Link href={`/today?date=${addDays(monday, -7)}`} className={WEEK_BUTTON}>
+          <Link
+            href={`/today?date=${addDays(monday, -7)}`}
+            className={WEEK_BUTTON}
+          >
             ← 지난주
           </Link>
           <Link href="/today" className={WEEK_BUTTON}>
             이번 주
           </Link>
-          <Link href={`/today?date=${addDays(monday, 7)}`} className={WEEK_BUTTON}>
+          <Link
+            href={`/today?date=${addDays(monday, 7)}`}
+            className={WEEK_BUTTON}
+          >
             다음 주 →
           </Link>
         </nav>
@@ -253,14 +298,19 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
             className="rounded border border-gray-400 px-2 py-1"
           />
         </label>
-        <button type="submit" className="rounded border border-gray-400 px-2 py-1">
+        <button
+          type="submit"
+          className="rounded border border-gray-400 px-2 py-1"
+        >
           보기
         </button>
       </form>
 
       <p data-testid="target-summary" className="text-sm text-gray-600">
-        확인 대상: 진행 중 어르신 {activeElders.length}분 · 켜진 항목 {activeItems.length}개
-        {activeItems.length === 0 && " — 어르신 화면에서 항목을 넣거나 켜 주세요"}
+        확인 대상: 진행 중 어르신 {activeElders.length}분 · 켜진 항목{" "}
+        {activeItems.length}개
+        {activeItems.length === 0 &&
+          " — 어르신 화면에서 항목을 넣거나 켜 주세요"}
       </p>
     </section>
   );
