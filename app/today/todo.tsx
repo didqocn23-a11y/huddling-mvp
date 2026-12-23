@@ -146,14 +146,16 @@ export async function TodoNow() {
       .from("messages")
       .select("id, help_request_id, guardian_id, sent_at")
       .in("help_request_id", helpIds)
-      .eq("status", "sent"),
+      .eq("status", "sent")
+      .order("sent_at", { ascending: false }), // 지정인마다 가장 최근 것을 먼저 찾게
     // 아예 멈추셨다고 지정인께 '보냄'을 누른 문자 (S14, 최근 7일)
     supabase
       .from("messages")
       .select("id, elder_id, guardian_id, sent_at")
       .eq("kind", GUARDIAN_STOPPED_KIND)
       .eq("status", "sent")
-      .gte("send_date", stopSince),
+      .gte("send_date", stopSince)
+      .order("sent_at", { ascending: true }), // 지도에 넣을 때 가장 최근 것이 남게
     // 마지막 날 물음에 '왔어요'·'모르겠어요'라고 하셨고 아직 항목을 안 고른 것 (S20)
     supabase
       .from("month_checks")
@@ -359,7 +361,8 @@ export async function TodoNow() {
         (o.message_occurrences ?? []) as { messages: LinkedMessage | LinkedMessage[] | null }[]
       )
         .flatMap((mo) => many(mo.messages))
-        .filter((m) => m.kind === GUARDIAN_UNPAID_KIND && m.guardian_id && m.status === "sent");
+        .filter((m) => m.kind === GUARDIAN_UNPAID_KIND && m.guardian_id && m.status === "sent")
+        .sort(bySentAt); // 지도에 넣을 때 가장 최근 것이 남게
       const notice = elder
         ? unpaidNotice(
             o,
@@ -541,6 +544,11 @@ export async function TodoNow() {
 }
 
 type SentRecord = { id: string; sent_at: string };
+
+// 보낸 때 순서 (이른 것 → 늦은 것)
+function bySentAt(a: { sent_at: string | null }, b: { sent_at: string | null }) {
+  return (a.sent_at ?? "").localeCompare(b.sent_at ?? "");
+}
 
 // 지정인 칸 순서: 급해요 → 보통 → 오늘 다 보낸 칸
 function cardRank(card: GuardianCardProps) {

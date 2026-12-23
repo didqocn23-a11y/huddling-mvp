@@ -87,7 +87,8 @@ export async function loadNoReply(
           m.kind === GUARDIAN_NO_REPLY_KIND &&
           m.guardian_id &&
           m.status === "sent" &&
-          m.sent_at
+          m.sent_at &&
+          m.sent_at >= (sent.get(m.guardian_id)?.sent_at ?? "") // 가장 최근 것만 남긴다
         ) {
           sent.set(m.guardian_id, { id: m.id, sent_at: m.sent_at });
         }

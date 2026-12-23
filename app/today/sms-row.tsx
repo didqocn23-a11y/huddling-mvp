@@ -23,7 +23,8 @@ export type SmsGuardian = {
   undoable: boolean; // 오늘 적은 것만 되돌린다
 };
 
-// 손가락으로 누르는 화면(휴대폰)인가. 서버에서는 컴퓨터로 본다 [가정: 실제 기기로 확인 필요].
+// 손가락으로 누르는 화면(휴대폰)인가 [가정: 실제 기기로 확인 필요].
+// 서버에서는 알 수 없어 null: 알기 전에는 버튼을 감춰 잘못 누르지 않게 한다 (12/23 개발자 검토).
 const TOUCH_QUERY = "(pointer: coarse)";
 function subscribe(onChange: () => void) {
   const media = window.matchMedia(TOUCH_QUERY);
@@ -33,14 +34,14 @@ function subscribe(onChange: () => void) {
 const useTouch = () =>
   useSyncExternalStore(
     subscribe,
-    () => window.matchMedia(TOUCH_QUERY).matches,
-    () => false,
+    (): boolean | null => window.matchMedia(TOUCH_QUERY).matches,
+    () => null,
   );
 
 // 지정인 한 분 줄 (지정인 칸·도와주세요 칸이 같이 쓴다, 12/23 사용자·UX 검토)
 // - 휴대폰: [문자 보내기] 한 번 = 문자 앱 열기 + '보냄'으로 적기
-// - 컴퓨터: [문안 복사](번호와 문안) → 휴대폰으로 보낸 뒤 [보냈어요]
-// - 적은 뒤: "✓ 보냄으로 적었어요 (12:03)" + 오늘이면 [아직 안 보냈어요]
+// - 컴퓨터: [문안 복사](번호와 문안) → 휴대폰으로 보낸 뒤 [보냈다고 적기]
+// - 적은 뒤: "✓ 보냈다고 적었어요 (12:03)" + 오늘이면 [아직 안 보냈어요]
 export function SmsRow({
   guardian: g,
   smsText,
@@ -87,7 +88,7 @@ export function SmsRow({
             </Button>
           )}
         </>
-      ) : touch ? (
+      ) : touch === null ? null : touch ? (
         <a
           href={`sms:${g.phone}?body=${encodeURIComponent(smsText)}`}
           onClick={() => {
