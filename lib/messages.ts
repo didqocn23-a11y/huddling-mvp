@@ -657,31 +657,35 @@ export const MONTH_MARK_NOTE = "→ 마지막 날 '고지서 왔어요' (안 나
 
 // ---------- S21 지표 화면 (PRD 5장, D16·D32, 12/22 UX 검토·사용자 "추천으로 해") ----------
 // 실험 중간 숫자를 결과로 오해하지 않게 맨 위에 판정 상태를 한 줄로 (가이드라인 3-6).
-export const METRICS_TITLE = "지표";
+// 12/23 사용자 "왜 있는지, '3월 말에 정해져요'가 무슨 말인지 모르겠음" → 이름·설명·결론 날짜 (UX 검토)
+// 결론 규칙은 PRD 5장: 목표 1·2·3을 모두 넘으면 다음 단계, 첫 두 달에 2명 이상 그만두시면 방식을 바꿈.
+export const METRICS_TITLE = "실험 결과";
+export const METRICS_ABOUT =
+  "1~3월 실험이 잘 됐는지 보는 화면이에요. 아래 목표 3개를 모두 넘으면 다음 단계로 가요.";
 export function metricsHeadline(met: number) {
-  return `판정 지표 3개 중 ${met}개 채움 · 3월 말에 정해져요`;
+  return `지금 3개 중 ${met}개 넘음 · 결론은 3월 31일`;
 }
-export const METRICS_TRIAL_NOTE = "12월 시험 기록이에요. 판정에 안 들어가요.";
-export const METRICS_TRIAL_LINK = "12월 시험 (판정에 안 들어가요)";
+export const METRICS_LOAD_FAILED = "실험 결과를 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요.";
+export const METRICS_TRIAL_NOTE = "12월 시험 기록이에요. 결론에는 안 들어가요.";
+export const METRICS_TRIAL_LINK = "12월 시험 (결론에는 안 들어가요)";
 export const METRICS_MAIN_LINK = "실험 기간(1~3월) 보기";
-export const metricsStayed = (goal: number, now: number) =>
-  `계속 답하신 분 — 목표 5명 중 ${goal}명 / 지금 ${now}명`;
-export function metricsAnswerRate(
-  goal: number,
-  rate: number | null,
-  self: number,
-  reached: number,
-) {
+// 목표를 넘은 줄 끝 (실험 기간 화면에서만)
+const passed = (met: boolean | undefined) => (met ? " ✓ 넘음" : "");
+export const metricsStayed = (goal: number, now: number, met?: boolean) =>
+  `① 석 달 계속 답하신 분 · 목표 ${goal}명 이상 · 지금 ${now}명${passed(met)}`;
+export function metricsAnswerRate(goal: number, rate: number | null, met?: boolean) {
   const nowText = rate === null ? "아직 없음" : `${Math.round(rate * 100)}%`;
-  return `답한 비율 — 목표 ${Math.round(goal * 100)}% / 지금 ${nowText} (닿은 물음 ${reached}개 중 ${self}개에 직접 답하심)`;
+  return `② 답한 비율 · 목표 ${Math.round(goal * 100)}% 이상 · 지금 ${nowText}${passed(met)}`;
 }
+export const metricsAnswerCount = (self: number, reached: number) =>
+  `물음 ${reached}개 중 ${self}개에 직접 답하심`;
 export const metricsSenderAnswered = (n: number) =>
   `전화로 여쭤 적은 답 ${n}개 (위 비율에는 안 셈)`;
-export const metricsInitiated = (goal: number, now: number) =>
-  `먼저 연락하신 분 — 목표 5명 중 ${goal}명 / 지금 ${now}명`;
+export const metricsInitiated = (goal: number, now: number, met?: boolean) =>
+  `③ 먼저 연락하신 분 · 목표 ${goal}명 이상 · 지금 ${now}명${passed(met)}`;
 export const METRICS_INITIATED_HOW = "세는 것: 먼저 연락하심 · 도와주세요";
 export const metricsQuit = (limit: number, now: number) =>
-  `그만두신 분 (첫 두 달) — 기준: ${limit}명 이상이면 방식을 다시 정해요 / 지금 ${now}명`;
+  `그만두신 분 · 첫 두 달에 ${limit}명 이상 그만두시면 방식을 바꿔요 · 지금 ${now}명`;
 export const METRICS_COUNTS_TITLE = "생길 때마다 센 것 (목표 없음)";
 export const metricsStar = (n: number) => `★ '아직 안 나갔어요'·'모르겠어요' — ${n}번`;
 export const STAR_REASON_LABEL: Record<string, string> = {
@@ -701,7 +705,9 @@ export const metricsGuardian = (sent: number, followed: number, days: number) =>
   `지정인 문자 ${sent}통 · 그 뒤 ${days}일 안에 답이나 대신 기록이 이어짐 ${followed}번`;
 export const metricsStops = (month: number, all: number) =>
   `'이번 달만 쉼' ${month}번 · '아예 멈춤' ${all}번 (12월 22일부터 셈)`;
-export const METRICS_PER_ELDER = "어르신별로 보기";
+export const metricsPerElder = (trial: boolean) =>
+  `어르신별로 보기 (${trial ? "12월 시험" : "1~3월"})`;
+export const METRICS_PER_ELDER_TRIAL_HINT = "12월은 아래 '12월 시험'에서 봐요";
 export const METRICS_QUIT_MARK = "아예 멈추심";
 // S22: 지운 분은 이름 없이 숫자만 더해 센다. 기간 안에 지운 분은 '그만두신 분'으로 (12/22 사용자)
 export const metricsDeleted = (n: number) =>
@@ -713,7 +719,7 @@ export const DELETE_BUTTON = "기록 전부 지우기";
 export function deleteWarning(callName: string) {
   return `${callName}님의 정보·항목·지정인·답 기록이 모두 지워져요. 어르신 휴대폰에는 알림이 더 가지 않고, 처음 연결 화면으로 돌아가요. 되돌릴 수 없어요.`;
 }
-export const DELETE_METRICS_NOTE = "지표 숫자는 이름 없이 남아요.";
+export const DELETE_METRICS_NOTE = "실험 결과 숫자는 이름 없이 남아요.";
 // 이름 끝 받침에 따라 '을/를'이 달라져 조사 없이 쓴다
 export const deleteNameLabel = (callName: string) => `확인하려면 이름을 써 주세요: ${callName}`;
 export const DELETE_CANCEL = "취소";
@@ -721,6 +727,8 @@ export const DELETE_CONFIRM = "모두 지우기";
 export const DELETE_WORKING = "지우는 중…";
 export const DELETE_NAME_MISMATCH = "써 주신 이름이 달라요. 부르는 이름을 그대로 써 주세요.";
 export const DELETE_FAILED = "지우지 못했어요. 잠시 뒤에 다시 시도해 주세요.";
+// 어르신 목록 (12/23): 새 어르신 등록은 접어 둔다
+export const NEW_ELDER_TITLE = "새 어르신 등록 ▾";
 export const DELETED_DONE = "한 분의 기록을 지웠어요";
 
 // S23 관리자 화면 (12/22 UX 검토). 숫자만 보인다. 어르신 이름·답·전화번호는 없다 (D17).

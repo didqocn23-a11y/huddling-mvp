@@ -15,7 +15,11 @@ import {
   METRICS_COUNTS_TITLE,
   METRICS_INITIATED_HOW,
   METRICS_MAIN_LINK,
-  METRICS_PER_ELDER,
+  METRICS_ABOUT,
+  METRICS_LOAD_FAILED,
+  METRICS_PER_ELDER_TRIAL_HINT,
+  metricsAnswerCount,
+  metricsPerElder,
   METRICS_QUIT_MARK,
   METRICS_TITLE,
   METRICS_TRIAL_LINK,
@@ -71,39 +75,45 @@ async function Metrics({ period }: { period: PeriodKey }) {
   if (!input || failed) {
     return (
       <ErrorText>
-        {withCode("지표를 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요.", failed ?? {})}
+        {withCode(METRICS_LOAD_FAILED, failed ?? {})}
       </ErrorText>
     );
   }
   const m = withDeleted(computeMetrics(input), deletions.data ?? [], period);
+  const main = period === "main";
 
   return (
     <div className="flex flex-col gap-4">
       {period === "main" ? (
-        <p className="text-lg font-bold" data-testid="metrics-headline">
-          {metricsHeadline(m.goalsMet)}
-        </p>
+        <div className="flex flex-col gap-1">
+          <p>{METRICS_ABOUT}</p>
+          <p className="text-lg font-bold" data-testid="metrics-headline">
+            {metricsHeadline(m.goalsMet)}
+          </p>
+        </div>
       ) : (
         <p className="text-lg font-bold">{METRICS_TRIAL_NOTE}</p>
       )}
 
       <ul className="flex flex-col gap-2">
         <li className="rounded border-2 border-black p-3">
-          {metricsStayed(GOAL.stayed, m.stayed)}
+          {metricsStayed(GOAL.stayed, m.stayed, main && m.stayed >= GOAL.stayed)}
         </li>
         <li className="rounded border-2 border-black p-3">
           {metricsAnswerRate(
             GOAL.answerRate,
             m.answer.rate,
-            m.answer.selfAnswered,
-            m.answer.reached,
+            main && m.answer.rate !== null && m.answer.rate >= GOAL.answerRate,
           )}
+          <span className="mt-1 block text-sm">
+            {metricsAnswerCount(m.answer.selfAnswered, m.answer.reached)}
+          </span>
           <span className="mt-1 block text-sm">
             {metricsSenderAnswered(m.answer.senderAnswered)}
           </span>
         </li>
         <li className="rounded border-2 border-black p-3">
-          {metricsInitiated(GOAL.initiated, m.initiated)}
+          {metricsInitiated(GOAL.initiated, m.initiated, main && m.initiated >= GOAL.initiated)}
           <span className="mt-1 block text-sm">{METRICS_INITIATED_HOW}</span>
         </li>
         <li className="rounded border-2 border-black p-3">
@@ -134,7 +144,7 @@ async function Metrics({ period }: { period: PeriodKey }) {
 
       {/* 어르신별 표는 눌러야 펼쳐진다. 이름과 ✓/–만 (가이드라인 3-7) */}
       <details className="rounded border border-gray-300">
-        <summary className="cursor-pointer p-3">{METRICS_PER_ELDER}</summary>
+        <summary className="cursor-pointer p-3">{metricsPerElder(!main)}</summary>
         <table className="m-3 mt-0 text-left">
           <thead>
             <tr>
@@ -161,6 +171,7 @@ async function Metrics({ period }: { period: PeriodKey }) {
             ))}
           </tbody>
         </table>
+        {main && <p className="m-3 mt-0 text-sm text-gray-600">{METRICS_PER_ELDER_TRIAL_HINT}</p>}
       </details>
 
       <Link

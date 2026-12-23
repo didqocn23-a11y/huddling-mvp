@@ -4,7 +4,7 @@ import { createClient, requirePageUser } from "@/lib/supabase/server";
 import { formatMonthDay, todayKst } from "@/lib/dates";
 import { ASK_KINDS, buildAskD1Previews, isAskKind } from "@/lib/outgoing";
 import { lastGreetingByElder } from "@/lib/ask-messages";
-import { NO_REPLY_YET, replyLabel } from "@/lib/messages";
+import { METRICS_TITLE, NO_REPLY_YET, replyLabel } from "@/lib/messages";
 import { addDays, isValidDate, statusOn, weekday } from "@/lib/schedule";
 import { signOut } from "../login/actions";
 import { WeekList } from "./week-list";
@@ -25,7 +25,7 @@ export default function TodayPage({ searchParams }: PageProps<"/today">) {
         <h1>오늘</h1>
         <nav className="flex gap-2">
           <Link href="/metrics" className="rounded border border-gray-400 px-3 py-1 text-sm">
-            지표
+            {METRICS_TITLE}
           </Link>
           <Link href="/elders" className="rounded border border-gray-400 px-3 py-1 text-sm">
             어르신 목록
