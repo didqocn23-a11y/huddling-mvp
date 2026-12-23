@@ -433,9 +433,15 @@ export function senderName(senderLabel: string | null) {
 // 어르신 화면에서 발신인을 부르는 말 한 벌. 가족 모드면 자녀 이름에 '님·께'를 빼고 부르듯이:
 // "수진이에게 알렸어요", "수진이가 전화로 여쭤볼 거예요" (D35 2단계, 12/23 UX 검토)
 export type Sender = { label: string | null; family: boolean };
+const FAMILY_WORDS = ["아들", "딸", "손자", "손녀", "사위", "며느리", "막내", "언니", "오빠", "누나", "형", "동생"];
 export function senderWho(sender: Sender) {
   const label = (sender.label ?? "").trim();
-  if (sender.family && label) {
+  // '님'으로 끝나면(선생님 등) 가족 말투를 쓰지 않는다 (12/23 개발자 검토)
+  if (sender.family && label && !label.endsWith("님")) {
+    // 아들·큰딸 같은 호칭은 '이'를 붙이지 않는다: "아들이 전화 드릴 거예요"
+    if (FAMILY_WORDS.some((w) => label.endsWith(w))) {
+      return { to: `${label}에게`, subj: `${label}${josa(label, "이", "가")}`, also: `${label}도` };
+    }
     const name = `${label}${josa(label, "이", "")}`; // 수진 → 수진이, 민수 → 민수
     return { to: `${name}에게`, subj: `${name}가`, also: `${name}도` };
   }

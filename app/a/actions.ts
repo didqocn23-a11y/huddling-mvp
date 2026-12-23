@@ -3,6 +3,7 @@
 import { createHash } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isUuid } from "@/lib/form";
@@ -43,7 +44,9 @@ export async function connectWithCode(
   // 휴대폰이 값을 속이지 못하게 서버 열쇠로만 부른다.
   const h = await headers();
   const ip = (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip") || "unknown";
-  const clientHash = createHash("sha256").update(`connect:${ip}`).digest("hex");
+  // IPv6는 한 집(/64)이 주소를 마음대로 바꿀 수 있어 앞 네 칸으로 센다 (12/23 개발자 검토)
+  const ipKey = ip.includes(":") ? ip.split(":").slice(0, 4).join(":") : ip;
+  const clientHash = createHash("sha256").update(`connect:${ipKey}`).digest("hex");
   let supabase;
   try {
     supabase = createAdminClient();
@@ -202,7 +205,9 @@ export async function askHelp(): Promise<StopResult> {
   const result = await callElderRpc("elder_help", {});
   if (result.status === "error") return result;
   if (result.data === "ok") {
-    await notifySenderOfHelp(result.deviceHash).catch(() => {});
+    // 요청은 이미 저장됐다. 발신인 알림은 답을 돌려준 뒤에 보내서 "알렸어요"가 바로 뜨게 한다 (12/23 데이터 길 점검)
+    const deviceHash = result.deviceHash;
+    after(() => notifySenderOfHelp(deviceHash).catch(() => {}));
     return { status: "ok" };
   }
   if (result.data === "already") return { status: "ok" };

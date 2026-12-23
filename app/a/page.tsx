@@ -31,7 +31,10 @@ import { nextAskAfterUnpaid } from "@/lib/schedule";
 import { ELDER_NOTE } from "@/components/elder-ui";
 import { buildMonthSummary, type MonthData } from "@/lib/month-summary";
 import { MonthSummaryView } from "./month-summary";
-import { GUARDIAN_NO_REPLY_KIND, GUARDIAN_STOPPED_KIND } from "@/lib/guardian-notice";
+import {
+  GUARDIAN_NO_REPLY_KIND,
+  GUARDIAN_STOPPED_KIND,
+} from "@/lib/guardian-notice";
 
 // 어르신 화면. 로그인 없이 열리고, 연결된 기기만 자기 화면을 본다 (decisions D17·D18).
 export default function ElderHome({ searchParams }: PageProps<"/a">) {
@@ -54,11 +57,24 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
   let sender: Sender = { label: null, family: false };
   let familyOk = true;
 
-  if (deviceHash) {
-    const supabase = await createClient();
-    const { data, error } = await supabase.rpc("elder_me", {
-      p_token_hash: deviceHash,
-    });
+  // DB 함수 다섯 개를 한꺼번에 부른다 (12/23 데이터 길 점검: 차례로 부르면 기다림이 다섯 번).
+  // 연결 안 된 기기에는 모두 빈 답을 주니 먼저 불러도 안전하다.
+  const supabase = await createClient();
+  const arg = { p_token_hash: deviceHash ?? "" };
+  // Promise.all이 곧바로 다섯 요청을 보낸다 (Supabase 요청은 기다릴 때 나가기 때문)
+  const all = deviceHash
+    ? Promise.all([
+        supabase.rpc("elder_me", arg),
+        supabase.rpc("elder_notices", arg),
+        supabase.rpc("elder_today", arg),
+        supabase.rpc("elder_sender_suspended", arg),
+        supabase.rpc("elder_month_check", arg),
+      ])
+    : null;
+  const results = all ? await all : null;
+
+  if (results) {
+    const { data, error } = results[0];
     if (error) {
       // 오류 코드는 어르신께 보이지 않는다 (G6)
       console.error("elder_me failed", error.code, error.message);
@@ -70,7 +86,10 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
     }
     callName = data?.[0]?.call_name ?? null;
     status = data?.[0]?.status ?? "active";
-    sender = { label: data?.[0]?.sender_label ?? null, family: data?.[0]?.family === true };
+    sender = {
+      label: data?.[0]?.sender_label ?? null,
+      family: data?.[0]?.family === true,
+    };
     familyOk = data?.[0]?.family_ok !== false;
   }
 
@@ -97,10 +116,13 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
   }
 
   // 정해 두신 지정인께 연락드린 일 (S14·S15·S17, 몰래 알리지 않기 D13). 기기 열쇠가 맞을 때만.
-  const supabase = await createClient();
-  const { data: noticeRows } = await supabase.rpc("elder_notices", {
-    p_token_hash: deviceHash,
-  });
+  const [
+    ,
+    { data: noticeRows },
+    { data: rows, error: todayError },
+    { data: senderSuspended },
+    { data: monthRows },
+  ] = results!;
   const noticeList = (noticeRows ?? []) as {
     guardian_name: string;
     kind: string;
@@ -110,7 +132,9 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
   // 아예 멈추셨다고 알려 드린 분들 (S14). 한 문장에 모아서, 멈춘 화면에만
   const stopNotified = [
     ...new Set(
-      noticeList.filter((n) => n.kind === GUARDIAN_STOPPED_KIND).map((n) => n.guardian_name),
+      noticeList
+        .filter((n) => n.kind === GUARDIAN_STOPPED_KIND)
+        .map((n) => n.guardian_name),
     ),
   ];
   // 일마다 한 줄 (같은 분께 두 일로 연락드렸으면 두 줄). 돈 일이면 무슨 일인지까지 (S17)
@@ -150,14 +174,8 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
   }
 
   // 보낸 물음 중 아직 답하지 않은 것 (S12). 기기 열쇠가 맞을 때만 DB 함수가 돌려준다.
-  const { data: rows, error: todayError } = await supabase.rpc("elder_today", {
-    p_token_hash: deviceHash,
-  });
   // S23: 발신인이 정지됐으면 물음 없는 날처럼 보인다 (12/22 UX 검토). 답을 받아 볼 사람이 없어서.
   // '도와주세요'는 그대로 둔다 (안전).
-  const { data: senderSuspended } = await supabase.rpc("elder_sender_suspended", {
-    p_token_hash: deviceHash,
-  });
   const questions =
     senderSuspended === true
       ? []
@@ -166,9 +184,6 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
   const pending = questions.filter((q) => q.answerable);
   const today = todayKst();
   // S20 마지막 날 물음 (마지막 날부터 3일, 아직 답하지 않으셨을 때만). 늘 맨 끝.
-  const { data: monthRows } = await supabase.rpc("elder_month_check", {
-    p_token_hash: deviceHash,
-  });
   const monthCheck =
     senderSuspended === true
       ? undefined
@@ -179,7 +194,12 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
       occurrenceId: q.occurrence_id,
       // [2] 항목마다 한 줄 (보낸 문자와 같은 틀)
       question: askLine(
-        { name: q.item_name, institution: q.institution, d0: q.d0, kind: q.item_kind },
+        {
+          name: q.item_name,
+          institution: q.institution,
+          d0: q.d0,
+          kind: q.item_kind,
+        },
         today,
       ),
       itemLabel: `${formatKoreanMonthDay(q.d0)} ${q.item_name}`,
@@ -220,7 +240,9 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
       ) : queue.length > 0 ? (
         <>
           {/* [1] 안부 한 줄: 보낸 문자의 첫 줄 (마지막 날 물음만 있으면 그 첫 줄) */}
-          <p className="text-2xl leading-snug">{pending[0]?.greeting ?? MONTH_END_GREETING}</p>
+          <p className="text-2xl leading-snug">
+            {pending[0]?.greeting ?? MONTH_END_GREETING}
+          </p>
           <p className="text-xl font-medium">{ANSWER_LINE}</p>
           <QuestionQueue questions={queue} skipReason={sender.family} />
         </>
@@ -231,7 +253,8 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
           today={today}
           sender={sender}
           fallback={
-            questions.length > 0 || (senderSuspended !== true && monthRows?.length)
+            questions.length > 0 ||
+            (senderSuspended !== true && monthRows?.length)
               ? ALL_ANSWERED
               : NOTHING_TO_ASK
           }
@@ -263,12 +286,17 @@ async function MonthOrFallback({
     p_token_hash: deviceHash,
   });
   if (error) console.error("elder_month failed", error.code, error.message);
-  const summary = !error && data ? buildMonthSummary(data as MonthData, today, sender) : null;
+  const summary =
+    !error && data ? buildMonthSummary(data as MonthData, today, sender) : null;
   if (!summary) return <p className={ELDER_NOTE}>{fallback}</p>;
   return <MonthSummaryView summary={summary} sender={sender} />;
 }
 
-type MonthCheckRow = { check_id: string; answer: string | null; item_names: string | null };
+type MonthCheckRow = {
+  check_id: string;
+  answer: string | null;
+  item_names: string | null;
+};
 
 type TodayRow = {
   occurrence_id: string;
