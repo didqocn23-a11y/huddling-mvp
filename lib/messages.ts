@@ -256,6 +256,13 @@ export const REASON_BUTTONS = [
 ] as const;
 
 export type ReasonCode = (typeof REASON_BUTTONS)[number]["reason"];
+// 화면에 보이는 까닭 버튼. '바빴어요'·'미처 못 챙겼어요'는 뺀다 (12/24 UX 검토·사용자 "어"):
+// 자동이체에는 맞지 않고, '못 챙겼어요'는 자책·기억 문제로 읽힌다.
+// 코드는 REASON_BUTTONS에 남겨 둔다 — 전에 고른 기록의 이름을 그대로 보여 주려고.
+const HIDDEN_REASONS: readonly ReasonCode[] = ["busy", "forgot"];
+export const REASON_CHOICES = REASON_BUTTONS.filter(
+  (r) => !HIDDEN_REASONS.includes(r.reason),
+);
 
 export const REASON_QUESTION = "까닭을 골라 주세요. 몰라도 괜찮아요.";
 // 누르면 '아직 안 냈어요'로 기록된다는 것이 이름에서 보이게 (12/16 UX 검토 2-3)

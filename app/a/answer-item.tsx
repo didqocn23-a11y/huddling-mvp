@@ -5,7 +5,7 @@ import { useTapGuard } from "@/lib/use-tap-guard";
 import {
   ANSWER_BUTTONS,
   PAID_THANKS,
-  REASON_BUTTONS,
+  REASON_CHOICES,
   REASON_QUESTION,
   ANSWER_SENDING,
   answerReadBack,
@@ -17,7 +17,13 @@ import {
   type AnswerKind,
   type ReasonCode,
 } from "@/lib/messages";
-import { ELDER_GAP, ELDER_LINK, ELDER_MAIN, ELDER_OTHER, tapFeedback } from "@/components/elder-ui";
+import {
+  ELDER_GAP,
+  ELDER_LINK,
+  ELDER_MAIN,
+  ELDER_OTHER,
+  tapFeedback,
+} from "@/components/elder-ui";
 import { useAction } from "@/lib/use-action";
 import { answerQuestion } from "./actions";
 
@@ -29,7 +35,8 @@ import { answerQuestion } from "./actions";
 
 type Step = { name: "ask" } | { name: "reason" };
 
-const UNPAID_LABEL = ANSWER_BUTTONS.find((b) => b.kind === "unpaid")?.label ?? "";
+const UNPAID_LABEL =
+  ANSWER_BUTTONS.find((b) => b.kind === "unpaid")?.label ?? "";
 
 export type AnswerDone = { readBack: string; thanks: string };
 
@@ -54,7 +61,11 @@ export function AnswerItem({
   const [chosen, setChosen] = useState<string | null>(null);
   const tooSoon = useTapGuard(step);
 
-  async function send(kind: AnswerKind, reason: ReasonCode | null, pressed: string) {
+  async function send(
+    kind: AnswerKind,
+    reason: ReasonCode | null,
+    pressed: string,
+  ) {
     if (tooSoon()) return;
     tapFeedback();
     setChosen(pressed);
@@ -84,7 +95,10 @@ export function AnswerItem({
   }
 
   return (
-    <div data-testid="answer-item" className="flex flex-col gap-3 rounded-lg border-2 p-4">
+    <div
+      data-testid="answer-item"
+      className="flex flex-col gap-3 rounded-lg border-2 p-4"
+    >
       <p className="text-2xl leading-snug">{question}</p>
 
       {step.name === "ask" && (
@@ -94,7 +108,11 @@ export function AnswerItem({
               key={b.kind}
               type="button"
               disabled={sending}
-              className={b.kind === "paid" || chosen === b.kind ? ELDER_MAIN : ELDER_OTHER}
+              className={
+                b.kind === "paid" || chosen === b.kind
+                  ? ELDER_MAIN
+                  : ELDER_OTHER
+              }
               onClick={() => press(b.kind)}
             >
               {chosen === b.kind ? `✓ ${b.label}` : b.label}
@@ -122,7 +140,7 @@ export function AnswerItem({
             {UNDO_BUTTON}
           </button>
           <p className="text-2xl font-medium">{REASON_QUESTION}</p>
-          {REASON_BUTTONS.map((r) => (
+          {REASON_CHOICES.map((r) => (
             <button
               key={r.reason}
               type="button"

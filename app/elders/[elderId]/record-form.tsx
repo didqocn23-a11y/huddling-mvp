@@ -2,10 +2,16 @@
 
 import { useActionState, useState } from "react";
 import { recordAnswer, type RecordState } from "./answer-actions";
-import { Button, ErrorText, Field, INPUT_CLASS, SavedText } from "@/components/ui";
+import {
+  Button,
+  ErrorText,
+  Field,
+  INPUT_CLASS,
+  SavedText,
+} from "@/components/ui";
 import {
   ANSWER_BUTTONS,
-  REASON_BUTTONS,
+  REASON_CHOICES,
   RECORD_CLOSE,
   RECORD_FIX,
   RECORD_INITIATED_LABEL,
@@ -37,15 +43,20 @@ export function RecordForm({
   );
   // 펼친 때의 결과. 그 뒤에 '기록했어요'가 새로 오면 저절로 접힌다.
   const [openedAt, setOpenedAt] = useState<RecordState | null>(null);
-  const open = openedAt !== null && !(state.status === "saved" && state !== openedAt);
+  const open =
+    openedAt !== null && !(state.status === "saved" && state !== openedAt);
 
   if (!open) {
     return (
       <div className="flex flex-col items-start gap-1">
-        <Button variant="secondary" type="button" onClick={() => {
+        <Button
+          variant="secondary"
+          type="button"
+          onClick={() => {
             setKind("");
             setOpenedAt(state);
-          }}>
+          }}
+        >
           {hasAnswer ? RECORD_FIX : RECORD_OPEN}
         </Button>
         {state.status === "saved" && <SavedText>{RECORD_SAVED}</SavedText>}
@@ -82,7 +93,7 @@ export function RecordForm({
         <Field label={RECORD_REASON_LABEL}>
           <select name="reason" defaultValue="" className={INPUT_CLASS}>
             <option value="">{RECORD_NO_REASON}</option>
-            {REASON_BUTTONS.map((r) => (
+            {REASON_CHOICES.map((r) => (
               <option key={r.reason} value={r.reason}>
                 {r.label}
               </option>
@@ -92,7 +103,11 @@ export function RecordForm({
       )}
 
       <Field label={RECORD_NOTE_LABEL}>
-        <input name="note" maxLength={RECORD_NOTE_MAX} className={INPUT_CLASS} />
+        <input
+          name="note"
+          maxLength={RECORD_NOTE_MAX}
+          className={INPUT_CLASS}
+        />
         <span className="text-sm text-gray-600">{RECORD_NOTE_HINT}</span>
       </Field>
 
@@ -108,7 +123,11 @@ export function RecordForm({
         <Button type="submit" disabled={pending}>
           {pending ? "기록하는 중…" : RECORD_SAVE}
         </Button>
-        <Button variant="secondary" type="button" onClick={() => setOpenedAt(null)}>
+        <Button
+          variant="secondary"
+          type="button"
+          onClick={() => setOpenedAt(null)}
+        >
           {RECORD_CLOSE}
         </Button>
       </div>
