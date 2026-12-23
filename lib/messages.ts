@@ -180,6 +180,9 @@ export const CONNECT_LABEL = "연결 코드 6자리를 넣어 주세요";
 export const CONNECT_BUTTON = "연결하기";
 // 발신인 어르신 상세: 휴대폰이 연결된 뒤에는 코드 안내를 접어 둔다 (12/23 UX 검토)
 export const CONNECT_ANOTHER = "다른 휴대폰 연결하기 ▾";
+// 지정인이 0명이면 지정인 칸을 접는다 (D35 1단계, 12/23 UX 검토)
+export const GUARDIAN_NONE_NOTE = "지정인이 없으면, 확인이 안 될 때 '지금 할 일'에 전화할 일이 떠요.";
+export const GUARDIAN_ADD_FOLD = "지정인 넣기 ▾";
 export const CONNECT_SENDING = "연결하는 중…";
 export const CONNECT_WHO_GIVES =
   "6자리 숫자는 가족이나 복지관 담당자처럼 통장안부를 함께 챙겨 드리는 분이 알려 드려요.";
@@ -490,7 +493,8 @@ export function guardianHelpText(elderName: string) {
 
 // 발신인 '지금 할 일' 맨 위 빨간 칸
 export const TODO_HELP = "도와 달라고 하셨어요";
-export const HELP_NO_GUARDIAN = "동의한 지정인이 없어요 — 어디에 전화하면 되는지 함께 찾기";
+// 지정인이 없거나 동의 전이면 발신인이 바로 전화 (D35 1단계: 가족·복지관 둘 다에 맞는 말)
+export const HELP_NO_GUARDIAN = '→ 바로 어르신께 전화로 여쭙기: "무슨 일 있으세요? 지금 도와드릴까요?"';
 // 지정인 문자 버튼 (12/23 사용자·UX 검토). 휴대폰은 [문자 보내기] 한 번에 문자 앱 열기 + 기록,
 // 컴퓨터는 문자 앱이 안 열리니 [문안 복사] → 휴대폰으로 보낸 뒤 [보냈어요]. 앱은 실제로 보냈는지 모른다 (D22).
 export const SMS_OPEN = "문자 보내기";
@@ -564,17 +568,15 @@ export const TODO_GUARDIAN_DONE = "오늘 보냈어요";
 export const todoWaitingFold = (n: number) => `기다리는 중 ${n}건 ▾`;
 export const TODO_GUARDIAN_ONE_LEFT = "한 분 남았어요";
 export const TODO_GUARDIAN_STOP_DO = "→ 지정인께 알림을 끄셨다고 문자 보내기";
-export const TODO_STOP_NO_GUARDIAN = "동의 전이라 문자 안 보냄";
-export function todoNoGuardian(days: number) {
-  return `→ ${days}일째. 지정인 문자 없음(동의 전) — 직접 전화로 여쭙기`;
+export function todoNoGuardian(days: number, itemName: string) {
+  return `→ ${days}일째. 다시 전화로 여쭙기: "${itemName} 내셨는지, 도와드릴 게 있는지"`;
 }
 
 // S18 답 없음 칸 (12/23 UX 검토)
 export const todoNoReply = (days: number) => `여쭌 지 ${days}일째 답이 없어요`;
 export const TODO_NO_REPLY_PUSH_OFF = "휴대폰 알림이 안 닿아요 — 물음을 못 보셨을 수 있어요";
 export const TODO_NO_REPLY_PUSH_OFF_DO = "→ 먼저 어르신께 전화. 안 받으시면 지정인께 문자 보내기";
-export const TODO_NO_REPLY_NO_GUARDIAN =
-  "→ 지정인 문자 없음(동의 전) — 직접 전화로 여쭙기: '요즘 별일 없으신지, 알림이 잘 보이시는지'";
+export const TODO_NO_REPLY_NO_GUARDIAN = "→ 전화로 여쭙기: '요즘 별일 없으신지, 알림이 잘 보이시는지'";
 export const TODO_NO_REPLY_SENT = "아직 답이 없어요 · 지정인께 보냄";
 export const todoNextMonthEnd = (date: string) =>
   `→ 다음은 ${formatKoreanMonthDay(date)} 마지막 날 물음`;

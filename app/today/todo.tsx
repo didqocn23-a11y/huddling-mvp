@@ -37,7 +37,6 @@ import {
   todoNextMonthEnd,
   todoNoReply,
   TODO_GUARDIAN_STOP_DO,
-  TODO_STOP_NO_GUARDIAN,
   TODO_STOPPED_SHORT,
   replyLabel,
   todoNoGuardian,
@@ -210,7 +209,7 @@ export async function TodoNow() {
     if (e.status !== "stopped" || !e.stopped_at) continue;
     if (toKstDate(e.stopped_at) < stopSince) continue;
     const who = name.get(e.id) ?? "?";
-    let text = `${who} — ${TODO_STOPPED}`;
+    const text = `${who} — ${TODO_STOPPED}`;
     if (stopNoticeDue(e, stopSince, toKstDate)) {
       const consented = (guardians.data ?? []).filter((g) => g.elder_id === e.id);
       if (e.sample_consent_date && consented.length > 0) {
@@ -233,9 +232,8 @@ export async function TodoNow() {
           });
           continue;
         }
-      } else {
-        text = `${who} — ${TODO_STOPPED_SHORT} · ${TODO_STOP_NO_GUARDIAN}`;
       }
+      // 지정인이 없거나 동의 전이면 줄만 (다시 시작은 어르신이 말씀하실 때만, D35)
     }
     lines.push({
       key: `stopped-${e.id}`,
@@ -405,7 +403,7 @@ export async function TodoNow() {
           }
           if (notice.last) todo = todoNoMoreSms(itemName);
         } else {
-          todo = todoNoGuardian(notice.days);
+          todo = todoNoGuardian(notice.days, itemName);
         }
       }
 

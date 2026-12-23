@@ -79,50 +79,7 @@ export function ElderForm({ action, submitLabel, initial, fold }: Props) {
         </select>
       </Field>
 
-      <fieldset className="flex flex-col gap-1">
-        <legend className="font-medium">지정인 첫 알림</legend>
-        <label className="flex gap-2">
-          <input
-            type="radio"
-            name="first_notice_days"
-            value="7"
-            defaultChecked={(v.first_notice_days ?? "7") !== "14"}
-          />
-          1주 (기본)
-        </label>
-        <label className="flex gap-2">
-          <input
-            type="radio"
-            name="first_notice_days"
-            value="14"
-            defaultChecked={v.first_notice_days === "14"}
-          />
-          2주
-        </label>
-      </fieldset>
-
-      <fieldset className="flex flex-col gap-1">
-        <legend className="font-medium">아예 멈추시면 지정인에게 알릴까요?</legend>
-        <label className="flex gap-2">
-          <input
-            type="radio"
-            name="notify_on_stop"
-            value="yes"
-            defaultChecked={v.notify_on_stop === "yes"}
-          />
-          예
-        </label>
-        <label className="flex gap-2">
-          <input
-            type="radio"
-            name="notify_on_stop"
-            value="no"
-            defaultChecked={v.notify_on_stop !== "yes"}
-          />
-          아니요
-        </label>
-      </fieldset>
-
+      {/* 지정인 첫 알림·멈추면 알림은 지정인을 넣은 뒤 상세에서 고친다. 비우면 7일·아니요 (D35 1단계, 12/23 UX 검토) */}
       <fieldset className="flex flex-col gap-1 rounded bg-gray-50 p-2">
         <legend className="font-medium">실험 표시 (비워 둬도 돼요)</legend>
         <select name="age_band" defaultValue={v.age_band ?? ""} className={INPUT_CLASS}>

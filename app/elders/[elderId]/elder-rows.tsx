@@ -26,7 +26,11 @@ type Props = {
   shown: Record<ElderRowKey, ReactNode>;
   // 상태 줄은 고치기 대신 [다시 시작]만 있다 (서버에서 만든 칸)
   statusCell: ReactNode;
+  // 지정인이 0명이면 지정인 두 줄을 숨긴다 (D35 1단계, 12/23 UX 검토)
+  hasGuardian: boolean;
 };
+
+const GUARDIAN_ROWS: ElderRowKey[] = ["first_notice_days", "notify_on_stop"];
 
 const TOP_ROWS: ElderRowKey[] = [
   "call_name",
@@ -39,7 +43,7 @@ const TOP_ROWS: ElderRowKey[] = [
 
 // 어르신 정보 요약. 고칠 수 있는 줄마다 오른쪽에 [고치기] — 누른 줄만 그 자리에서 고친다.
 // 한 번에 한 줄만 열린다 (12/15 UX 검토, 가이드라인 3-1·3-3).
-export function ElderRows({ elderId, values, shown, statusCell }: Props) {
+export function ElderRows({ elderId, values, shown, statusCell, hasGuardian }: Props) {
   const [open, setOpen] = useState<ElderRowKey | null>(null);
   const [notice, setNotice] = useState<{
     row: ElderRowKey;
@@ -96,7 +100,7 @@ export function ElderRows({ elderId, values, shown, statusCell }: Props) {
       data-testid="elder-summary"
       className="grid grid-cols-[8rem_1fr] items-center gap-x-3 rounded border border-gray-300 p-3"
     >
-      {TOP_ROWS.map(row)}
+      {TOP_ROWS.filter((key) => hasGuardian || !GUARDIAN_ROWS.includes(key)).map(row)}
       <dt className="py-1 text-gray-600">상태</dt>
       <dd className="py-1">{statusCell}</dd>
       {row("marks")}

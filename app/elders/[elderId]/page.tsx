@@ -37,13 +37,19 @@ async function ElderDetail({ elderId }: { elderId: string }) {
 
   // 내 어르신이 아니면 DB 권한(RLS) 때문에 아무 줄도 오지 않는다.
   const supabase = await createClient();
-  const { data: elder, error } = await supabase
-    .from("elders")
-    .select(
-      "id, call_name, sender_label, paused_month, stopped_at, phone, contact_time, first_notice_days, notify_on_stop, status, age_band, lives_alone, vision_hearing, hide_item_name, sample_consent_date",
-    )
-    .eq("id", elderId)
-    .maybeSingle();
+  const [{ data: elder, error }, { count: guardianCount }] = await Promise.all([
+    supabase
+      .from("elders")
+      .select(
+        "id, call_name, sender_label, paused_month, stopped_at, phone, contact_time, first_notice_days, notify_on_stop, status, age_band, lives_alone, vision_hearing, hide_item_name, sample_consent_date",
+      )
+      .eq("id", elderId)
+      .maybeSingle(),
+    supabase
+      .from("guardians")
+      .select("id", { count: "exact", head: true })
+      .eq("elder_id", elderId),
+  ]);
 
   if (error) {
     return <ErrorText>어르신 정보를 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요.</ErrorText>;
@@ -82,6 +88,7 @@ async function ElderDetail({ elderId }: { elderId: string }) {
           sender_label: elder.sender_label ?? "없음",
           marks: `${ageLabel}${marks.length > 0 ? ` · ${marks.join(" · ")}` : ""}`,
         }}
+        hasGuardian={(guardianCount ?? 0) > 0}
         statusCell={
           <span className="flex flex-wrap items-center gap-2">
             {STATUS_LABELS[status] ?? status}
