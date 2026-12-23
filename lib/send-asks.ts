@@ -31,6 +31,8 @@ type ElderRow = {
   contact_time: string;
   status: string;
   paused_month: string | null;
+  family: boolean;
+  family_ok_at: string | null;
 };
 
 export type SendSummary = {
@@ -81,7 +83,7 @@ export async function sendDueAsks(
 
   const { data: eldersData, error: elderError } = await db
     .from("elders")
-    .select("id, operator_id, call_name, contact_time, status, paused_month")
+    .select("id, operator_id, call_name, contact_time, status, paused_month, family, family_ok_at")
     .in("status", ["active", "paused_month"]);
   if (elderError) throw elderError;
   // S23: 정지된 발신인의 어르신에게는 보내지 않는다 (줄이 있고 suspended_at이 찬 발신인)
@@ -95,6 +97,8 @@ export async function sendDueAsks(
   const dueElders = (eldersData as ElderRow[]).filter(
     (e) =>
       !suspended.has(String(e.operator_id)) &&
+      // 가족 모드는 어르신이 "같이 봐요"에 괜찮다고 하신 뒤부터 (D35 2단계, D13)
+      !(e.family && !e.family_ok_at) &&
       statusOn(e, date) === "active" &&
       isDueNow(String(e.contact_time), nowMinutes),
   );

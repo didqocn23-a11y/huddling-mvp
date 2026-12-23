@@ -226,6 +226,18 @@ export async function undoMonthAnswer(checkId: string): Promise<AnswerResult> {
 // 되돌릴 수 없을 때 안내에 부르는 이름을 넣는다 (12/22 한국어 검수). 못 읽으면 '처음 연결해 드린 분'
 async function undoRefusedText() {
   const me = await callElderRpc("elder_me", {}).catch(() => null);
-  const row = me && me.status !== "error" ? (me.data as { sender_label?: string | null }[] | null)?.[0] : null;
-  return undoNotAllowed(row?.sender_label ?? null);
+  const row =
+    me && me.status !== "error"
+      ? (me.data as { sender_label?: string | null; family?: boolean }[] | null)?.[0]
+      : null;
+  return undoNotAllowed({ label: row?.sender_label ?? null, family: row?.family === true });
+}
+
+// 가족 모드: 처음 연결하신 뒤 "○○도 같이 봐요"에 [괜찮아요] (D35 2단계, 몰래 보지 않기 D13).
+// 누르시기 전에는 물음 알림이 가지 않는다 (lib/send-asks.ts).
+export async function agreeFamily(): Promise<StopResult> {
+  const result = await callElderRpc("elder_family_ok", {});
+  if (result.status === "error") return result;
+  if (result.data === "ok") return { status: "ok" };
+  return { status: "error", message: ELDER_NOT_CONNECTED };
 }

@@ -9,6 +9,7 @@ import {
   answerReadBack,
   monthEndThanks,
   type MonthAnswer,
+  type Sender,
 } from "@/lib/messages";
 import { ELDER_GAP, ELDER_MAIN, ELDER_OTHER, tapFeedback } from "@/components/elder-ui";
 import { useAction } from "@/lib/use-action";
@@ -21,12 +22,12 @@ import type { AnswerDone } from "./answer-item";
 export function MonthCheckItem({
   checkId,
   question,
-  senderLabel,
+  sender,
   onDone,
 }: {
   checkId: string;
   question: string;
-  senderLabel: string | null;
+  sender: Sender;
   onDone: (done: AnswerDone) => void;
 }) {
   const { busy: sending, error, run } = useAction();
@@ -44,7 +45,7 @@ export function MonthCheckItem({
     }
     onDone({
       readBack: answerReadBack(MONTH_END_ITEM_LABEL, label),
-      thanks: monthEndThanks(answer, senderLabel),
+      thanks: monthEndThanks(answer, sender),
     });
   }
 

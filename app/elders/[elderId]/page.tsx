@@ -41,7 +41,7 @@ async function ElderDetail({ elderId }: { elderId: string }) {
     supabase
       .from("elders")
       .select(
-        "id, call_name, sender_label, paused_month, stopped_at, phone, contact_time, first_notice_days, notify_on_stop, status, age_band, lives_alone, vision_hearing, hide_item_name, sample_consent_date",
+        "id, call_name, sender_label, family, family_title, paused_month, stopped_at, phone, contact_time, first_notice_days, notify_on_stop, status, age_band, lives_alone, vision_hearing, hide_item_name, sample_consent_date",
       )
       .eq("id", elderId)
       .maybeSingle(),
@@ -72,6 +72,7 @@ async function ElderDetail({ elderId }: { elderId: string }) {
         values={{
           call_name: elder.call_name,
           sender_label: elder.sender_label ?? "",
+          family_title: elder.family_title ?? "",
           contact_time: contactTime,
           first_notice_days: elder.first_notice_days,
           notify_on_stop: elder.notify_on_stop,
@@ -86,9 +87,11 @@ async function ElderDetail({ elderId }: { elderId: string }) {
           first_notice_days: elder.first_notice_days === 14 ? "2주" : "1주",
           notify_on_stop: elder.notify_on_stop ? "예" : "아니요",
           sender_label: elder.sender_label ?? "없음",
+          family_title: elder.family_title ?? "없음",
           marks: `${ageLabel}${marks.length > 0 ? ` · ${marks.join(" · ")}` : ""}`,
         }}
         hasGuardian={(guardianCount ?? 0) > 0}
+        family={elder.family === true}
         statusCell={
           <span className="flex flex-wrap items-center gap-2">
             {STATUS_LABELS[status] ?? status}

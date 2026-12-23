@@ -69,7 +69,7 @@ export async function updateElderRow(
   const { data: elder, error: readError } = await supabase
     .from("elders")
     .select(
-      "call_name, sender_label, phone, contact_time, first_notice_days, notify_on_stop, age_band, lives_alone, vision_hearing",
+      "call_name, sender_label, family_title, phone, contact_time, first_notice_days, notify_on_stop, age_band, lives_alone, vision_hearing",
     )
     .eq("id", elderId)
     .maybeSingle();
@@ -79,6 +79,7 @@ export async function updateElderRow(
   const values: Record<string, string> = {
     call_name: elder.call_name,
     sender_label: elder.sender_label ?? "",
+    family_title: elder.family_title ?? "",
     phone: "",
     contact_time: String(elder.contact_time).slice(0, 5),
     first_notice_days: String(elder.first_notice_days),
@@ -110,6 +111,7 @@ export async function updateElderRow(
     first_notice_days: parsed.input.first_notice_days === 14 ? "2주" : "1주",
     notify_on_stop: parsed.input.notify_on_stop ? "예" : "아니요",
     sender_label: parsed.input.sender_label ?? "",
+    family_title: parsed.input.family_title ?? "",
     marks: null,
   };
   refresh();

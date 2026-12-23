@@ -14,6 +14,7 @@ import {
   monthSoFar,
   monthStart,
   type MonthStatus,
+  type Sender,
 } from "./messages";
 import { addDays, d0Of, dueDateInMonth, monthAt, monthStartAt, nextDueDate } from "./schedule";
 
@@ -73,7 +74,7 @@ function statusOf(o: MonthOccurrence | undefined, d0: string, today: string): Mo
 export function buildMonthSummary(
   data: MonthData,
   today: string,
-  senderLabel: string | null,
+  sender: Sender,
 ): MonthSummary | null {
   if (data.items.length === 0) return null;
   const [y, m] = monthAt(today);
@@ -138,7 +139,7 @@ export function buildMonthSummary(
       monthDate,
       today,
       headline: monthProblemHeadline(problems),
-      lines: [monthProblemHelp(senderLabel)],
+      lines: [monthProblemHelp(sender)],
       rows,
       showBasis,
     };

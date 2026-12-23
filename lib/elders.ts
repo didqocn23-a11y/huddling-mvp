@@ -29,6 +29,8 @@ export const ELDER_ROWS = {
   first_notice_days: { label: "지정인 첫 알림", columns: ["first_notice_days"] },
   notify_on_stop: { label: "멈추면 지정인 알림", columns: ["notify_on_stop"] },
   sender_label: { label: "내 이름", columns: ["sender_label"] },
+  // 가족 모드만 보인다: 자녀 화면에서 어르신을 부르는 말 (예: 어머니, D35 2단계)
+  family_title: { label: "내가 부르는 말", columns: ["family_title"] },
   marks: { label: "실험 표시", columns: ["age_band", "lives_alone", "vision_hearing"] },
 } as const;
 
@@ -45,12 +47,14 @@ export function contactTimeKo(time: string) {
 }
 
 export const MAX_NAME_LENGTH = 20;
+export const MAX_FAMILY_TITLE = 10; // DB 검사와 같게 (family_mode.sql)
 
 export const PHONE_MESSAGE = "전화번호는 숫자 10~11자리로 넣어 주세요.";
 
 export type ElderInput = {
   call_name: string;
   sender_label: string | null; // 어르신이 발신인을 부르는 이름 (S14)
+  family_title: string | null; // 가족 모드: 자녀 화면에서 부르는 말 (D35)
   phone: string;
   contact_time: string;
   first_notice_days: number;
@@ -103,6 +107,15 @@ export function parseElderForm(
     };
   }
 
+  const familyTitle = (values.family_title ?? "").trim();
+  if (familyTitle.length > MAX_FAMILY_TITLE) {
+    return {
+      ok: false,
+      message: `부르는 말은 ${MAX_FAMILY_TITLE}자까지 넣을 수 있어요.`,
+      values,
+    };
+  }
+
   const rawPhone = (values.phone ?? "").trim();
   let phone: string | null = null;
   if (rawPhone.length > 0 || !phoneOptional) {
@@ -125,6 +138,7 @@ export function parseElderForm(
     input: {
       call_name: callName,
       sender_label: senderLabel || null,
+      family_title: familyTitle || null,
       phone,
       contact_time: contactTime,
       first_notice_days: firstNotice,

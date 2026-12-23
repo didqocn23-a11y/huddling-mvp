@@ -274,9 +274,9 @@ export const UNDO_BUTTON = "잘못 눌렀어요";
 export const UNDO_DONE = "되돌렸어요. 다시 골라 주세요.";
 // 이미 전해져서 되돌릴 수 없을 때: 그다음 일만 알려 드린다 (12/22 한국어 검수.
 // '도와주세요'는 급할 때만 누르시게 했으니 여기서 권하지 않는다)
-export function undoNotAllowed(senderLabel: string | null) {
-  const who = senderName(senderLabel);
-  return `이미 ${who}께 전해졌어요. ${who}이 전화로 여쭤볼 거예요.`;
+export function undoNotAllowed(sender: Sender) {
+  const who = senderWho(sender);
+  return `이미 ${who.to} 전해졌어요. ${who.subj} 전화로 여쭤볼 거예요.`;
 }
 
 // '도와주세요'를 언제 누르는지 (가이드라인 G14)
@@ -322,13 +322,12 @@ export function monthStatusText(status: MonthStatus, d0: string, today: string) 
 }
 
 // 발신인을 높이되 겹치는 높임(께서 ~ 주실)은 줄인다. 어르신을 높이는 말(드리다)을 쓴다 (12/15).
-function senderSubject(senderLabel: string | null) {
-  const label = senderName(senderLabel);
-  return `${label}${josa(label, "이", "가")}`;
+function senderSubject(sender: Sender) {
+  return senderWho(sender).subj;
 }
 
-export function monthSenderCheck(senderLabel: string | null) {
-  return `${senderSubject(senderLabel)} 확인했어요`;
+export function monthSenderCheck(sender: Sender) {
+  return `${senderSubject(sender)} 확인했어요`;
 }
 
 // 확인이 안 된 돈 (지난달 것 포함). 하나면 날짜·이름까지, 여럿이면 몇 가지인지.
@@ -349,8 +348,8 @@ export function monthProblemHeadline(
   return allUnpaid ? `${subject} 아직 안 나갔어요.` : `${subject} 나갔는지 아직 못 들었어요.`;
 }
 
-export function monthProblemHelp(senderLabel: string | null) {
-  return `${senderSubject(senderLabel)} 함께 챙겨 드릴 거예요.`;
+export function monthProblemHelp(sender: Sender) {
+  return `${senderSubject(sender)} 함께 챙겨 드릴 거예요.`;
 }
 
 // 이번 달 것이 모두 끝남
@@ -430,8 +429,31 @@ export function senderName(senderLabel: string | null) {
   return label.endsWith("님") ? label : `${label} 님`;
 }
 
-export function stoppedNote(senderLabel: string | null) {
-  return `알림을 멈췄어요. 다시 받고 싶으시면 ${senderName(senderLabel)}께 말씀해 주세요.`;
+// 어르신 화면에서 발신인을 부르는 말 한 벌. 가족 모드면 자녀 이름에 '님·께'를 빼고 부르듯이:
+// "수진이에게 알렸어요", "수진이가 전화로 여쭤볼 거예요" (D35 2단계, 12/23 UX 검토)
+export type Sender = { label: string | null; family: boolean };
+export function senderWho(sender: Sender) {
+  const label = (sender.label ?? "").trim();
+  if (sender.family && label) {
+    const name = `${label}${josa(label, "이", "")}`; // 수진 → 수진이, 민수 → 민수
+    return { to: `${name}에게`, subj: `${name}가`, also: `${name}도` };
+  }
+  const name = senderName(sender.label);
+  return { to: `${name}께`, subj: `${name}${josa(name, "이", "가")}`, also: `${name}도` };
+}
+
+// 가족 모드 처음 연결 뒤 한 번 (D35 2단계). 어르신이 아시고 괜찮다고 하셔야 물음이 간다 (D13).
+export function familyShareNote(sender: Sender) {
+  return `여기서 누르신 답은 ${senderWho(sender).also} 같이 봐요.`;
+}
+export const FAMILY_SHARE_SAFE = "돈 액수와 계좌는 묻지 않아요.";
+export function familyShareNo(sender: Sender) {
+  return `싫으시면 누르지 마시고 ${senderWho(sender).to} 말씀해 주세요.`;
+}
+export const FAMILY_SHARE_OK = "괜찮아요";
+
+export function stoppedNote(sender: Sender) {
+  return `알림을 멈췄어요. 다시 받고 싶으시면 ${senderWho(sender).to} 말씀해 주세요.`;
 }
 
 // 발신인 화면
@@ -446,8 +468,8 @@ export const TODO_STOPPED = `${TODO_STOPPED_SHORT} — 다시 시작은 어르�
 export const HELP_BUTTON = "도와주세요";
 export const CALL_119 = "119 전화";
 // 밤·주말엔 발신인이 바로 못 볼 수 있어 미리 말씀드린다 (가이드라인 (다), 12/14)
-export function helpSentNote(senderLabel: string | null) {
-  return `${senderName(senderLabel)}께 알렸어요. 바로 연락이 안 될 수도 있어요. 급하시면 119에 전화하세요.`;
+export function helpSentNote(sender: Sender) {
+  return `${senderWho(sender).to} 알렸어요. 바로 연락이 안 될 수도 있어요. 급하시면 119에 전화하세요.`;
 }
 
 // 정해 두신 지정인께 연락드린 일 (몰래 알리지 않기, D13).
@@ -494,7 +516,22 @@ export function guardianHelpText(elderName: string) {
 // 발신인 '지금 할 일' 맨 위 빨간 칸
 export const TODO_HELP = "도와 달라고 하셨어요";
 // 지정인이 없거나 동의 전이면 발신인이 바로 전화 (D35 1단계: 가족·복지관 둘 다에 맞는 말)
-export const HELP_NO_GUARDIAN = '→ 바로 어르신께 전화로 여쭙기: "무슨 일 있으세요? 지금 도와드릴까요?"';
+// 가족 모드면 자녀가 부르는 말로 (예: "→ 바로 어머니께 전화 드리기", D35 2단계)
+export function helpNoGuardian(familyTitle: string | null) {
+  const ask = '"무슨 일 있으세요? 지금 도와드릴까요?"';
+  return familyTitle
+    ? `→ 바로 ${familyTitle}께 전화 드리기: ${ask}`
+    : `→ 바로 어르신께 전화로 여쭙기: ${ask}`;
+}
+
+// '지금 할 일'에서 어르신을 가리키는 말: 가족 모드면 "어머니", 아니면 "김순자님" (D35 2단계)
+export function elderDisplayName(e: {
+  call_name: string;
+  family?: boolean | null;
+  family_title?: string | null;
+}) {
+  return e.family && e.family_title ? e.family_title : `${e.call_name}님`;
+}
 // 지정인 문자 버튼 (12/23 사용자·UX 검토). 휴대폰은 [문자 보내기] 한 번에 문자 앱 열기 + 기록,
 // 컴퓨터는 문자 앱이 안 열리니 [문안 복사] → 휴대폰으로 보낸 뒤 [보냈어요]. 앱은 실제로 보냈는지 모른다 (D22).
 export const SMS_OPEN = "문자 보내기";
@@ -649,9 +686,9 @@ export const MONTH_END_BUTTONS = [
 ] as const;
 export type MonthAnswer = (typeof MONTH_END_BUTTONS)[number]["answer"];
 export const MONTH_END_ITEM_LABEL = "고지서·연락";
-export function monthEndThanks(answer: MonthAnswer, senderLabel: string | null) {
+export function monthEndThanks(answer: MonthAnswer, sender: Sender) {
   if (answer === "none") return "알려 주셔서 고마워요. 다음 달에 또 여쭤볼게요.";
-  return `알려 주셔서 고마워요. ${senderName(senderLabel)}이 전화로 여쭤볼 거예요.`;
+  return `알려 주셔서 고마워요. ${senderWho(sender).subj} 전화로 여쭤볼 거예요.`;
 }
 
 // 발신인 '지금 할 일' (S20)

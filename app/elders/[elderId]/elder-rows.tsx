@@ -11,6 +11,7 @@ import { ROW_CANCEL, ROW_EDIT, ROW_SAVE, ROW_SAVING, ROW_TELL_ELDER } from "@/li
 export type ElderRowValues = {
   call_name: string;
   sender_label: string;
+  family_title: string;
   contact_time: string;
   first_notice_days: number;
   notify_on_stop: boolean;
@@ -28,6 +29,8 @@ type Props = {
   statusCell: ReactNode;
   // 지정인이 0명이면 지정인 두 줄을 숨긴다 (D35 1단계, 12/23 UX 검토)
   hasGuardian: boolean;
+  // 가족 모드면 '내가 부르는 말' 줄을 보인다 (D35 2단계)
+  family: boolean;
 };
 
 const GUARDIAN_ROWS: ElderRowKey[] = ["first_notice_days", "notify_on_stop"];
@@ -39,11 +42,12 @@ const TOP_ROWS: ElderRowKey[] = [
   "first_notice_days",
   "notify_on_stop",
   "sender_label",
+  "family_title",
 ];
 
 // 어르신 정보 요약. 고칠 수 있는 줄마다 오른쪽에 [고치기] — 누른 줄만 그 자리에서 고친다.
 // 한 번에 한 줄만 열린다 (12/15 UX 검토, 가이드라인 3-1·3-3).
-export function ElderRows({ elderId, values, shown, statusCell, hasGuardian }: Props) {
+export function ElderRows({ elderId, values, shown, statusCell, hasGuardian, family }: Props) {
   const [open, setOpen] = useState<ElderRowKey | null>(null);
   const [notice, setNotice] = useState<{
     row: ElderRowKey;
@@ -100,7 +104,10 @@ export function ElderRows({ elderId, values, shown, statusCell, hasGuardian }: P
       data-testid="elder-summary"
       className="grid grid-cols-[8rem_1fr] items-center gap-x-3 rounded border border-gray-300 p-3"
     >
-      {TOP_ROWS.filter((key) => hasGuardian || !GUARDIAN_ROWS.includes(key)).map(row)}
+      {TOP_ROWS.filter(
+        (key) =>
+          (hasGuardian || !GUARDIAN_ROWS.includes(key)) && (family || key !== "family_title"),
+      ).map(row)}
       <dt className="py-1 text-gray-600">상태</dt>
       <dd className="py-1">{statusCell}</dd>
       {row("marks")}
@@ -151,12 +158,15 @@ function RowInput({ row, values }: { row: ElderRowKey; values: ElderRowValues })
   switch (row) {
     case "call_name":
     case "sender_label":
+    case "family_title":
       return (
         <input
           name={row}
           aria-label={label}
           defaultValue={values[row]}
-          placeholder={row === "call_name" ? "예: 김순자" : "예: 이손수"}
+          placeholder={
+            row === "call_name" ? "예: 김순자" : row === "sender_label" ? "예: 이손수" : "예: 어머니"
+          }
           className={INPUT_CLASS}
           autoFocus
         />

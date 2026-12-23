@@ -40,6 +40,7 @@ import {
   TODO_STOPPED_SHORT,
   replyLabel,
   todoNoGuardian,
+  elderDisplayName,
   todoNoMoreSms,
   todoStage,
   TODO_URGENT_PREFIX,
@@ -106,7 +107,7 @@ export async function TodoNow() {
     supabase
       .from("elders")
       .select(
-        "id, call_name, status, stopped_at, notify_on_stop, paused_month, first_notice_days, sample_consent_date, hide_item_name",
+        "id, call_name, family, family_title, status, stopped_at, notify_on_stop, paused_month, first_notice_days, sample_consent_date, hide_item_name",
       ),
     supabase
       .from("messages")
@@ -197,7 +198,7 @@ export async function TodoNow() {
     );
   }
 
-  const name = new Map((elders.data ?? []).map((e) => [e.id, `${e.call_name}님`]));
+  const name = new Map((elders.data ?? []).map((e) => [e.id, elderDisplayName(e)]));
   const elderById = new Map((elders.data ?? []).map((e) => [e.id, e]));
   const guardianCards: GuardianCardProps[] = [];
   const since = addDays(today, -ELDER_ANSWER_DAYS);
@@ -477,11 +478,13 @@ export async function TodoNow() {
 
   // 맨 위: 도와 달라고 하신 분 (D13)
   const helpCards = (helps.data ?? []).map((h) => {
-    const elderName = (elders.data ?? []).find((e) => e.id === h.elder_id)?.call_name ?? "?";
+    const elder = (elders.data ?? []).find((e) => e.id === h.elder_id);
+    const elderName = elder?.call_name ?? "?";
     return {
       helpRequestId: h.id,
       elderId: h.elder_id,
-      elderName,
+      displayName: elder ? elderDisplayName(elder) : "?",
+      familyTitle: elder?.family ? (elder.family_title ?? null) : null,
       requestedTime: formatTimeKst(h.requested_at),
       smsText: guardianHelpText(elderName),
       guardians: (guardians.data ?? [])

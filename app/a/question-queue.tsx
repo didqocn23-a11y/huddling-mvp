@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ALL_ANSWERED, questionProgress, UNDO_BUTTON, UNDO_DONE } from "@/lib/messages";
+import { ALL_ANSWERED, questionProgress, UNDO_BUTTON, UNDO_DONE, type Sender } from "@/lib/messages";
 import { ELDER_NOTE, ELDER_OTHER, tapFeedback } from "@/components/elder-ui";
 import { AnswerItem, type AnswerDone } from "./answer-item";
 import { useAction } from "@/lib/use-action";
@@ -21,13 +21,20 @@ export type QueueQuestion =
       askAgainDate: string | null;
     }
   // S20 마지막 날 물음. 늘 맨 끝 (어제 일을 먼저 여쭙는다, 12/16 UX 검토)
-  | { type: "month"; checkId: string; question: string; senderLabel: string | null };
+  | { type: "month"; checkId: string; question: string; sender: Sender };
 
 const keyOf = (q: QueueQuestion) => (q.type === "month" ? q.checkId : q.occurrenceId);
 
 type Last = AnswerDone & { index: number };
 
-export function QuestionQueue({ questions }: { questions: QueueQuestion[] }) {
+// skipReason: 가족 모드면 '아직 안 나갔어요' 뒤 까닭을 묻지 않는다 (자녀가 전화로 듣는다, D35 2단계)
+export function QuestionQueue({
+  questions,
+  skipReason = false,
+}: {
+  questions: QueueQuestion[];
+  skipReason?: boolean;
+}) {
   const [index, setIndex] = useState(0);
   const [last, setLast] = useState<Last | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -95,7 +102,7 @@ export function QuestionQueue({ questions }: { questions: QueueQuestion[] }) {
               key={`${current.checkId}-${note ?? ""}`}
               checkId={current.checkId}
               question={current.question}
-              senderLabel={current.senderLabel}
+              sender={current.sender}
               onDone={onDone}
             />
           ) : (
@@ -105,6 +112,7 @@ export function QuestionQueue({ questions }: { questions: QueueQuestion[] }) {
               question={current.question}
               itemLabel={current.itemLabel}
               askAgainDate={current.askAgainDate}
+              skipReason={skipReason}
               onDone={onDone}
             />
           )}

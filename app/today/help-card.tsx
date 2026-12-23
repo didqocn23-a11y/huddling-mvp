@@ -5,7 +5,7 @@ import Link from "next/link";
 import { markGuardianSent, markHelpHandled, undoGuardianSent } from "./help-actions";
 import { SmsRow, type SmsGuardian } from "./sms-row";
 import { Button, ErrorText } from "@/components/ui";
-import { HELP_HANDLED, HELP_NO_GUARDIAN, TODO_HELP } from "@/lib/messages";
+import { HELP_HANDLED, helpNoGuardian, josa, TODO_HELP } from "@/lib/messages";
 
 export type HelpGuardian = SmsGuardian;
 
@@ -14,14 +14,16 @@ export type HelpGuardian = SmsGuardian;
 export function HelpCard({
   helpRequestId,
   elderId,
-  elderName,
+  displayName,
+  familyTitle,
   requestedTime,
   smsText,
   guardians,
 }: {
   helpRequestId: string;
   elderId: string;
-  elderName: string;
+  displayName: string; // "김순자님" 또는 가족 모드 "어머니"
+  familyTitle: string | null;
   requestedTime: string;
   smsText: string;
   guardians: HelpGuardian[];
@@ -32,13 +34,13 @@ export function HelpCard({
     <div role="alert" data-testid="help-card" className="flex flex-col gap-3 rounded border-2 p-3">
       <p className="font-bold">
         <Link href={`/elders/${elderId}`} className="underline">
-          {elderName}님
+          {displayName}
         </Link>
-        이 {TODO_HELP} ({requestedTime})
+        {josa(displayName, "이", "가")} {TODO_HELP} ({requestedTime})
       </p>
 
       {guardians.length === 0 ? (
-        <p>{HELP_NO_GUARDIAN}</p>
+        <p>{helpNoGuardian(familyTitle)}</p>
       ) : (
         <>
           <p className="whitespace-pre-line rounded bg-white p-2 text-gray-900">{smsText}</p>

@@ -38,12 +38,14 @@ export function AnswerItem({
   question,
   itemLabel,
   askAgainDate,
+  skipReason = false,
   onDone,
 }: {
   occurrenceId: string;
   question: string;
   itemLabel: string; // "12월 10일 관리비"
   askAgainDate: string | null;
+  skipReason?: boolean; // 가족 모드: 까닭을 묻지 않고 바로 저장 (D35 2단계)
   onDone: (done: AnswerDone) => void;
 }) {
   const [step, setStep] = useState<Step>({ name: "ask" });
@@ -75,7 +77,7 @@ export function AnswerItem({
 
   function press(kind: AnswerKind) {
     if (tooSoon()) return;
-    if (kind === "unpaid") {
+    if (kind === "unpaid" && !skipReason) {
       tapFeedback();
       setStep({ name: "reason" });
     } else send(kind, null, kind);

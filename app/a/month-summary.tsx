@@ -1,5 +1,5 @@
 import { formatKoreanMonthDay } from "@/lib/dates";
-import { MONTH_BASIS, MONTH_LIST_TITLE, monthSenderCheck, monthStatusText } from "@/lib/messages";
+import { MONTH_BASIS, MONTH_LIST_TITLE, monthSenderCheck, monthStatusText, type Sender } from "@/lib/messages";
 import type { MonthSummary } from "@/lib/month-summary";
 
 // 이번 달 요약 (D34). 물음이 없는 날, 어르신의 "이번 달 다 나갔나? 밀린 건 없나?"에 답한다.
@@ -18,10 +18,10 @@ const MARK = {
 
 export function MonthSummaryView({
   summary,
-  senderLabel,
+  sender,
 }: {
   summary: MonthSummary;
-  senderLabel: string | null;
+  sender: Sender;
 }) {
   return (
     <section data-testid="month-summary" className="flex flex-col gap-4">
@@ -52,7 +52,7 @@ export function MonthSummaryView({
                 </span>
                 <span>
                   {monthStatusText(r.status, r.d0, summary.today)}
-                  {r.bySender && ` (${monthSenderCheck(senderLabel)})`}
+                  {r.bySender && ` (${monthSenderCheck(sender)})`}
                 </span>
               </li>
             ))}

@@ -6,6 +6,7 @@ import { PushSetup } from "./push-setup";
 import { QuestionQueue, type QueueQuestion } from "./question-queue";
 import { StopSection } from "./stop-section";
 import { HelpButton } from "./help-button";
+import { FamilyConsent } from "./family-consent";
 import {
   ALL_ANSWERED,
   ANSWER_LINE,
@@ -23,6 +24,7 @@ import {
   PAUSED_NOTE,
   QUESTIONS_LOAD_FAILED,
   stoppedNote,
+  type Sender,
 } from "@/lib/messages";
 import { formatKoreanMonthDay, todayKst } from "@/lib/dates";
 import { nextAskAfterUnpaid } from "@/lib/schedule";
@@ -49,7 +51,8 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
   const deviceHash = await currentDeviceHash();
   let callName: string | null = null;
   let status = "active";
-  let senderLabel: string | null = null;
+  let sender: Sender = { label: null, family: false };
+  let familyOk = true;
 
   if (deviceHash) {
     const supabase = await createClient();
@@ -67,11 +70,27 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
     }
     callName = data?.[0]?.call_name ?? null;
     status = data?.[0]?.status ?? "active";
-    senderLabel = data?.[0]?.sender_label ?? null;
+    sender = { label: data?.[0]?.sender_label ?? null, family: data?.[0]?.family === true };
+    familyOk = data?.[0]?.family_ok !== false;
   }
 
   // 연결 안 된 기기(처음, 끊김, 모르는 기기)는 코드를 넣는다
   if (!callName) return <ConnectForm />;
+
+  // 가족 모드: 자녀가 같이 본다는 것에 괜찮다고 하시기 전에는 물음 없이 이것만 (D35 2단계, D13)
+  if (sender.family && !familyOk) {
+    return (
+      <section className="flex flex-col gap-5">
+        {justConnected && (
+          <p role="status" className={`${ELDER_NOTE} font-bold`}>
+            {elderConnected(callName)}
+          </p>
+        )}
+        <p className="text-2xl font-bold">{elderHello(callName)}</p>
+        <FamilyConsent sender={sender} />
+      </section>
+    );
+  }
 
   // 정해 두신 지정인께 연락드린 일 (S14·S15·S17, 몰래 알리지 않기 D13). 기기 열쇠가 맞을 때만.
   const supabase = await createClient();
@@ -113,7 +132,7 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
       <section className="flex flex-col gap-5">
         <p className="text-2xl font-bold">{elderHello(callName)}</p>
         <p data-testid="stopped-note" className={ELDER_NOTE}>
-          {stoppedNote(senderLabel)}
+          {stoppedNote(sender)}
         </p>
         {stopNotified.length > 0 && (
           <p data-testid="guardian-notice" className={ELDER_NOTE}>
@@ -121,7 +140,7 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
           </p>
         )}
         {/* 멈추셔도 도움 요청은 하실 수 있게 둔다 (S15, 안전) [가정] */}
-        <HelpButton senderLabel={senderLabel} />
+        <HelpButton sender={sender} />
       </section>
     );
   }
@@ -168,7 +187,7 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
       type: "month",
       checkId: monthCheck.check_id,
       question: monthEndQuestion(monthCheck.item_names),
-      senderLabel,
+      sender,
     });
   }
 
@@ -199,14 +218,14 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
           {/* [1] 안부 한 줄: 보낸 문자의 첫 줄 (마지막 날 물음만 있으면 그 첫 줄) */}
           <p className="text-2xl leading-snug">{pending[0]?.greeting ?? MONTH_END_GREETING}</p>
           <p className="text-xl font-medium">{ANSWER_LINE}</p>
-          <QuestionQueue questions={queue} />
+          <QuestionQueue questions={queue} skipReason={sender.family} />
         </>
       ) : (
         // 물음이 없는 날: 이번 달 요약 (D34). 못 불러오면 예전 한 줄.
         <MonthOrFallback
           deviceHash={deviceHash!}
           today={today}
-          senderLabel={senderLabel}
+          sender={sender}
           fallback={
             questions.length > 0 || (senderSuspended !== true && monthRows?.length)
               ? ALL_ANSWERED
@@ -216,7 +235,7 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
       )}
       {/* 답 버튼과 떨어뜨려 잘못 누르지 않게 (B 묶음). 누르면 바로 알린다 (S15). */}
       <div className="mt-10 flex flex-col gap-6 border-t-2 pt-8">
-        <HelpButton senderLabel={senderLabel} />
+        <HelpButton sender={sender} />
         <PushSetup />
         {status === "active" && <StopSection />}
       </div>
@@ -227,12 +246,12 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
 async function MonthOrFallback({
   deviceHash,
   today,
-  senderLabel,
+  sender,
   fallback,
 }: {
   deviceHash: string;
   today: string;
-  senderLabel: string | null;
+  sender: Sender;
   fallback: string;
 }) {
   const supabase = await createClient();
@@ -240,9 +259,9 @@ async function MonthOrFallback({
     p_token_hash: deviceHash,
   });
   if (error) console.error("elder_month failed", error.code, error.message);
-  const summary = !error && data ? buildMonthSummary(data as MonthData, today, senderLabel) : null;
+  const summary = !error && data ? buildMonthSummary(data as MonthData, today, sender) : null;
   if (!summary) return <p className={ELDER_NOTE}>{fallback}</p>;
-  return <MonthSummaryView summary={summary} senderLabel={senderLabel} />;
+  return <MonthSummaryView summary={summary} sender={sender} />;
 }
 
 type MonthCheckRow = { check_id: string; answer: string | null; item_names: string | null };
