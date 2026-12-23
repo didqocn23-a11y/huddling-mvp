@@ -15,6 +15,7 @@ import { toKstDate } from "./dates";
 // 어르신마다: 칸에 들어갈 회차, 날수, 지정인마다 이미 '보냄'을 누른 때.
 
 type Linked = {
+  id: string;
   kind: string;
   status: string;
   send_date: string;
@@ -26,7 +27,7 @@ export type NoReplyResult = {
   occurrences: NoReplyOccurrence[];
   occurrenceIds: string[];
   days: number;
-  sent: Map<string, string>; // guardianId → sent_at
+  sent: Map<string, { id: string; sent_at: string }>; // guardianId → 보낸 기록
 };
 
 export async function loadNoReply(
@@ -43,7 +44,7 @@ export async function loadNoReply(
     supabase
       .from("occurrences")
       .select(
-        "id, elder_id, d0, state, message_occurrences(messages(kind, status, send_date, guardian_id, sent_at))",
+        "id, elder_id, d0, state, message_occurrences(messages(id, kind, status, send_date, guardian_id, sent_at))",
       )
       .in("elder_id", ids)
       .eq("state", "pending")
@@ -79,7 +80,7 @@ export async function loadNoReply(
       .map((r) => toKstDate(r.recorded_at));
     const due = noReplyDue(input, elder, replyDates, today);
     if (!due) continue;
-    const sent = new Map<string, string>();
+    const sent = new Map<string, { id: string; sent_at: string }>();
     for (const o of mine.filter((o) => due.occurrenceIds.includes(o.id))) {
       for (const m of messagesOf(o)) {
         if (
@@ -88,7 +89,7 @@ export async function loadNoReply(
           m.status === "sent" &&
           m.sent_at
         ) {
-          sent.set(m.guardian_id, m.sent_at);
+          sent.set(m.guardian_id, { id: m.id, sent_at: m.sent_at });
         }
       }
     }

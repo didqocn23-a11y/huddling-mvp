@@ -489,9 +489,17 @@ export function guardianHelpText(elderName: string) {
 // 발신인 '지금 할 일' 맨 위 빨간 칸
 export const TODO_HELP = "도와 달라고 하셨어요";
 export const HELP_NO_GUARDIAN = "동의한 지정인이 없어요 — 어디에 전화하면 되는지 함께 찾기";
+// 지정인 문자 버튼 (12/23 사용자·UX 검토). 휴대폰은 [문자 보내기] 한 번에 문자 앱 열기 + 기록,
+// 컴퓨터는 문자 앱이 안 열리니 [문안 복사] → 휴대폰으로 보낸 뒤 [보냈어요]. 앱은 실제로 보냈는지 모른다 (D22).
 export const SMS_OPEN = "문자 보내기";
-export const SMS_MARK_SENT = "보냄";
-export const SMS_SENT = "보냄";
+export const SMS_COPY = "문안 복사";
+export const SMS_COPIED = "✓ 복사했어요";
+export const SMS_COPY_FAILED = "복사하지 못했어요. 번호와 문안을 직접 옮겨 주세요.";
+export const SMS_MARK_SENT = "보냈어요";
+export const SMS_MARKING = "적는 중…";
+export const smsSentNote = (time: string) => `✓ 보냄으로 적었어요 (${time})`;
+export const SMS_UNDO = "아직 안 보냈어요";
+export const SMS_UNDO_TOO_LATE = "오늘 적은 것만 되돌릴 수 있어요.";
 export const HELP_HANDLED = "확인함";
 
 // 발신인 휴대폰 알림 (B 묶음). 링크 없음. 누르면 '오늘' 화면이 열린다.
@@ -548,6 +556,8 @@ export function todoNoMoreSms(itemName: string) {
   return `→ 앱이 보낼 문자는 여기까지예요. 전화로 여쭙기: "${itemName} 내셨는지, 도와드릴 게 있는지"`;
 }
 export const TODO_GUARDIAN_DO = "→ 지정인께 안부 전화 부탁 문자 보내기";
+// 모두 보냈으면 그날 안에는 칸을 회색으로 남긴다 (12/23 UX 검토)
+export const TODO_GUARDIAN_DONE = "✓ 오늘 보냈어요. 잘못 적었으면 [아직 안 보냈어요]";
 export const TODO_GUARDIAN_ONE_LEFT = "한 분 남았어요";
 export const TODO_GUARDIAN_STOP_DO = "→ 지정인께 알림을 끄셨다고 문자 보내기";
 export const TODO_STOP_NO_GUARDIAN = "동의 전이라 문자 안 보냄";

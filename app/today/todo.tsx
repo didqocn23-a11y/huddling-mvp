@@ -61,6 +61,7 @@ import { latestFirst, many, one, withCode } from "@/lib/form";
 
 type Reply = { kind: string; reason: string | null; source: string; recorded_at: string };
 type LinkedMessage = {
+  id: string;
   kind: string;
   status: string;
   send_date: string;
@@ -117,7 +118,7 @@ export async function TodoNow() {
     supabase
       .from("occurrences")
       .select(
-        "id, elder_id, d0, state, month_mark, items(name, institution), replies(kind, reason, source, recorded_at), message_occurrences(messages(kind, status, send_date, guardian_id, sent_at))",
+        "id, elder_id, d0, state, month_mark, items(name, institution), replies(kind, reason, source, recorded_at), message_occurrences(messages(id, kind, status, send_date, guardian_id, sent_at))",
       )
       .in("state", ["pending", "unpaid"])
       .order("d0", { ascending: true }),
@@ -143,13 +144,15 @@ export async function TodoNow() {
       .order("created_at", { ascending: true }),
     supabase
       .from("messages")
-      .select("help_request_id, guardian_id, sent_at")
-      .in("help_request_id", helpIds),
+      .select("id, help_request_id, guardian_id, sent_at")
+      .in("help_request_id", helpIds)
+      .eq("status", "sent"),
     // 아예 멈추셨다고 지정인께 '보냄'을 누른 문자 (S14, 최근 7일)
     supabase
       .from("messages")
-      .select("elder_id, guardian_id, sent_at")
+      .select("id, elder_id, guardian_id, sent_at")
       .eq("kind", GUARDIAN_STOPPED_KIND)
+      .eq("status", "sent")
       .gte("send_date", stopSince),
     // 마지막 날 물음에 '왔어요'·'모르겠어요'라고 하셨고 아직 항목을 안 고른 것 (S20)
     supabase
@@ -213,9 +216,9 @@ export async function TodoNow() {
             .filter(
               (m) => m.elder_id === e.id && m.sent_at && m.sent_at >= (e.stopped_at as string),
             )
-            .map((m) => [m.guardian_id as string, m.sent_at as string]),
+            .map((m) => [m.guardian_id as string, { id: m.id, sent_at: m.sent_at as string }]),
         );
-        if (consented.some((g) => !sent.has(g.id))) {
+        if (showCard(consented, sent, today)) {
           guardianCards.push({
             key: `stopped-${e.id}`,
             about: { kind: "stopped" },
@@ -223,7 +226,7 @@ export async function TodoNow() {
             doText: TODO_GUARDIAN_STOP_DO,
             text: `${who} — ${TODO_STOPPED_SHORT}`,
             smsText: guardianStoppedText(e.call_name),
-            guardians: consented.map((g) => guardianRow(g, sent.get(g.id))),
+            guardians: consented.map((g) => guardianRow(g, today, sent.get(g.id))),
           });
           continue;
         }
@@ -260,7 +263,7 @@ export async function TodoNow() {
     const consented = (guardians.data ?? []).filter((g) => g.elder_id === elderId);
     const off = offMap.has(elderId);
     if (elder.sample_consent_date && consented.length > 0) {
-      if (consented.some((g) => !due.sent.has(g.id))) {
+      if (showCard(consented, due.sent, today)) {
         if (off) offMerged.add(elderId);
         guardianCards.push({
           key: `no-reply-${elderId}`,
@@ -270,7 +273,7 @@ export async function TodoNow() {
           doText: off ? TODO_NO_REPLY_PUSH_OFF_DO : TODO_GUARDIAN_DO,
           text: `${what} — ${todoNoReply(due.days)}`,
           smsText: guardianNoReplyNotice(elder.call_name, due.days),
-          guardians: consented.map((g) => guardianRow(g, due.sent.get(g.id))),
+          guardians: consented.map((g) => guardianRow(g, today, due.sent.get(g.id))),
         });
         continue;
       }
@@ -369,12 +372,13 @@ export async function TodoNow() {
         const consented = (guardians.data ?? []).filter((g) => g.elder_id === o.elder_id);
         if (elder.sample_consent_date && consented.length > 0) {
           // 모두 보냈으면 원래 줄로 돌아간다 (마지막 단계 뒤면 할 일을 바꾼다)
-          if (consented.some((g) => !notice.doneFor(g.id))) {
-            const lastSent = new Map(
-              sentList
-                .filter((m) => notice.doneFor(m.guardian_id as string))
-                .map((m) => [m.guardian_id as string, m.sent_at]),
-            );
+          // 이 단계에 보낸 기록 (지정인마다 마지막 것)
+          const lastSent = new Map(
+            sentList
+              .filter((m) => notice.doneFor(m.guardian_id as string) && m.sent_at)
+              .map((m) => [m.guardian_id as string, { id: m.id, sent_at: m.sent_at as string }]),
+          );
+          if (showCard(consented, lastSent, today)) {
             guardianCards.push({
               key: o.id,
               about: { kind: "unpaid", occurrenceId: o.id },
@@ -391,7 +395,7 @@ export async function TodoNow() {
                 days: notice.days,
                 urgent: notice.urgent,
               }),
-              guardians: consented.map((g) => guardianRow(g, lastSent.get(g.id))),
+              guardians: consented.map((g) => guardianRow(g, today, lastSent.get(g.id))),
             });
             continue;
           }
@@ -484,7 +488,7 @@ export async function TodoNow() {
           const sent = (helpSent.data ?? []).find(
             (m) => m.help_request_id === h.id && m.guardian_id === g.id,
           );
-          return guardianRow(g, sent?.sent_at);
+          return guardianRow(g, today, sent?.sent_at ? { id: sent.id, sent_at: sent.sent_at } : undefined);
         }),
     };
   });
@@ -495,10 +499,12 @@ export async function TodoNow() {
       {helpCards.map((card) => (
         <HelpCard key={card.helpRequestId} {...card} />
       ))}
-      {/* 급해요(25·45일째) 칸은 도와주세요 바로 아래 (S19, 12/23 UX 검토) */}
-      {[...guardianCards.filter((c) => c.urgent), ...guardianCards.filter((c) => !c.urgent)].map((card) => (
-        <GuardianCard {...card} key={card.key} />
-      ))}
+      {/* 급해요(25·45일째) 칸은 도와주세요 바로 아래 (S19), 오늘 다 보낸 회색 칸은 맨 아래 (12/23 UX 검토) */}
+      {[...guardianCards]
+        .sort((a, b) => cardRank(a) - cardRank(b))
+        .map((card) => (
+          <GuardianCard {...card} key={card.key} />
+        ))}
       {monthCards.map((card) => (
         <MonthCheckCard key={card.checkId} {...card} />
       ))}
@@ -534,13 +540,35 @@ export async function TodoNow() {
   );
 }
 
-// 지정인 한 분 줄: 이름, 뒤 네 자리, 보낸 시각
-function guardianRow(g: { id: string; call_name: string; phone: string }, sentAt?: string | null) {
+type SentRecord = { id: string; sent_at: string };
+
+// 지정인 칸 순서: 급해요 → 보통 → 오늘 다 보낸 칸
+function cardRank(card: GuardianCardProps) {
+  if (card.guardians.every((g) => g.sentTime)) return 2;
+  return card.urgent ? 0 : 1;
+}
+
+// 지정인 한 분 줄: 이름, 뒤 네 자리, 보낸 시각, 되돌릴 기록 (오늘 적은 것만 되돌림)
+function guardianRow(
+  g: { id: string; call_name: string; phone: string },
+  today: string,
+  sent?: SentRecord,
+) {
   return {
     id: g.id,
     name: g.call_name,
     phone: g.phone,
     maskedPhone: maskPhone(g.phone),
-    sentTime: sentAt ? formatTimeKst(sentAt) : null,
+    sentTime: sent ? formatTimeKst(sent.sent_at) : null,
+    messageId: sent?.id ?? null,
+    undoable: Boolean(sent && toKstDate(sent.sent_at) === today),
   };
+}
+
+// 지정인 칸을 보일까: 아직 안 보낸 분이 있거나, 오늘 보낸 것이 있으면(회색으로 남겨 되돌릴 자리, 12/23 UX 검토)
+function showCard(consented: { id: string }[], sent: Map<string, SentRecord>, today: string) {
+  return (
+    consented.some((g) => !sent.has(g.id)) ||
+    [...sent.values()].some((m) => toKstDate(m.sent_at) === today)
+  );
 }

@@ -34,11 +34,13 @@ export function Field({ label, children }: { label: ReactNode; children: ReactNo
   );
 }
 
+// 누르는 느낌: 눌리는 동안 살짝 작아지고 흐려진다. 처리 중(disabled)에는 흐린 채로 (12/23 사용자·UX 검토)
+export const PRESS_CLASS = "transition active:scale-95 active:opacity-80";
 const BUTTON_CLASS = {
   // 저장·넣기 같은 주된 버튼 (검은 바탕)
-  primary: "rounded bg-black px-3 py-2 text-white disabled:opacity-50",
+  primary: `rounded bg-black px-3 py-2 text-white disabled:opacity-50 ${PRESS_CLASS}`,
   // 로그아웃·고치기 같은 보조 버튼 (테두리만)
-  secondary: "rounded border border-gray-400 px-3 py-1",
+  secondary: `rounded border border-gray-400 px-3 py-1 disabled:opacity-50 ${PRESS_CLASS}`,
 } as const;
 
 export function Button({

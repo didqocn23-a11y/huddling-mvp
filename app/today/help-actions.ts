@@ -6,6 +6,7 @@ import { isUuid, requireUser, updateOwned, withCode } from "@/lib/action-helpers
 import { one, type ActionState } from "@/lib/form";
 import {
   SAVE_FAILED,
+  SMS_UNDO_TOO_LATE,
   findForbidden,
   guardianHelpText,
   guardianStoppedText,
@@ -84,6 +85,7 @@ export async function markGuardianSent(
     .select("id")
     .eq("help_request_id", helpRequestId)
     .eq("guardian_id", guardianId)
+    .eq("status", "sent")
     .limit(1);
   if (already && already.length > 0) {
     refresh();
@@ -274,6 +276,7 @@ export async function markStopGuardianSent(
     .eq("elder_id", elderId)
     .eq("guardian_id", guardianId)
     .eq("kind", GUARDIAN_STOPPED_KIND)
+    .eq("status", "sent")
     .gte("sent_at", elder.stopped_at as string)
     .limit(1);
   if (already && already.length > 0) {
@@ -382,6 +385,46 @@ export async function markNoReplyGuardianSent(
   if (linkError) {
     return { status: "error", message: withCode(SAVE_FAILED, linkError) };
   }
+  refresh();
+  return { status: "saved" };
+}
+
+// 지정인 문자 '보냄'을 되돌린다 (12/23 사용자·UX 검토: 잘못 눌렀거나 문자 앱만 열고 안 보냈을 때).
+// 오늘 적은 것만. 기록은 지우지 않고 '취소됨'으로 바꾼다 (DB 권한은 미리 보기만 지우게 한다).
+// 보낸 문자를 세는 곳(다음 단계 계산, 어르신 화면 안내, 실험 결과)은 모두 '보냄'만 센다.
+const GUARDIAN_SMS_KINDS = [
+  "help_guardian",
+  GUARDIAN_UNPAID_KIND,
+  GUARDIAN_STOPPED_KIND,
+  GUARDIAN_NO_REPLY_KIND,
+];
+export async function undoGuardianSent(messageId: string): Promise<HelpActionState> {
+  const notFound = "이 기록을 찾을 수 없어요. 새로고침해 주세요.";
+  const access = await requireUser({ value: messageId, badMessage: notFound });
+  if (!access.ok) return { status: "error", message: access.message };
+
+  const supabase = await createClient();
+  const { data: message } = await supabase
+    .from("messages")
+    .select("id, kind, guardian_id, status, sent_at")
+    .eq("id", messageId)
+    .maybeSingle();
+  if (!message || !message.guardian_id || !GUARDIAN_SMS_KINDS.includes(message.kind)) {
+    return { status: "error", message: notFound };
+  }
+  if (message.status !== "sent") {
+    refresh();
+    return { status: "saved" };
+  }
+  if (!message.sent_at || toKstDate(message.sent_at) !== todayKst()) {
+    return { status: "error", message: SMS_UNDO_TOO_LATE };
+  }
+  const { error } = await supabase
+    .from("messages")
+    .update({ status: "canceled" })
+    .eq("id", messageId)
+    .eq("status", "sent");
+  if (error) return { status: "error", message: withCode(SAVE_FAILED, error) };
   refresh();
   return { status: "saved" };
 }

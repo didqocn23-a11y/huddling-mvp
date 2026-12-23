@@ -6,10 +6,12 @@ import {
   markNoReplyGuardianSent,
   markStopGuardianSent,
   markUnpaidGuardianSent,
+  undoGuardianSent,
 } from "./help-actions";
-import { Button, ErrorText } from "@/components/ui";
+import { SmsRow } from "./sms-row";
+import { ErrorText } from "@/components/ui";
 import type { HelpGuardian } from "./help-card";
-import { SMS_MARK_SENT, SMS_OPEN, SMS_SENT, TODO_GUARDIAN_ONE_LEFT } from "@/lib/messages";
+import { TODO_GUARDIAN_DONE, TODO_GUARDIAN_ONE_LEFT } from "@/lib/messages";
 
 export type GuardianCardProps = {
   key: string;
@@ -39,11 +41,15 @@ export function GuardianCard({
 }: Omit<GuardianCardProps, "key">) {
   const { busy, error, run } = useAction();
   const left = guardians.filter((g) => !g.sentTime).length;
+  // 모두 '보냄'으로 적었으면 그날 안에는 회색 '한 일' 모양으로 남긴다 (되돌릴 자리, 12/23 UX 검토)
+  const done = left === 0;
 
   return (
     <div
       data-testid="guardian-card"
-      className={`flex flex-col gap-3 rounded border-black p-3 ${urgent ? "border-4" : "border-2"}`}
+      className={`flex flex-col gap-3 rounded p-3 ${
+        done ? "border border-gray-400 text-gray-600" : `border-black ${urgent ? "border-4" : "border-2"}`
+      }`}
     >
       {warning && <p className="font-bold">{warning}</p>}
       <Link
@@ -55,7 +61,7 @@ export function GuardianCard({
           ›
         </span>
       </Link>
-      <p className="font-bold">{doText}</p>
+      <p className="font-bold">{done ? TODO_GUARDIAN_DONE : doText}</p>
 
       {/* 무엇을 보내는지 그대로 본다 (지킬 것 1) */}
       <p className="whitespace-pre-line rounded border border-gray-300 bg-white p-2 text-gray-900">
@@ -64,41 +70,22 @@ export function GuardianCard({
 
       <ul className="flex flex-col gap-2">
         {guardians.map((g) => (
-          <li key={g.id} className="flex flex-wrap items-center gap-2">
-            <span>
-              {g.name}님 {g.maskedPhone}
-            </span>
-            {g.sentTime ? (
-              <span className="text-sm">
-                ✓ {SMS_SENT} ({g.sentTime})
-              </span>
-            ) : (
-              <>
-                <a
-                  href={`sms:${g.phone}?body=${encodeURIComponent(smsText)}`}
-                  className="rounded bg-black px-3 py-1 text-white"
-                >
-                  {SMS_OPEN}
-                </a>
-                <Button
-                  variant="secondary"
-                  type="button"
-                  disabled={busy}
-                  onClick={() =>
-                    run(() =>
-                      about.kind === "unpaid"
-                        ? markUnpaidGuardianSent(about.occurrenceId, g.id)
-                        : about.kind === "no_reply"
-                          ? markNoReplyGuardianSent(elderId, g.id)
-                          : markStopGuardianSent(elderId, g.id),
-                    )
-                  }
-                >
-                  {SMS_MARK_SENT}
-                </Button>
-              </>
-            )}
-          </li>
+          <SmsRow
+            key={g.id}
+            guardian={g}
+            smsText={smsText}
+            busy={busy}
+            onMark={() =>
+              run(() =>
+                about.kind === "unpaid"
+                  ? markUnpaidGuardianSent(about.occurrenceId, g.id)
+                  : about.kind === "no_reply"
+                    ? markNoReplyGuardianSent(elderId, g.id)
+                    : markStopGuardianSent(elderId, g.id),
+              )
+            }
+            onUndo={(messageId) => run(() => undoGuardianSent(messageId))}
+          />
         ))}
       </ul>
       {left === 1 && guardians.length > 1 && <p className="text-sm">{TODO_GUARDIAN_ONE_LEFT}</p>}
