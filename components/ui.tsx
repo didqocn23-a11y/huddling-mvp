@@ -6,7 +6,7 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 // 입력칸·고르기 칸 모양
 export const INPUT_CLASS = "rounded border border-gray-400 px-3 py-2";
 
-// 오류 안내 (빨간 글씨). small이면 작은 글씨.
+// 오류 안내 (색 없이 보통 글씨, 흑백 원칙). small이면 작은 글씨.
 export function ErrorText({ children, small }: { children: ReactNode; small?: boolean }) {
   return (
     <p role="alert" className={small ? "text-sm" : ""}>
@@ -15,7 +15,7 @@ export function ErrorText({ children, small }: { children: ReactNode; small?: bo
   );
 }
 
-// 저장했다는 안내 (초록 글씨)
+// 저장했다는 안내 (색 없이 보통 글씨, 흑백 원칙)
 export function SavedText({ children }: { children: ReactNode }) {
   return (
     <p role="status" className="">
