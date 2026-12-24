@@ -9,7 +9,7 @@
 ## 2. 어디에 무엇이
 * 사이트 https://huddling-mvp-delta.vercel.app (main = 자동 배포). DB·로그인 Supabase.
 * `guidelines.md`(원칙·점검표·G1~G14), 근거 `research/16`. 결정 `decisions.md`(D1~D34), 순서 `slices.md`, 화면 확인 `screen-check.md`, 실험 `pilot/13`.
-* DB 바꾸기 모두 적용됨(마지막: security_bundle_3). 되돌리는 시험 먼저(§10).
+* DB 바꾸기 모두 적용됨(마지막: indexes_1224). 되돌리는 시험 먼저(§10).
 
 ## 3. 지금 상태 (중요)
 * **main = 작업 갈래 = family-mode (12/24).** 12/15에 화면 모양 대부분 정함(토스식 요약 D34, 줄마다 [수정], "어르신 말씀: …" + 굵게 "→ 전화로 여쭙기: …", 색은 나중).
