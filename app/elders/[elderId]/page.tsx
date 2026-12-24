@@ -9,8 +9,7 @@ import { GuardiansSection } from "./guardians";
 import { PushOffWarning } from "./push-off-warning";
 import { ConnectSection } from "./connect";
 import { AnswersSection } from "./answers";
-import { ResumeButton } from "./resume-button";
-import { StopButton } from "./stop-button";
+import { StatusButton } from "./status-button";
 import { DeleteElder } from "./delete-elder";
 import { todayKst } from "@/lib/dates";
 import { statusOn } from "@/lib/schedule";
@@ -104,11 +103,7 @@ async function ElderDetail({ elderId }: { elderId: string }) {
           <span className="flex flex-wrap items-center gap-2">
             {STATUS_LABELS[status] ?? status}
             {/* 진행 중이면 멈추기, 쉼·멈춤이면 다시 시작: 한 줄에 버튼 하나 (D12, 12/24) */}
-            {status === "active" ? (
-              <StopButton elderId={elder.id} />
-            ) : (
-              <ResumeButton elderId={elder.id} />
-            )}
+            <StatusButton elderId={elder.id} active={status === "active"} />
           </span>
         }
       />
