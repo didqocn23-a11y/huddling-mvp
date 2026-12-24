@@ -1,5 +1,11 @@
 import { formatKoreanMonthDay } from "@/lib/dates";
-import { MONTH_BASIS, MONTH_LIST_TITLE, monthSenderCheck, monthStatusText, type Sender } from "@/lib/messages";
+import {
+  MONTH_BASIS,
+  MONTH_LIST_TITLE,
+  monthSenderCheck,
+  monthStatusText,
+  type Sender,
+} from "@/lib/messages";
 import type { MonthSummary } from "@/lib/month-summary";
 
 // 이번 달 요약 (D34). 물음이 없는 날, 어르신의 "이번 달 다 나갔나? 밀린 건 없나?"에 답한다.
@@ -26,7 +32,10 @@ export function MonthSummaryView({
   return (
     <section data-testid="month-summary" className="flex flex-col gap-4">
       <div className="flex flex-col gap-2 rounded-lg border-4 border-black p-4">
-        <p data-testid="month-headline" className="text-3xl font-bold leading-snug">
+        <p
+          data-testid="month-headline"
+          className="text-3xl font-bold leading-snug"
+        >
           {summary.headline}
         </p>
         {summary.lines.map((line) => (
@@ -39,7 +48,9 @@ export function MonthSummaryView({
 
       {summary.rows.length > 0 && (
         <div className="flex flex-col gap-2">
-          <p className="text-2xl font-bold">{MONTH_LIST_TITLE(summary.monthDate)}</p>
+          <p className="text-2xl font-bold">
+            {MONTH_LIST_TITLE(summary.monthDate)}
+          </p>
           <ul className="flex flex-col gap-3">
             {summary.rows.map((r) => (
               <li

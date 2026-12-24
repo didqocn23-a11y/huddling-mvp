@@ -11,14 +11,20 @@ import {
   PUSH_UNSUPPORTED,
   PUSH_WORKING,
 } from "@/lib/messages";
-import { usePushSetup, type SaveResult } from "@/lib/use-push-setup";
+import {
+  forgetSavedPush,
+  usePushSetup,
+  type SaveResult,
+} from "@/lib/use-push-setup";
 import { useEffect } from "react";
 import { reportPushOff, savePushSubscription } from "./actions";
 
 // 어르신 화면의 "알림 받기" (S10 · decisions D20·D23). 글씨와 버튼을 크게.
 // 알림 프로그램은 public/sw.js. 알림을 누르면 이 화면(/a)이 열린다.
 
-async function save(sub: Parameters<typeof savePushSubscription>[0]): Promise<SaveResult> {
+async function save(
+  sub: Parameters<typeof savePushSubscription>[0],
+): Promise<SaveResult> {
   const result = await savePushSubscription(sub);
   if (result === "ok") return "ok";
   if (result === "not_connected") return "reload"; // 연결이 끊긴 기기 → 코드 넣는 화면으로
@@ -30,7 +36,11 @@ export function PushSetup() {
 
   // 알림을 받을 수 없는 휴대폰이면 발신인이 먼저 알 수 있게 알린다 (G7). 실패해도 화면은 그대로.
   useEffect(() => {
-    if (state === "denied" || state === "unsupported") reportPushOff(state).catch(() => {});
+    if (state === "denied" || state === "unsupported") {
+      // 끊겼다고 알렸으니, 다시 켜지면 하루 건너뛰기 없이 꼭 다시 저장하게 (12/24 개발자 검토)
+      forgetSavedPush("/a");
+      reportPushOff(state).catch(() => {});
+    }
   }, [state]);
 
   if (state === "checking") return null;
@@ -46,7 +56,11 @@ export function PushSetup() {
 
   if (state === "denied" || state === "unsupported") {
     return (
-      <p role="alert" data-testid="push-off" className={`${ELDER_NOTE} font-bold`}>
+      <p
+        role="alert"
+        data-testid="push-off"
+        className={`${ELDER_NOTE} font-bold`}
+      >
         {state === "denied" ? PUSH_DENIED : PUSH_UNSUPPORTED} {PUSH_OFF_TOLD}
       </p>
     );
@@ -54,7 +68,12 @@ export function PushSetup() {
 
   return (
     <div className="flex flex-col gap-3">
-      <button type="button" onClick={turnOn} disabled={state === "working"} className={ELDER_MAIN}>
+      <button
+        type="button"
+        onClick={turnOn}
+        disabled={state === "working"}
+        className={ELDER_MAIN}
+      >
         {state === "working" ? PUSH_WORKING : PUSH_BUTTON}
       </button>
       {state === "error" ? (

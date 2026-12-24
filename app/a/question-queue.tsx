@@ -1,7 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { ALL_ANSWERED, questionProgress, UNDO_BUTTON, UNDO_DONE, type Sender } from "@/lib/messages";
+import {
+  ALL_ANSWERED,
+  questionProgress,
+  UNDO_BUTTON,
+  UNDO_DONE,
+  type Sender,
+} from "@/lib/messages";
 import { ELDER_NOTE, ELDER_OTHER, tapFeedback } from "@/components/elder-ui";
 import { AnswerItem, type AnswerDone } from "./answer-item";
 import { useAction } from "@/lib/use-action";
@@ -23,7 +29,8 @@ export type QueueQuestion =
   // S20 마지막 날 물음. 늘 맨 끝 (어제 일을 먼저 여쭙는다, 12/16 UX 검토)
   | { type: "month"; checkId: string; question: string; sender: Sender };
 
-const keyOf = (q: QueueQuestion) => (q.type === "month" ? q.checkId : q.occurrenceId);
+const keyOf = (q: QueueQuestion) =>
+  q.type === "month" ? q.checkId : q.occurrenceId;
 
 type Last = AnswerDone & { index: number };
 
@@ -53,7 +60,9 @@ export function QuestionQueue({
     tapFeedback();
     const q = questions[last.index];
     const result = await run(() =>
-      q.type === "month" ? undoMonthAnswer(q.checkId) : undoAnswer(q.occurrenceId),
+      q.type === "month"
+        ? undoMonthAnswer(q.checkId)
+        : undoAnswer(q.occurrenceId),
     );
     if (result.status !== "ok") return;
     setIndex(last.index);
@@ -64,12 +73,19 @@ export function QuestionQueue({
   return (
     <div className="flex flex-col gap-4">
       {note && (
-        <p role="status" data-testid="undo-done" className={`${ELDER_NOTE} font-bold`}>
+        <p
+          role="status"
+          data-testid="undo-done"
+          className={`${ELDER_NOTE} font-bold`}
+        >
           {note}
         </p>
       )}
       {last && (
-        <div data-testid="answer-thanks" className={`${ELDER_NOTE} flex flex-col gap-3`}>
+        <div
+          data-testid="answer-thanks"
+          className={`${ELDER_NOTE} flex flex-col gap-3`}
+        >
           <p role="status" className="font-bold">
             ✓ {last.readBack}
           </p>

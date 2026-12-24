@@ -11,7 +11,12 @@ import {
   type MonthAnswer,
   type Sender,
 } from "@/lib/messages";
-import { ELDER_GAP, ELDER_MAIN, ELDER_OTHER, tapFeedback } from "@/components/elder-ui";
+import {
+  ELDER_GAP,
+  ELDER_MAIN,
+  ELDER_OTHER,
+  tapFeedback,
+} from "@/components/elder-ui";
 import { useAction } from "@/lib/use-action";
 import { useTapGuard } from "@/lib/use-tap-guard";
 import { answerMonthCheck } from "./actions";
@@ -50,7 +55,10 @@ export function MonthCheckItem({
   }
 
   return (
-    <div data-testid="month-check" className="flex flex-col gap-3 rounded-lg border-2 p-4">
+    <div
+      data-testid="month-check"
+      className="flex flex-col gap-3 rounded-lg border-2 p-4"
+    >
       <p className="text-2xl leading-snug">{question}</p>
       <p className="text-xl font-medium">{MONTH_END_LINK_WARN}</p>
       <div className={`flex flex-col ${ELDER_GAP}`}>
@@ -59,7 +67,9 @@ export function MonthCheckItem({
             key={b.answer}
             type="button"
             disabled={sending}
-            className={i === 0 || chosen === b.answer ? ELDER_MAIN : ELDER_OTHER}
+            className={
+              i === 0 || chosen === b.answer ? ELDER_MAIN : ELDER_OTHER
+            }
             onClick={() => send(b.answer, b.label)}
           >
             {chosen === b.answer ? `✓ ${b.label}` : b.label}

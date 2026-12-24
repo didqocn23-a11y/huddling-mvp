@@ -516,7 +516,6 @@ const FAMILY_WORDS = [
   "언니",
   "오빠",
   "누나",
-  "형",
   "동생",
 ];
 export function senderWho(sender: Sender) {

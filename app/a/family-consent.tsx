@@ -25,10 +25,20 @@ export function FamilyConsent({ sender }: { sender: Sender }) {
   }
 
   return (
-    <div data-testid="family-consent" className="flex flex-col gap-4 rounded-lg border-4 border-black p-4">
-      <p className="text-2xl font-bold leading-snug">{familyShareNote(sender)}</p>
+    <div
+      data-testid="family-consent"
+      className="flex flex-col gap-4 rounded-lg border-4 border-black p-4"
+    >
+      <p className="text-2xl font-bold leading-snug">
+        {familyShareNote(sender)}
+      </p>
       <p className="text-2xl leading-snug">{FAMILY_SHARE_SAFE}</p>
-      <button type="button" disabled={sending} onClick={agree} className={ELDER_MAIN}>
+      <button
+        type="button"
+        disabled={sending}
+        onClick={agree}
+        className={ELDER_MAIN}
+      >
         {FAMILY_SHARE_OK}
       </button>
       <p className="text-2xl leading-snug">{familyShareNo(sender)}</p>

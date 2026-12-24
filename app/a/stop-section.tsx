@@ -2,7 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { STOP_ALL, STOP_BUTTON, STOP_CANCEL, STOP_MONTH, STOP_QUESTION } from "@/lib/messages";
+import {
+  STOP_ALL,
+  STOP_BUTTON,
+  STOP_CANCEL,
+  STOP_MONTH,
+  STOP_QUESTION,
+} from "@/lib/messages";
 import { ELDER_LINK, ELDER_MAIN, ELDER_OTHER } from "@/components/elder-ui";
 import { useAction } from "@/lib/use-action";
 import { stopAlerts } from "./actions";
@@ -25,7 +31,11 @@ export function StopSection() {
 
   if (!asking) {
     return (
-      <button type="button" onClick={() => setAsking(true)} className={ELDER_LINK}>
+      <button
+        type="button"
+        onClick={() => setAsking(true)}
+        className={ELDER_LINK}
+      >
         {STOP_BUTTON}
       </button>
     );

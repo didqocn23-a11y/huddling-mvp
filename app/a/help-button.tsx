@@ -1,7 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { CALL_119, HELP_BUTTON, HELP_WHEN, helpSentNote, type Sender } from "@/lib/messages";
+import {
+  CALL_119,
+  HELP_BUTTON,
+  HELP_WHEN,
+  helpSentNote,
+  type Sender,
+} from "@/lib/messages";
 import { ELDER_MAIN, ELDER_QUIET } from "@/components/elder-ui";
 import { useAction } from "@/lib/use-action";
 import { askHelp } from "./actions";
@@ -34,7 +40,12 @@ export function HelpButton({ sender }: { sender: Sender }) {
   return (
     <div className="flex flex-col gap-2">
       <p className="text-xl">{HELP_WHEN}</p>
-      <button type="button" disabled={sending} onClick={press} className={ELDER_QUIET}>
+      <button
+        type="button"
+        disabled={sending}
+        onClick={press}
+        className={ELDER_QUIET}
+      >
         {HELP_BUTTON}
       </button>
       {error && (

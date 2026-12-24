@@ -153,7 +153,7 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
   if (status === "stopped") {
     return (
       <section className="flex flex-col gap-5">
-        <p className="text-2xl font-bold">{elderHello(callName)}</p>
+        <TopLine justConnected={justConnected} callName={callName} />
         <p data-testid="stopped-note" className={ELDER_NOTE}>
           {stoppedNote(sender)}
         </p>

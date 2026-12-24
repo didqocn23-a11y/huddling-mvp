@@ -27,7 +27,9 @@ import {
   newDeviceToken,
 } from "@/lib/elder-device";
 
-export type ConnectState = { status: "idle" } | { status: "error"; message: string };
+export type ConnectState =
+  | { status: "idle" }
+  | { status: "error"; message: string };
 
 // 어르신이 연결 코드 6자리를 넣으면 이 기기를 그분 것으로 연결한다 (로그인 없음).
 export async function connectWithCode(
@@ -43,10 +45,15 @@ export async function connectWithCode(
   // 틀린 횟수를 접속마다 따로 센다 (12/23 보안 검토). 주소는 바꾼 값(해시)만 넘기고 저장한다.
   // 휴대폰이 값을 속이지 못하게 서버 열쇠로만 부른다.
   const h = await headers();
-  const ip = (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip") || "unknown";
+  const ip =
+    (h.get("x-forwarded-for") ?? "").split(",")[0].trim() ||
+    h.get("x-real-ip") ||
+    "unknown";
   // IPv6는 한 집(/64)이 주소를 마음대로 바꿀 수 있어 앞 네 칸으로 센다 (12/23 개발자 검토)
-  const ipKey = ip.includes(":") ? ip.split(":").slice(0, 4).join(":") : ip;
-  const clientHash = createHash("sha256").update(`connect:${ipKey}`).digest("hex");
+  const ipKey = ipv6Prefix(ip);
+  const clientHash = createHash("sha256")
+    .update(`connect:${ipKey}`)
+    .digest("hex");
   let supabase;
   try {
     supabase = createAdminClient();
@@ -80,12 +87,17 @@ export type SavePushResult = "ok" | "not_connected" | "error";
 
 // 어르신 화면을 열었는데 알림을 받을 수 없으면 서버에 알린다 (G7).
 // 발신인이 보내는 날 전에 '지금 할 일'에서 알게 된다. 어르신 화면은 그대로.
-export async function reportPushOff(reason: "denied" | "unsupported"): Promise<void> {
+export async function reportPushOff(
+  reason: "denied" | "unsupported",
+): Promise<void> {
   if (reason !== "denied" && reason !== "unsupported") return;
   const deviceHash = await currentDeviceHash();
   if (!deviceHash) return;
   const supabase = await createClient();
-  await supabase.rpc("elder_push_off", { p_token_hash: deviceHash, p_reason: reason });
+  await supabase.rpc("elder_push_off", {
+    p_token_hash: deviceHash,
+    p_reason: reason,
+  });
 }
 
 // 어르신이 "알림 받기"를 허용하면, 그 휴대폰으로 알림을 보낼 주소(구독)를 저장한다 (S10).
@@ -97,7 +109,12 @@ export async function savePushSubscription(sub: {
   const endpoint = typeof sub?.endpoint === "string" ? sub.endpoint : "";
   const p256dh = typeof sub?.keys?.p256dh === "string" ? sub.keys.p256dh : "";
   const auth = typeof sub?.keys?.auth === "string" ? sub.keys.auth : "";
-  if (!endpoint.startsWith("https://") || endpoint.length > 1000 || !p256dh || !auth) {
+  if (
+    !endpoint.startsWith("https://") ||
+    endpoint.length > 1000 ||
+    !p256dh ||
+    !auth
+  ) {
     return "error";
   }
 
@@ -117,7 +134,9 @@ export async function savePushSubscription(sub: {
   return "error";
 }
 
-export type AnswerResult = { status: "ok" } | { status: "error"; message: string };
+export type AnswerResult =
+  | { status: "ok" }
+  | { status: "error"; message: string };
 
 export type StopResult = AnswerResult;
 
@@ -144,7 +163,8 @@ async function callElderRpc(
     console.error(`elder rpc ${fn} failed`, error.code, error.message);
     return { status: "error", message: ELDER_PRESS_LATER };
   }
-  if (data === "not_connected") return { status: "error", message: notConnected };
+  if (data === "not_connected")
+    return { status: "error", message: notConnected };
   return { status: "ok", data, deviceHash };
 }
 
@@ -162,7 +182,11 @@ export async function answerQuestion(
 
   const result = await callElderRpc(
     "elder_answer",
-    { p_occurrence_id: occurrenceId, p_kind: answer.kind, p_reason: answer.reason },
+    {
+      p_occurrence_id: occurrenceId,
+      p_kind: answer.kind,
+      p_reason: answer.reason,
+    },
     ANSWER_REFUSED.not_connected,
   );
   if (result.status === "error") return result;
@@ -215,7 +239,10 @@ export async function askHelp(): Promise<StopResult> {
 }
 
 // S20 마지막 날 물음에 답하신다 / '잘못 눌렀어요'
-export async function answerMonthCheck(checkId: string, answer: string): Promise<AnswerResult> {
+export async function answerMonthCheck(
+  checkId: string,
+  answer: string,
+): Promise<AnswerResult> {
   if (!isUuid(checkId) || !["none", "came", "unknown"].includes(answer)) {
     return { status: "error", message: PRESS_AGAIN };
   }
@@ -226,7 +253,10 @@ export async function answerMonthCheck(checkId: string, answer: string): Promise
   );
   if (result.status === "error") return result;
   if (result.data === "ok") return { status: "ok" };
-  return { status: "error", message: ANSWER_REFUSED[String(result.data)] ?? PRESS_AGAIN };
+  return {
+    status: "error",
+    message: ANSWER_REFUSED[String(result.data)] ?? PRESS_AGAIN,
+  };
 }
 
 export async function undoMonthAnswer(checkId: string): Promise<AnswerResult> {
@@ -246,9 +276,14 @@ async function undoRefusedText() {
   const me = await callElderRpc("elder_me", {}).catch(() => null);
   const row =
     me && me.status !== "error"
-      ? (me.data as { sender_label?: string | null; family?: boolean }[] | null)?.[0]
+      ? (
+          me.data as { sender_label?: string | null; family?: boolean }[] | null
+        )?.[0]
       : null;
-  return undoNotAllowed({ label: row?.sender_label ?? null, family: row?.family === true });
+  return undoNotAllowed({
+    label: row?.sender_label ?? null,
+    family: row?.family === true,
+  });
 }
 
 // 가족 모드: 처음 연결하신 뒤 "○○도 같이 봐요"에 [괜찮아요] (D35 2단계, 몰래 보지 않기 D13).
@@ -258,4 +293,21 @@ export async function agreeFamily(): Promise<StopResult> {
   if (result.status === "error") return result;
   if (result.data === "ok") return { status: "ok" };
   return { status: "error", message: ELDER_NOT_CONNECTED };
+}
+
+// IPv6 주소의 앞 네 칸(/64). '::'로 줄여 쓴 주소는 여덟 칸으로 풀어서 자른다 (12/24 개발자 검토).
+// IPv4(또는 IPv4를 품은 주소)는 그대로.
+function ipv6Prefix(ip: string) {
+  if (!ip.includes(":") || ip.includes(".")) return ip;
+  const [head, tail] = ip.toLowerCase().split("::");
+  const left = head ? head.split(":") : [];
+  const right = tail !== undefined && tail ? tail.split(":") : [];
+  const fill =
+    tail !== undefined
+      ? Array(Math.max(8 - left.length - right.length, 0)).fill("0")
+      : [];
+  return [...left, ...fill, ...right]
+    .slice(0, 4)
+    .map((p) => p.replace(/^0+(?=.)/, ""))
+    .join(":");
 }
