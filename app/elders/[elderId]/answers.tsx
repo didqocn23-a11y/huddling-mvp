@@ -75,12 +75,10 @@ export async function AnswersSection({ elderId }: { elderId: string }) {
             const latest = replies[0];
             // 앞선 답: 지금 답 앞의 답 + 되돌리신 답, 나중 것이 앞
             const history = [
-              ...replies
-                .slice(1)
-                .map((r) => ({
-                  at: r.recorded_at,
-                  text: replyLabel(r.kind, r.reason, r.source),
-                })),
+              ...replies.slice(1).map((r) => ({
+                at: r.recorded_at,
+                text: replyLabel(r.kind, r.reason, r.source),
+              })),
               ...(undos?.data ?? [])
                 .filter((u) => u.occurrence_id === o.id)
                 .map((u) => ({

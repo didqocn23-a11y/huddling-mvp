@@ -56,6 +56,7 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
   let status = "active";
   let sender: Sender = { label: null, family: false };
   let familyOk = true;
+  let stoppedBy: string | null = null;
 
   // DB 함수 다섯 개를 한꺼번에 부른다 (12/23 데이터 길 점검: 차례로 부르면 기다림이 다섯 번).
   // 연결 안 된 기기에는 모두 빈 답을 주니 먼저 불러도 안전하다.
@@ -91,6 +92,7 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
       family: data?.[0]?.family === true,
     };
     familyOk = data?.[0]?.family_ok !== false;
+    stoppedBy = data?.[0]?.stopped_by ?? null;
   }
 
   // 연결 안 된 기기(처음, 끊김, 모르는 기기)는 코드를 넣는다
@@ -155,7 +157,7 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
       <section className="flex flex-col gap-5">
         <TopLine justConnected={justConnected} callName={callName} />
         <p data-testid="stopped-note" className={ELDER_NOTE}>
-          {stoppedNote(sender)}
+          {stoppedNote(sender, stoppedBy)}
         </p>
         {stopNotified.length > 0 && (
           <p data-testid="guardian-notice" className={ELDER_NOTE}>

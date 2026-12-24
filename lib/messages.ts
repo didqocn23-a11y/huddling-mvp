@@ -560,12 +560,27 @@ export function familyShareNo(sender: Sender) {
 }
 export const FAMILY_SHARE_OK = "네, 괜찮아요";
 
-export function stoppedNote(sender: Sender) {
-  return `알림을 멈췄어요. 다시 받고 싶으시면 ${senderWho(sender).to} 말씀해 주세요.`;
+// 누가 멈췄는지 어르신께도 보인다: 발신인이 몰래 멈추지 못하게 (12/24 PM 검토, 3-7)
+export function stoppedNote(sender: Sender, stoppedBy?: string | null) {
+  const who = senderWho(sender);
+  const head =
+    stoppedBy === "sender"
+      ? `${who.subj} 알림을 멈췄어요.`
+      : "알림을 멈췄어요.";
+  return `${head} 다시 받고 싶으시면 ${who.to} 말씀해 주세요.`;
 }
 
 // 발신인 화면
 export const RESUME_BUTTON = "다시 시작";
+// 발신인 [알림 멈추기] (D12 고침, 12/24 사용자 "추천대로 만들어"). 진행 중일 때만 상태 줄에.
+export const SENDER_STOP_BUTTON = "알림 멈추기";
+export const SENDER_STOP_CONFIRM =
+  "어르신이 그만 받겠다고 하셨나요? 멈추면 물음이 더 나가지 않아요. 다시 시작은 여기서 할 수 있어요.";
+export const SENDER_STOPPED = "멈췄어요. 어르신 화면에도 멈췄다고 보여요.";
+export const TODO_SENDER_STOPPED_SHORT = "알림을 멈췄어요";
+// 연결 칸: 크롬이 묻는 '허용'은 한 번뿐이라 처음에 함께 (12/24 PM 검토)
+export const CONNECT_ALLOW_TOGETHER =
+  "'허용'은 어르신과 함께 눌러 주세요. '차단'을 누르면 휴대폰 설정에서만 풀 수 있어요.";
 export const RESUMED = "다시 시작했어요. 다음 물음부터 나가요.";
 export const TODO_STOPPED_SHORT = "알림을 아예 멈추셨어요";
 export const TODO_STOPPED = `${TODO_STOPPED_SHORT} — 다시 시작은 어르신이 말씀하실 때만`;

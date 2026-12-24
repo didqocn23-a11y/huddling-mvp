@@ -12,7 +12,13 @@ import {
   type ElderFormValues,
   type ElderRowKey,
 } from "@/lib/elders";
-import { ELDER_NOT_VISIBLE, RESUMED, ROW_SAVE_FAILED, rowSavedText } from "@/lib/messages";
+import {
+  ELDER_NOT_VISIBLE,
+  RESUMED,
+  ROW_SAVE_FAILED,
+  rowSavedText,
+  SENDER_STOPPED,
+} from "@/lib/messages";
 
 export type ElderFormState =
   | { status: "idle" }
@@ -25,7 +31,8 @@ export async function createElder(
   formData: FormData,
 ): Promise<ElderFormState> {
   const access = await requireUser();
-  if (!access.ok) return { status: "error", message: access.message, values: {} };
+  if (!access.ok)
+    return { status: "error", message: access.message, values: {} };
 
   const parsed = parseElderForm(formData, { phoneOptional: false });
   if (!parsed.ok) {
@@ -47,7 +54,10 @@ export async function createElder(
 
   // 목록에 새 어르신이 바로 보이도록 지금 화면을 새로 그린다.
   refresh();
-  return { status: "saved", message: `${parsed.input.call_name}님을 등록했어요.` };
+  return {
+    status: "saved",
+    message: `${parsed.input.call_name}님을 등록했어요.`,
+  };
 }
 
 export type RowSaveResult =
@@ -62,7 +72,10 @@ export async function updateElderRow(
   formData: FormData,
 ): Promise<RowSaveResult> {
   if (!isElderRowKey(row)) return { status: "error", message: ROW_SAVE_FAILED };
-  const access = await requireUser({ value: elderId, badMessage: ELDER_NOT_VISIBLE });
+  const access = await requireUser({
+    value: elderId,
+    badMessage: ELDER_NOT_VISIBLE,
+  });
   if (!access.ok) return { status: "error", message: access.message };
 
   const supabase = await createClient();
@@ -89,7 +102,8 @@ export async function updateElderRow(
     vision_hearing: elder.vision_hearing ? "on" : "",
   };
   const { columns, label } = ELDER_ROWS[row];
-  for (const column of columns) values[column] = String(formData.get(column) ?? "");
+  for (const column of columns)
+    values[column] = String(formData.get(column) ?? "");
 
   const form = new FormData();
   for (const [key, value] of Object.entries(values)) form.set(key, value);
@@ -98,10 +112,15 @@ export async function updateElderRow(
   if (!parsed.ok) return { status: "error", message: parsed.message };
 
   const input = parsed.input as Record<string, unknown>;
-  const changes = Object.fromEntries(columns.map((column) => [column, input[column]]));
+  const changes = Object.fromEntries(
+    columns.map((column) => [column, input[column]]),
+  );
   const { updated, error } = await updateOwned("elders", elderId, changes);
   if (!updated) {
-    return { status: "error", message: error ? ROW_SAVE_FAILED : ELDER_NOT_VISIBLE };
+    return {
+      status: "error",
+      message: error ? ROW_SAVE_FAILED : ELDER_NOT_VISIBLE,
+    };
   }
 
   const shown: Record<ElderRowKey, string | null> = {
@@ -130,21 +149,53 @@ export type ResumeState =
 // 쉬시거나 멈추신 어르신을 다시 '진행 중'으로 (S14). 다시 시작은 발신인만 한다 (decisions D12).
 // 어르신이 말씀하셨을 때만 누른다.
 export async function resumeElder(elderId: string): Promise<ResumeState> {
-  const access = await requireUser({ value: elderId, badMessage: ELDER_NOT_VISIBLE });
+  const access = await requireUser({
+    value: elderId,
+    badMessage: ELDER_NOT_VISIBLE,
+  });
   if (!access.ok) return { status: "error", message: access.message };
 
   const { updated, error } = await updateOwned("elders", elderId, {
     status: "active",
     paused_month: null,
     stopped_at: null,
+    stopped_by: null,
   });
   if (!updated) {
     return {
       status: "error",
-      message: error ? "다시 시작하지 못했어요. 잠시 뒤에 다시 시도해 주세요." : ELDER_NOT_VISIBLE,
+      message: error
+        ? "다시 시작하지 못했어요. 잠시 뒤에 다시 시도해 주세요."
+        : ELDER_NOT_VISIBLE,
     };
   }
 
   refresh();
   return { status: "saved", message: RESUMED };
+}
+
+// 발신인 [알림 멈추기] (D12 고침, 12/24). 어르신이 그만 받겠다고 하셨을 때만 (확인 창에서 묻는다).
+// 누가 멈췄는지 남기고 기록도 DB 함수가 한꺼번에 한다 (내 어르신만).
+export async function stopElder(elderId: string): Promise<ResumeState> {
+  const access = await requireUser({
+    value: elderId,
+    badMessage: ELDER_NOT_VISIBLE,
+  });
+  if (!access.ok) return { status: "error", message: access.message };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("sender_stop", {
+    p_elder_id: elderId,
+  });
+  if (error || data !== "ok") {
+    return {
+      status: "error",
+      message: error
+        ? "멈추지 못했어요. 잠시 뒤에 다시 시도해 주세요."
+        : ELDER_NOT_VISIBLE,
+    };
+  }
+
+  refresh();
+  return { status: "saved", message: SENDER_STOPPED };
 }

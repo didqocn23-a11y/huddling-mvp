@@ -8,7 +8,11 @@ import {
 import { ErrorText } from "@/components/ui";
 import { withCode } from "@/lib/form";
 import { formatDateTimeKst } from "@/lib/dates";
-import { CONNECT_ANOTHER, DEVICE_PUSH_STATUS } from "@/lib/messages";
+import {
+  CONNECT_ALLOW_TOGETHER,
+  CONNECT_ANOTHER,
+  DEVICE_PUSH_STATUS,
+} from "@/lib/messages";
 
 // 지금 접속한 사이트 주소 (예: http://localhost:3000, https://○○.vercel.app)
 async function getOrigin() {
@@ -76,6 +80,7 @@ export async function ConnectSection({ elderId }: { elderId: string }) {
         메뉴(⋮)에서 &lsquo;홈 화면에 추가&rsquo;를 하고, 어르신 화면의
         &lsquo;알림 받기&rsquo;를 눌러 허용해 주세요.
       </p>
+      <p className="text-sm font-medium">{CONNECT_ALLOW_TOGETHER}</p>
       {code && (
         <div className="rounded border border-gray-300 p-3">
           <p

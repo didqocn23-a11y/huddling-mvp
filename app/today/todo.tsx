@@ -43,6 +43,7 @@ import {
   todoNoReply,
   TODO_GUARDIAN_STOP_DO,
   TODO_STOPPED_SHORT,
+  TODO_SENDER_STOPPED_SHORT,
   replyLabel,
   todoNoGuardian,
   elderDisplayName,
@@ -116,7 +117,7 @@ export async function TodoNow() {
     supabase
       .from("elders")
       .select(
-        "id, call_name, family, family_title, status, stopped_at, notify_on_stop, paused_month, first_notice_days, sample_consent_date, hide_item_name",
+        "id, call_name, family, family_title, status, stopped_at, stopped_by, notify_on_stop, paused_month, first_notice_days, sample_consent_date, hide_item_name",
       ),
     supabase
       .from("messages")
@@ -235,6 +236,8 @@ export async function TodoNow() {
     if (toKstDate(e.stopped_at) < stopSince) continue;
     const who = name.get(e.id) ?? "?";
     const text = `${who} — ${TODO_STOPPED}`;
+    // 발신인이 직접 멈췄으면 줄은 띄우지 않고 지정인 문자 칸만 (12/24 UX 검토)
+    const bySender = e.stopped_by === "sender";
     if (stopNoticeDue(e, stopSince, toKstDate)) {
       const consented = (guardians.data ?? []).filter(
         (g) => g.elder_id === e.id,
@@ -259,7 +262,7 @@ export async function TodoNow() {
             about: { kind: "stopped" },
             elderId: e.id,
             doText: TODO_GUARDIAN_STOP_DO,
-            text: `${who} — ${TODO_STOPPED_SHORT}`,
+            text: `${who} — ${bySender ? TODO_SENDER_STOPPED_SHORT : TODO_STOPPED_SHORT}`,
             smsText: guardianStoppedText(e.call_name),
             guardians: consented.map((g) =>
               guardianRow(g, today, sent.get(g.id)),
@@ -270,6 +273,7 @@ export async function TodoNow() {
       }
       // 지정인이 없거나 동의 전이면 줄만 (다시 시작은 어르신이 말씀하실 때만, D35)
     }
+    if (bySender) continue;
     lines.push({
       key: `stopped-${e.id}`,
       elderId: e.id,
