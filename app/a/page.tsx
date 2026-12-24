@@ -100,12 +100,7 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
   if (sender.family && !familyOk) {
     return (
       <section className="flex flex-col gap-5">
-        {justConnected && (
-          <p role="status" className={`${ELDER_NOTE} font-bold`}>
-            {elderConnected(callName)}
-          </p>
-        )}
-        <p className="text-2xl font-bold">{elderHello(callName)}</p>
+        <TopLine justConnected={justConnected} callName={callName} />
         <FamilyConsent sender={sender} />
         {/* 동의 전이라도 도움 요청은 하실 수 있게 아래에 작게 (4-1 안전 먼저, 12/23 UX 검토) */}
         <div className="mt-10 flex flex-col gap-6 border-t-2 pt-8">
@@ -217,12 +212,15 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
 
   return (
     <section className="flex flex-col gap-5">
-      {justConnected && (
-        <p role="status" className={`${ELDER_NOTE} font-bold`}>
-          {elderConnected(callName)}
+      {/* 맨 위 인사는 한 줄만 (12/24 사용자 화면 확인·UX 검토): 연결 직후 '연결됐어요',
+          물음이 있는 날은 방금 누른 알림의 첫 줄 그대로, 나머지는 '안녕하세요' */}
+      {queue.length > 0 && !todayError && !justConnected ? (
+        <p className="text-2xl font-bold leading-snug">
+          {pending[0]?.greeting ?? MONTH_END_GREETING}
         </p>
+      ) : (
+        <TopLine justConnected={justConnected} callName={callName} />
       )}
-      <p className="text-2xl font-bold">{elderHello(callName)}</p>
       {notices.map((note) => (
         <p key={note} data-testid="guardian-notice" className={ELDER_NOTE}>
           {note}
@@ -239,10 +237,12 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
         </p>
       ) : queue.length > 0 ? (
         <>
-          {/* [1] 안부 한 줄: 보낸 문자의 첫 줄 (마지막 날 물음만 있으면 그 첫 줄) */}
-          <p className="text-2xl leading-snug">
-            {pending[0]?.greeting ?? MONTH_END_GREETING}
-          </p>
+          {/* 연결 직후에만 안부 한 줄을 여기에 (맨 위는 '연결됐어요') */}
+          {justConnected && (
+            <p className="text-2xl leading-snug">
+              {pending[0]?.greeting ?? MONTH_END_GREETING}
+            </p>
+          )}
           <p className="text-xl font-medium">{ANSWER_LINE}</p>
           <QuestionQueue questions={queue} skipReason={sender.family} />
         </>
@@ -308,3 +308,20 @@ type TodayRow = {
   state: string;
   answerable: boolean;
 };
+
+// 맨 위 한 줄: 연결 직후면 '연결됐어요'(누른 결과가 바로 보이게 G2), 아니면 '안녕하세요'. 둘 중 하나만.
+function TopLine({
+  justConnected,
+  callName,
+}: {
+  justConnected: boolean;
+  callName: string;
+}) {
+  return justConnected ? (
+    <p role="status" className="text-2xl font-bold">
+      {elderConnected(callName)}
+    </p>
+  ) : (
+    <p className="text-2xl font-bold">{elderHello(callName)}</p>
+  );
+}
