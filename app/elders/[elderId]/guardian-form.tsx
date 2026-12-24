@@ -3,7 +3,13 @@
 import { useActionState } from "react";
 import { RELATIONS } from "@/lib/guardians";
 import type { GuardianFormState } from "./guardian-actions";
-import { Button, ErrorText, Field, INPUT_CLASS, SavedText } from "@/components/ui";
+import {
+  Button,
+  ErrorText,
+  Field,
+  INPUT_CLASS,
+  SavedText,
+} from "@/components/ui";
 
 type Props = {
   action: (
@@ -69,17 +75,10 @@ export function GuardianForm({ action }: Props) {
         />
       </Field>
 
-      {state.status === "error" && (
-        <ErrorText>{state.message}</ErrorText>
-      )}
-      {state.status === "saved" && (
-        <SavedText>{state.message}</SavedText>
-      )}
+      {state.status === "error" && <ErrorText>{state.message}</ErrorText>}
+      {state.status === "saved" && <SavedText>{state.message}</SavedText>}
 
-      <Button
-        type="submit"
-        disabled={pending}
-      >
+      <Button type="submit" disabled={pending}>
         {pending ? "넣는 중…" : "지정인 넣기"}
       </Button>
     </form>

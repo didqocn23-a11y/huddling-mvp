@@ -2,7 +2,12 @@ import { createClient } from "@/lib/supabase/server";
 import { formatKoreanDate } from "@/lib/dates";
 import { nextDueDate } from "@/lib/schedule";
 import { maskPhone } from "@/lib/elders";
-import { canNotify, MAX_GUARDIANS, NEED_SAMPLE_CONSENT, relationLabel } from "@/lib/guardians";
+import {
+  canNotify,
+  MAX_GUARDIANS,
+  NEED_SAMPLE_CONSENT,
+  relationLabel,
+} from "@/lib/guardians";
 import { createGuardian } from "./guardian-actions";
 import { GuardianConsent } from "./guardian-consent";
 import { GuardianDelete } from "./guardian-delete";
@@ -41,7 +46,11 @@ export async function GuardiansSection({ elder }: { elder: Elder }) {
   // 견본은 그 어르신의 첫 항목으로 만든다. 항목이 없으면 예시.
   const item = items?.[0];
   const payment = item
-    ? { d0: nextDueDate(item), institution: item.institution, itemName: item.name }
+    ? {
+        d0: nextDueDate(item),
+        institution: item.institution,
+        itemName: item.name,
+      }
     : { d0: "2027-01-15", institution: "농협", itemName: "관리비" };
 
   const consented = Boolean(elder.sample_consent_date);
@@ -55,7 +64,11 @@ export async function GuardiansSection({ elder }: { elder: Elder }) {
       <Step
         number={1}
         title="어르신께 견본 보여 드리고 동의받기"
-        done={consented ? `${formatKoreanDate(elder.sample_consent_date!)} 동의하심` : null}
+        done={
+          consented
+            ? `${formatKoreanDate(elder.sample_consent_date!)} 동의하심`
+            : null
+        }
       >
         <SampleConsent
           elderId={elder.id}
@@ -69,7 +82,11 @@ export async function GuardiansSection({ elder }: { elder: Elder }) {
       </Step>
 
       {/* 2단계: 지정인 넣기 (견본 동의 뒤에만) */}
-      <Step number={2} title="지정인 넣기 (2명까지)" done={full ? "2명을 다 넣었어요" : null}>
+      <Step
+        number={2}
+        title="지정인 넣기 (2명까지)"
+        done={full ? "2명을 다 넣었어요" : null}
+      >
         {error ? null : full ? null : consented ? (
           <GuardianForm action={createGuardian.bind(null, elder.id)} />
         ) : (
@@ -82,7 +99,9 @@ export async function GuardiansSection({ elder }: { elder: Elder }) {
       {/* 3단계: 지정인 본인 동의 */}
       <Step number={3} title="지정인 본인에게 동의받기" done={null}>
         {error ? (
-          <ErrorText>지정인을 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요.</ErrorText>
+          <ErrorText>
+            지정인을 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요.
+          </ErrorText>
         ) : guardians.length === 0 ? (
           <p className="text-gray-600">아직 넣은 지정인이 없어요.</p>
         ) : (
@@ -96,8 +115,11 @@ export async function GuardiansSection({ elder }: { elder: Elder }) {
                 <li key={guardian.id} className="flex flex-col gap-2 p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span>
-                      <span className="font-medium">{guardian.call_name} 님</span> ·{" "}
-                      {relationLabel(guardian.relation)} · {maskPhone(guardian.phone)}
+                      <span className="font-medium">
+                        {guardian.call_name} 님
+                      </span>{" "}
+                      · {relationLabel(guardian.relation)} ·{" "}
+                      {maskPhone(guardian.phone)}
                     </span>
                     <span
                       className={`rounded px-2 py-0.5 text-sm ${
@@ -111,7 +133,10 @@ export async function GuardiansSection({ elder }: { elder: Elder }) {
                           : "아직 알림 안 감 (본인 동의 전)"}
                     </span>
                   </div>
-                  <GuardianConsent guardianId={guardian.id} consentDate={guardian.consent_date} />
+                  <GuardianConsent
+                    guardianId={guardian.id}
+                    consentDate={guardian.consent_date}
+                  />
                   <GuardianDelete
                     guardianId={guardian.id}
                     name={guardian.call_name}
@@ -163,7 +188,9 @@ function Step({
   return (
     <div className="flex flex-col gap-2 rounded border border-gray-300 p-3">
       <h3 className="flex flex-wrap items-center gap-2 font-medium">
-        <span className="rounded-full bg-black px-2 text-sm text-white">{number}단계</span>
+        <span className="rounded-full bg-black px-2 text-sm text-white">
+          {number}단계
+        </span>
         {title}
         {done && <span className="text-sm">✓ {done}</span>}
       </h3>

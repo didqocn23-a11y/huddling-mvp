@@ -19,7 +19,10 @@ export function GuardianConsent({
   );
 
   return (
-    <form action={formAction} className="flex flex-wrap items-center gap-2 text-sm">
+    <form
+      action={formAction}
+      className="flex flex-wrap items-center gap-2 text-sm"
+    >
       <label className="flex items-center gap-1">
         본인 동의한 날
         <input

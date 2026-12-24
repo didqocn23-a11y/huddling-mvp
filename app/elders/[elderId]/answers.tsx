@@ -53,7 +53,9 @@ export async function AnswersSection({ elderId }: { elderId: string }) {
     <section id="answers" className="flex flex-col gap-3">
       <h2 className="font-bold">{RECORD_TITLE}</h2>
       {error ? (
-        <ErrorText>회차를 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요.</ErrorText>
+        <ErrorText>
+          회차를 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요.
+        </ErrorText>
       ) : data.length === 0 ? (
         <p className="rounded border border-dashed border-gray-400 p-4 text-gray-600">
           {RECORD_EMPTY}
@@ -64,7 +66,10 @@ export async function AnswersSection({ elderId }: { elderId: string }) {
           className="flex flex-col divide-y divide-gray-200 rounded border border-gray-300"
         >
           {data.map((o) => {
-            const item = one(o.items) as { name: string; institution: string } | null;
+            const item = one(o.items) as {
+              name: string;
+              institution: string;
+            } | null;
             // 가장 나중 답이 맨 앞
             const replies = latestFirst(o.replies as Reply[] | null);
             const latest = replies[0];
@@ -72,7 +77,10 @@ export async function AnswersSection({ elderId }: { elderId: string }) {
             const history = [
               ...replies
                 .slice(1)
-                .map((r) => ({ at: r.recorded_at, text: replyLabel(r.kind, r.reason, r.source) })),
+                .map((r) => ({
+                  at: r.recorded_at,
+                  text: replyLabel(r.kind, r.reason, r.source),
+                })),
               ...(undos?.data ?? [])
                 .filter((u) => u.occurrence_id === o.id)
                 .map((u) => ({
@@ -91,12 +99,21 @@ export async function AnswersSection({ elderId }: { elderId: string }) {
                 {/* 챙길 답(안 냈어요·모르겠어요)은 굵게 (12/15 사용자: ★ 대신 눈에 띄게) */}
                 <p
                   data-testid="occurrence-answer"
-                  className={latest && latest.kind !== "paid" ? "font-bold" : undefined}
+                  className={
+                    latest && latest.kind !== "paid" ? "font-bold" : undefined
+                  }
                 >
-                  {latest ? replyLabel(latest.kind, latest.reason, latest.source) : NO_REPLY_YET}
-                  {latest?.note && <span className="text-gray-600"> — “{latest.note}”</span>}
+                  {latest
+                    ? replyLabel(latest.kind, latest.reason, latest.source)
+                    : NO_REPLY_YET}
+                  {latest?.note && (
+                    <span className="text-gray-600"> — “{latest.note}”</span>
+                  )}
                   {replies.some((r) => r.elder_initiated) && (
-                    <span data-testid="elder-initiated"> · {RECORD_INITIATED_MARK}</span>
+                    <span data-testid="elder-initiated">
+                      {" "}
+                      · {RECORD_INITIATED_MARK}
+                    </span>
                   )}
                 </p>
                 {history.length > 0 && (

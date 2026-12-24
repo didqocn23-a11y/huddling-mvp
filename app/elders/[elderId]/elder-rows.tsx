@@ -2,10 +2,21 @@
 
 import { useState, type FormEvent, type ReactNode } from "react";
 import { updateElderRow } from "../actions";
-import { AGE_BANDS, CONTACT_TIMES, ELDER_ROWS, type ElderRowKey } from "@/lib/elders";
+import {
+  AGE_BANDS,
+  CONTACT_TIMES,
+  ELDER_ROWS,
+  type ElderRowKey,
+} from "@/lib/elders";
 import { useAction } from "@/lib/use-action";
 import { Button, ErrorText, INPUT_CLASS, SavedText } from "@/components/ui";
-import { ROW_CANCEL, ROW_EDIT, ROW_SAVE, ROW_SAVING, ROW_TELL_ELDER } from "@/lib/messages";
+import {
+  ROW_CANCEL,
+  ROW_EDIT,
+  ROW_SAVE,
+  ROW_SAVING,
+  ROW_TELL_ELDER,
+} from "@/lib/messages";
 
 // 지금 값 (입력칸에 처음 넣어 둘 값)
 export type ElderRowValues = {
@@ -47,7 +58,14 @@ const TOP_ROWS: ElderRowKey[] = [
 
 // 어르신 정보 요약. 고칠 수 있는 줄마다 오른쪽에 [고치기] — 누른 줄만 그 자리에서 고친다.
 // 한 번에 한 줄만 열린다 (12/15 UX 검토, 가이드라인 3-1·3-3).
-export function ElderRows({ elderId, values, shown, statusCell, hasGuardian, family }: Props) {
+export function ElderRows({
+  elderId,
+  values,
+  shown,
+  statusCell,
+  hasGuardian,
+  family,
+}: Props) {
   const [open, setOpen] = useState<ElderRowKey | null>(null);
   const [notice, setNotice] = useState<{
     row: ElderRowKey;
@@ -93,7 +111,9 @@ export function ElderRows({ elderId, values, shown, statusCell, hasGuardian, fam
         {notice?.row === key && (
           <dd className="col-span-2 pb-1">
             <SavedText>{notice.text}</SavedText>
-            {notice.tellElder && <p className="text-sm text-gray-600">{ROW_TELL_ELDER}</p>}
+            {notice.tellElder && (
+              <p className="text-sm text-gray-600">{ROW_TELL_ELDER}</p>
+            )}
           </dd>
         )}
       </div>
@@ -107,7 +127,8 @@ export function ElderRows({ elderId, values, shown, statusCell, hasGuardian, fam
     >
       {TOP_ROWS.filter(
         (key) =>
-          (hasGuardian || !GUARDIAN_ROWS.includes(key)) && (family || key !== "family_title"),
+          (hasGuardian || !GUARDIAN_ROWS.includes(key)) &&
+          (family || key !== "family_title"),
       ).map(row)}
       <dt className="py-1 text-gray-600">상태</dt>
       <dd className="py-1">{statusCell}</dd>
@@ -148,7 +169,12 @@ function RowEditor({
         <Button type="submit" disabled={busy}>
           {busy ? ROW_SAVING : ROW_SAVE}
         </Button>
-        <Button variant="secondary" type="button" onClick={onCancel} disabled={busy}>
+        <Button
+          variant="secondary"
+          type="button"
+          onClick={onCancel}
+          disabled={busy}
+        >
           {ROW_CANCEL}
         </Button>
       </div>
@@ -282,11 +308,19 @@ function RowInput({
             ))}
           </select>
           <label className="flex gap-2">
-            <input type="checkbox" name="lives_alone" defaultChecked={values.lives_alone} />
+            <input
+              type="checkbox"
+              name="lives_alone"
+              defaultChecked={values.lives_alone}
+            />
             혼자 사심
           </label>
           <label className="flex gap-2">
-            <input type="checkbox" name="vision_hearing" defaultChecked={values.vision_hearing} />
+            <input
+              type="checkbox"
+              name="vision_hearing"
+              defaultChecked={values.vision_hearing}
+            />
             눈·귀가 불편하심
           </label>
         </fieldset>

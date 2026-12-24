@@ -1,17 +1,22 @@
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
-import { CreateCodeButton, RevokeButton, TestPushButton } from "./connect-buttons";
+import {
+  CreateCodeButton,
+  RevokeButton,
+  TestPushButton,
+} from "./connect-buttons";
 import { ErrorText } from "@/components/ui";
 import { withCode } from "@/lib/form";
 import { formatDateTimeKst } from "@/lib/dates";
-import { CONNECT_ANOTHER } from "@/lib/messages";
+import { CONNECT_ANOTHER, DEVICE_PUSH_STATUS } from "@/lib/messages";
 
 // 지금 접속한 사이트 주소 (예: http://localhost:3000, https://○○.vercel.app)
 async function getOrigin() {
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
   const proto =
-    h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+    h.get("x-forwarded-proto") ??
+    (host.startsWith("localhost") ? "http" : "https");
   return `${proto}://${host}`;
 }
 
@@ -25,28 +30,33 @@ export async function ConnectSection({ elderId }: { elderId: string }) {
     { data: devices, error: deviceError },
     { data: subs, error: subError },
   ] = await Promise.all([
-      supabase
-        .from("connect_codes")
-        .select("code, expires_at")
-        .eq("elder_id", elderId)
-        .is("used_at", null)
-        .gt("expires_at", nowIso)
-        .order("created_at", { ascending: false })
-        .limit(1),
-      supabase
-        .from("elder_devices")
-        .select("id, created_at, last_seen_at")
-        .eq("elder_id", elderId)
-        .is("revoked_at", null)
-        .order("created_at", { ascending: true }),
-      supabase.from("push_subscriptions").select("device_id, failed_at").eq("elder_id", elderId),
-    ]);
+    supabase
+      .from("connect_codes")
+      .select("code, expires_at")
+      .eq("elder_id", elderId)
+      .is("used_at", null)
+      .gt("expires_at", nowIso)
+      .order("created_at", { ascending: false })
+      .limit(1),
+    supabase
+      .from("elder_devices")
+      .select("id, created_at, last_seen_at, push_off")
+      .eq("elder_id", elderId)
+      .is("revoked_at", null)
+      .order("created_at", { ascending: true }),
+    supabase
+      .from("push_subscriptions")
+      .select("device_id, failed_at")
+      .eq("elder_id", elderId),
+  ]);
 
-  // 기기마다 알림 상태: 켜짐(닿는 구독이 있음) / 안 닿음(시험 알림이 실패함) / 꺼짐(구독 없음)
-  function pushStatus(deviceId: string) {
-    const mine = (subs ?? []).filter((s) => s.device_id === deviceId);
+  // 기기마다 알림 상태. '오늘'(lib/push-health.ts)과 같은 순서: 닿음 → 차단 → 못 켬 → 안 닿음 → 안 켬 (12/24 UX 검토)
+  function pushStatus(device: { id: string; push_off: string | null }) {
+    const mine = (subs ?? []).filter((s) => s.device_id === device.id);
     if (mine.some((s) => !s.failed_at)) return "on" as const;
-    return mine.length > 0 ? ("gone" as const) : ("off" as const);
+    if (device.push_off === "denied") return "denied" as const;
+    if (device.push_off === "unsupported") return "unsupported" as const;
+    return mine.length > 0 ? ("gone" as const) : ("none" as const);
   }
 
   const code = codes?.[0];
@@ -62,12 +72,16 @@ export async function ConnectSection({ elderId }: { elderId: string }) {
         <span data-testid="elder-app-url" className="font-mono">
           {appUrl}
         </span>{" "}
-        주소를 열고, 아래 코드 6자리를 함께 넣어 주세요. 연결되면 크롬 메뉴(⋮)에서 &lsquo;홈 화면에
-        추가&rsquo;를 하고, 어르신 화면의 &lsquo;알림 받기&rsquo;를 눌러 허용해 주세요.
+        주소를 열고, 아래 코드 6자리를 함께 넣어 주세요. 연결되면 크롬
+        메뉴(⋮)에서 &lsquo;홈 화면에 추가&rsquo;를 하고, 어르신 화면의
+        &lsquo;알림 받기&rsquo;를 눌러 허용해 주세요.
       </p>
       {code && (
         <div className="rounded border border-gray-300 p-3">
-          <p data-testid="connect-code" className="font-mono text-3xl tracking-[0.3em]">
+          <p
+            data-testid="connect-code"
+            className="font-mono text-3xl tracking-[0.3em]"
+          >
             {code.code}
           </p>
           <p className="text-sm text-gray-600">
@@ -84,7 +98,10 @@ export async function ConnectSection({ elderId }: { elderId: string }) {
       <section className="flex flex-col gap-3">
         <h2 className="font-bold">어르신 휴대폰 연결</h2>
         <ErrorText>
-          {withCode("연결 정보를 불러오지 못했어요.", codeError ?? deviceError ?? subError)}
+          {withCode(
+            "연결 정보를 불러오지 못했어요.",
+            codeError ?? deviceError ?? subError,
+          )}
         </ErrorText>
       </section>
     );
@@ -102,21 +119,23 @@ export async function ConnectSection({ elderId }: { elderId: string }) {
           className="flex flex-col divide-y divide-gray-200 rounded border border-gray-300"
         >
           {devices.map((device, i) => {
-            const push = pushStatus(device.id);
+            const push = pushStatus(device);
             return (
-              <li key={device.id} className="flex items-start justify-between gap-2 p-3">
+              <li
+                key={device.id}
+                className="flex items-start justify-between gap-2 p-3"
+              >
                 <div className="flex flex-col gap-1">
                   <span className="text-sm">
                     휴대폰 {i + 1} · {formatDateTimeKst(device.created_at)} 연결
                     {device.last_seen_at &&
                       ` · 마지막으로 연 때 ${formatDateTimeKst(device.last_seen_at)}`}
                   </span>
-                  <span data-testid="push-status" className="text-sm font-medium">
-                    {push === "on"
-                      ? "알림 켜짐"
-                      : push === "gone"
-                        ? "알림 안 닿음 (시험 알림이 닿지 않았어요)"
-                        : "알림 안 닿음"}
+                  <span
+                    data-testid="push-status"
+                    className="text-sm font-medium"
+                  >
+                    {DEVICE_PUSH_STATUS[push]}
                   </span>
                 </div>
                 <div className="flex flex-col items-end gap-2">

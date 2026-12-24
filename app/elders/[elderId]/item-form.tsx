@@ -4,7 +4,13 @@ import { useActionState, useState } from "react";
 import { DAYS_IN_MONTH, ITEM_NAMES } from "@/lib/items";
 import { groupOf, ITEM_KINDS, kindForName } from "@/lib/item-kinds";
 import type { ItemFormState } from "./item-actions";
-import { Button, ErrorText, Field, INPUT_CLASS, SavedText } from "@/components/ui";
+import {
+  Button,
+  ErrorText,
+  Field,
+  INPUT_CLASS,
+  SavedText,
+} from "@/components/ui";
 
 type Props = {
   action: (prev: ItemFormState, formData: FormData) => Promise<ItemFormState>;
@@ -16,7 +22,8 @@ const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 
 export function ItemForm({ action }: Props) {
   const [state, formAction, pending] = useActionState(action, initialState);
-  const v = state.status === "error" || state.status === "confirm" ? state.values : {};
+  const v =
+    state.status === "error" || state.status === "confirm" ? state.values : {};
   const confirming = state.status === "confirm";
   // 저장하면 입력칸을 비운다
   const formKey = state.status === "saved" ? state.message : "form";
@@ -30,22 +37,15 @@ export function ItemForm({ action }: Props) {
       <FormFields values={v} />
       {confirming && <input type="hidden" name="confirm_duplicate" value="1" />}
 
-      {state.status === "error" && (
-        <ErrorText>{state.message}</ErrorText>
-      )}
+      {state.status === "error" && <ErrorText>{state.message}</ErrorText>}
       {state.status === "confirm" && (
         <p role="alert" data-testid="duplicate-confirm" className="font-medium">
           {state.message}
         </p>
       )}
-      {state.status === "saved" && (
-        <SavedText>{state.message}</SavedText>
-      )}
+      {state.status === "saved" && <SavedText>{state.message}</SavedText>}
 
-      <Button
-        type="submit"
-        disabled={pending}
-      >
+      <Button type="submit" disabled={pending}>
         {pending ? "넣는 중…" : confirming ? "네, 저장할게요" : "항목 넣기"}
       </Button>
     </form>

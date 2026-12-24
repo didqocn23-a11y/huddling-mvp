@@ -18,7 +18,13 @@ import { useAction } from "@/lib/use-action";
 
 // 기록 전부 지우기 (S22). 화면 맨 아래 따로 떨어진 칸. 되돌릴 수 없어서
 // 누르면 그 자리에서 확인 칸이 펼쳐지고, 부르는 이름을 직접 써야 지워진다 (12/22 UX 검토).
-export function DeleteElder({ elderId, callName }: { elderId: string; callName: string }) {
+export function DeleteElder({
+  elderId,
+  callName,
+}: {
+  elderId: string;
+  callName: string;
+}) {
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const { busy, error, run, clearError } = useAction();
@@ -32,7 +38,11 @@ export function DeleteElder({ elderId, callName }: { elderId: string; callName: 
       <h2 className="font-bold">{DELETE_SECTION}</h2>
       {!open ? (
         <div>
-          <Button variant="secondary" type="button" onClick={() => setOpen(true)}>
+          <Button
+            variant="secondary"
+            type="button"
+            onClick={() => setOpen(true)}
+          >
             {DELETE_BUTTON}
           </Button>
         </div>
@@ -70,7 +80,8 @@ export function DeleteElder({ elderId, callName }: { elderId: string; callName: 
               onClick={async () => {
                 const result = await run(() => deleteElder(elderId, typed));
                 // 이름은 주소에 싣지 않는다 (브라우저 기록에 남음)
-                if (result.status === "deleted") router.replace("/elders?deleted=1");
+                if (result.status === "deleted")
+                  router.replace("/elders?deleted=1");
               }}
             >
               {busy ? DELETE_WORKING : DELETE_CONFIRM}

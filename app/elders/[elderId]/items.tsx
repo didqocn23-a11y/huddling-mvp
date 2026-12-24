@@ -12,7 +12,9 @@ export async function ItemsSection({ elderId }: { elderId: string }) {
   const supabase = await createClient();
   const { data: items, error } = await supabase
     .from("items")
-    .select("id, name, institution, repeat, due_day, due_month, kind, is_tax, active")
+    .select(
+      "id, name, institution, repeat, due_day, due_month, kind, is_tax, active",
+    )
     .eq("elder_id", elderId)
     .order("created_at", { ascending: true });
 
@@ -21,7 +23,9 @@ export async function ItemsSection({ elderId }: { elderId: string }) {
       <h2 className="font-bold">꼬박꼬박 나가는 돈</h2>
 
       {error ? (
-        <ErrorText>항목을 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요.</ErrorText>
+        <ErrorText>
+          항목을 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요.
+        </ErrorText>
       ) : items.length === 0 ? (
         <p className="rounded border border-dashed border-gray-400 p-4 text-gray-600">
           처음 만날 때 목록을 함께 짚어 주세요
@@ -42,14 +46,14 @@ export async function ItemsSection({ elderId }: { elderId: string }) {
                 <span className="font-medium">{item.name}</span>
                 {/* 직접 적은 이름이면 고른 종류를 보여 준다 (D25) */}
                 {!kindForName(item.name) && (
-                  <span className="text-sm text-gray-600"> ({kindLabel(item.kind)} 종류)</span>
-                )}{" "}
-                ·{" "}
-                {item.institution} · {formatDue(item)}
-                {item.is_tax && (
-                  <span className="ml-2 rounded px-1 text-sm">
-                    세금
+                  <span className="text-sm text-gray-600">
+                    {" "}
+                    ({kindLabel(item.kind)} 종류)
                   </span>
+                )}{" "}
+                · {item.institution} · {formatDue(item)}
+                {item.is_tax && (
+                  <span className="ml-2 rounded px-1 text-sm">세금</span>
                 )}
                 <span className="ml-2 text-sm">
                   {item.active ? "켜짐" : "꺼짐"}

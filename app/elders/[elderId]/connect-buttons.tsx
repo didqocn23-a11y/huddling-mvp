@@ -12,22 +12,27 @@ import { Button, ErrorText } from "@/components/ui";
 
 const initialState: ConnectCodeState = { status: "idle" };
 
-export function CreateCodeButton({ elderId, hasCode }: { elderId: string; hasCode: boolean }) {
+export function CreateCodeButton({
+  elderId,
+  hasCode,
+}: {
+  elderId: string;
+  hasCode: boolean;
+}) {
   const [state, formAction, pending] = useActionState(
     async () => createConnectCode(elderId),
     initialState,
   );
   return (
     <form action={formAction} className="flex flex-col gap-1">
-      <Button
-        type="submit"
-        disabled={pending}
-      >
-        {pending ? "만드는 중…" : hasCode ? "새 연결 코드 만들기" : "연결 코드 만들기"}
+      <Button type="submit" disabled={pending}>
+        {pending
+          ? "만드는 중…"
+          : hasCode
+            ? "새 연결 코드 만들기"
+            : "연결 코드 만들기"}
       </Button>
-      {state.status === "error" && (
-        <ErrorText>{state.message}</ErrorText>
-      )}
+      {state.status === "error" && <ErrorText>{state.message}</ErrorText>}
     </form>
   );
 }
@@ -46,9 +51,7 @@ export function RevokeButton({ deviceId }: { deviceId: string }) {
       >
         {pending ? "끊는 중…" : "연결 끊기"}
       </button>
-      {state.status === "error" && (
-        <ErrorText small>{state.message}</ErrorText>
-      )}
+      {state.status === "error" && <ErrorText small>{state.message}</ErrorText>}
     </form>
   );
 }
@@ -75,9 +78,7 @@ export function TestPushButton({ deviceId }: { deviceId: string }) {
           보냈어요. 휴대폰에 알림이 왔는지 봐 주세요.
         </p>
       )}
-      {state.status === "error" && (
-        <ErrorText small>{state.message}</ErrorText>
-      )}
+      {state.status === "error" && <ErrorText small>{state.message}</ErrorText>}
     </form>
   );
 }

@@ -6,6 +6,7 @@ import { AGE_BANDS, maskPhone, STATUS_LABELS } from "@/lib/elders";
 import { ElderRows } from "./elder-rows";
 import { ItemsSection } from "./items";
 import { GuardiansSection } from "./guardians";
+import { PushOffWarning } from "./push-off-warning";
 import { ConnectSection } from "./connect";
 import { AnswersSection } from "./answers";
 import { ResumeButton } from "./resume-button";
@@ -52,13 +53,18 @@ async function ElderDetail({ elderId }: { elderId: string }) {
   ]);
 
   if (error) {
-    return <ErrorText>어르신 정보를 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요.</ErrorText>;
+    return (
+      <ErrorText>
+        어르신 정보를 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요.
+      </ErrorText>
+    );
   }
   if (!elder) return <NotAllowed />;
 
   const contactTime = String(elder.contact_time).slice(0, 5);
   const status = statusOn(elder, todayKst());
-  const ageLabel = AGE_BANDS.find((band) => band.value === elder.age_band)?.label ?? "모름";
+  const ageLabel =
+    AGE_BANDS.find((band) => band.value === elder.age_band)?.label ?? "모름";
   const marks = [
     elder.lives_alone ? "혼자 사심" : null,
     elder.vision_hearing ? "눈·귀 불편" : null,
@@ -67,6 +73,7 @@ async function ElderDetail({ elderId }: { elderId: string }) {
   return (
     <>
       <h1 className="text-xl font-bold">{elder.call_name} 님</h1>
+      {status === "active" && <PushOffWarning elderId={elder.id} />}
       <ElderRows
         elderId={elder.id}
         values={{

@@ -18,7 +18,11 @@ export function ResumeButton({ elderId }: { elderId: string }) {
     <form
       action={formAction}
       onSubmit={(e) => {
-        if (!window.confirm("어르신이 다시 받고 싶다고 하셨나요? 다음 물음부터 나가요.")) {
+        if (
+          !window.confirm(
+            "어르신이 다시 받고 싶다고 하셨나요? 다음 물음부터 나가요.",
+          )
+        ) {
           e.preventDefault();
         }
       }}

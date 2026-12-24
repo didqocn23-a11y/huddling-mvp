@@ -751,6 +751,23 @@ export const TODO_NOT_DELIVERED = "오늘 물음 안 닿음";
 // 화면을 열기만 해도 저절로 다시 이어진다 (권한이 '허용'이면). '차단'이면 설정에서 풀어야 한다.
 const OPEN_SCREEN_ASK = '"통장안부 화면을 한 번 열어 봐 주실 수 있으세요?"';
 export const TODO_PUSH_OFF_OPEN = `→ 전화로 여쭙기: ${OPEN_SCREEN_ASK}`;
+// 그 화면에서는 알림을 켤 수 없을 때: 화면을 열어도 안 고쳐진다 (12/24 UX 검토·사용자 "추천으로 해")
+export const TODO_PUSH_OFF_UNSUPPORTED =
+  "→ 찾아뵐 때 크롬에서 다시 연결하기 (홈 화면에 추가 → '알림 받기')";
+// 끊긴 까닭마다 할 일 한 줄 ('오늘'과 어르신 상세에서 같게)
+export function pushOffTodo(why: "denied" | "unsupported" | "gone") {
+  if (why === "denied") return TODO_PUSH_OFF_BLOCKED;
+  if (why === "unsupported") return TODO_PUSH_OFF_UNSUPPORTED;
+  return TODO_PUSH_OFF_OPEN;
+}
+// 어르신 상세의 휴대폰 칸 알림 상태 ('오늘'과 같은 낱말, '꺼짐'은 쓰지 않음, 12/24 UX 검토)
+export const DEVICE_PUSH_STATUS = {
+  on: "알림 켜짐",
+  denied: "알림 안 닿음 · 휴대폰에서 알림을 차단해 두셨어요",
+  unsupported: "알림 안 닿음 · 이 휴대폰 화면에서는 알림을 켤 수 없어요",
+  gone: "알림 안 닿음 · 보낸 알림이 닿지 않았어요",
+  none: "알림 안 닿음 · '알림 받기'를 아직 누르지 않으셨어요",
+} as const;
 export const TODO_PUSH_OFF_BLOCKED =
   "→ 전화로 함께 휴대폰 설정에서 알림 허용하기 (어려우시면 찾아뵐 때)";
 // 보낸 날 안 닿았을 때: 물을 것과 고칠 것을 한 줄에 (G12)

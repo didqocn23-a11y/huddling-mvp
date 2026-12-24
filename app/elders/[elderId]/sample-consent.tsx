@@ -2,7 +2,11 @@
 
 import { useActionState, useState } from "react";
 import { formatKoreanDate } from "@/lib/dates";
-import { guardianNoReplyNotice, guardianUnpaidNotice, SAMPLE_NO_REPLY_TITLE } from "@/lib/messages";
+import {
+  guardianNoReplyNotice,
+  guardianUnpaidNotice,
+  SAMPLE_NO_REPLY_TITLE,
+} from "@/lib/messages";
 import { saveSampleConsent, type SimpleState } from "./guardian-actions";
 import { ErrorText } from "@/components/ui";
 
@@ -36,10 +40,7 @@ export function SampleConsent(props: Props) {
   });
 
   return (
-    <form
-      action={formAction}
-      className="flex flex-col gap-2"
-    >
+    <form action={formAction} className="flex flex-col gap-2">
       <p className="text-sm text-gray-600">
         지정인에게는 이렇게 가요. 어르신께 그대로 보여 드리고 여쭤 주세요.
       </p>
@@ -111,9 +112,7 @@ export function SampleConsent(props: Props) {
           어르신이 견본에 동의하심
         </button>
       </div>
-      {state.status === "error" && (
-        <ErrorText>{state.message}</ErrorText>
-      )}
+      {state.status === "error" && <ErrorText>{state.message}</ErrorText>}
     </form>
   );
 }

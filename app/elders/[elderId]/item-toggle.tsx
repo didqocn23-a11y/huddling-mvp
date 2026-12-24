@@ -6,7 +6,13 @@ import { setItemActive, type ToggleState } from "./item-actions";
 const initialState: ToggleState = { status: "idle" };
 
 // 항목 켜기·끄기 버튼. 누르는 동안과 실패했을 때를 화면에 보여 준다.
-export function ItemToggle({ itemId, active }: { itemId: string; active: boolean }) {
+export function ItemToggle({
+  itemId,
+  active,
+}: {
+  itemId: string;
+  active: boolean;
+}) {
   const [state, formAction, pending] = useActionState(
     setItemActive.bind(null, itemId, !active),
     initialState,

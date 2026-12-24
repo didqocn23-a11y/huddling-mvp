@@ -43,7 +43,12 @@ export function GuardianDelete({
       <p>{guardianDeleteWarn(name)}</p>
       {last && <p>{GUARDIAN_NONE_NOTE}</p>}
       <div className="flex gap-2">
-        <Button variant="secondary" type="button" disabled={busy} onClick={() => setAsking(false)}>
+        <Button
+          variant="secondary"
+          type="button"
+          disabled={busy}
+          onClick={() => setAsking(false)}
+        >
           {DELETE_CANCEL}
         </Button>
         <Button
