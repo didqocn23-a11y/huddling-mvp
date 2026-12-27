@@ -95,7 +95,7 @@ export function SmsRow({
             if (!busy) onMark();
           }}
           aria-disabled={busy}
-          className={`rounded bg-black px-3 py-1 text-white ${PRESS_CLASS} ${busy ? "opacity-50" : ""}`}
+          className={`inline-flex min-h-11 items-center rounded-[10px] bg-ink px-4 py-2 text-white ${PRESS_CLASS} ${busy ? "opacity-50" : ""}`}
         >
           {busy ? SMS_MARKING : SMS_OPEN}
         </a>

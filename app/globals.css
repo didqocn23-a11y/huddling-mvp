@@ -1,19 +1,26 @@
 @import "tailwindcss";
 
+/* 색·글꼴 값은 docs/design.md 2장. 여기 밖에서 새 색을 만들지 않는다. */
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #1b1a17;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-primary: #c9431a;
+  --color-primary-strong: #a93714;
+  --color-primary-soft: #fbede6;
+  --color-ink: #1b1a17;
+  --color-ink-sub: #5a534b;
+  --color-line: #d6d0c7;
+  --color-paper: #f4f1ec;
+  --font-sans: var(--font-pretendard), "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
 
-/* 어두운 화면 모드는 아직 따르지 않는다: 흰 바탕 버튼에 밝은 글씨가 되어 안 보였다 (12/14).
-   지금은 흑백 구조만, 색·모드는 디자인 때 (D33). */
+/* 어두운 화면 모드는 따르지 않는다: 흰 바탕 버튼에 밝은 글씨가 되어 안 보였다 (12/14). */
 :root {
   color-scheme: light;
 }
@@ -21,5 +28,27 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  word-break: keep-all;
+}
+
+/* 키보드로 움직일 때 지금 어디인지: 감색 바깥선 (design.md 4장) */
+:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* 랜딩(/) 휴대폰 화면 속 움직임: 화면 세 장이 차례로 바뀐다 (누르기 → 바뀜 → 결과).
+   휴대폰 '움직임 줄이기' 설정이면 결과 화면 한 장만 보인다. */
+@keyframes lp-f1 { 0%, 30% { opacity: 1 } 34%, 96% { opacity: 0 } 100% { opacity: 1 } }
+@keyframes lp-f2 { 0%, 30% { opacity: 0 } 34%, 63% { opacity: 1 } 67%, 100% { opacity: 0 } }
+@keyframes lp-f3 { 0%, 63% { opacity: 0 } 67%, 96% { opacity: 1 } 100% { opacity: 0 } }
+@keyframes lp-tap { 0%, 20% { opacity: 0; transform: scale(1.6) } 26% { opacity: .55; transform: scale(1) } 32%, 100% { opacity: 0; transform: scale(.8) } }
+.lp-f1 { animation: lp-f1 9s infinite }
+.lp-f2 { animation: lp-f2 9s infinite }
+.lp-f3 { animation: lp-f3 9s infinite }
+.lp-tap { animation: lp-tap 9s infinite }
+@media (prefers-reduced-motion: reduce) {
+  .lp-f1, .lp-f2, .lp-tap { animation: none; opacity: 0 }
+  .lp-f3 { animation: none; opacity: 1 }
 }

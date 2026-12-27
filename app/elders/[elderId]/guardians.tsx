@@ -188,7 +188,7 @@ function Step({
   return (
     <div className="flex flex-col gap-2 rounded border border-gray-300 p-3">
       <h3 className="flex flex-wrap items-center gap-2 font-medium">
-        <span className="rounded-full bg-black px-2 text-sm text-white">
+        <span className="rounded-full bg-ink px-2 text-sm text-white">
           {number}단계
         </span>
         {title}

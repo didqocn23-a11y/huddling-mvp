@@ -9,7 +9,7 @@ import {
   STOP_MONTH,
   STOP_QUESTION,
 } from "@/lib/messages";
-import { ELDER_LINK, ELDER_MAIN, ELDER_OTHER } from "@/components/elder-ui";
+import { ELDER_CARD, ELDER_LINK, ELDER_MAIN, ELDER_OTHER } from "@/components/elder-ui";
 import { useAction } from "@/lib/use-action";
 import { stopAlerts } from "./actions";
 
@@ -42,7 +42,7 @@ export function StopSection() {
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border-2 p-4">
+    <div className={ELDER_CARD}>
       <p className="text-2xl font-bold">{STOP_QUESTION}</p>
       <button
         type="button"

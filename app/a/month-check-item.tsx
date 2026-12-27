@@ -13,6 +13,8 @@ import {
 } from "@/lib/messages";
 import {
   ELDER_GAP,
+  ELDER_CARD,
+  ELDER_CHOSEN,
   ELDER_MAIN,
   ELDER_OTHER,
   tapFeedback,
@@ -57,7 +59,7 @@ export function MonthCheckItem({
   return (
     <div
       data-testid="month-check"
-      className="flex flex-col gap-3 rounded-lg border-2 p-4"
+      className={ELDER_CARD}
     >
       <p className="text-2xl leading-snug">{question}</p>
       <p className="text-xl font-medium">{MONTH_END_LINK_WARN}</p>
@@ -68,7 +70,11 @@ export function MonthCheckItem({
             type="button"
             disabled={sending}
             className={
-              i === 0 || chosen === b.answer ? ELDER_MAIN : ELDER_OTHER
+              chosen === b.answer
+                ? ELDER_CHOSEN
+                : i === 0
+                  ? ELDER_MAIN
+                  : ELDER_OTHER
             }
             onClick={() => send(b.answer, b.label)}
           >

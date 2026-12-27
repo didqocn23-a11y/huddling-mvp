@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { BrandSymbol } from "@/components/brand";
 import { createClient } from "@/lib/supabase/server";
 import { currentDeviceHash } from "@/lib/elder-device";
 import { ConnectForm } from "./connect-form";
@@ -40,7 +41,11 @@ import {
 export default function ElderHome({ searchParams }: PageProps<"/a">) {
   return (
     <main className="mx-auto flex w-full max-w-md flex-col gap-6 p-6 text-xl">
-      <h1 className="text-3xl font-bold">통장안부</h1>
+      {/* 홈 화면 아이콘과 같은 심볼: 같은 앱인 줄 알아보시게 */}
+      <h1 className="flex items-center gap-3 text-3xl font-bold">
+        <BrandSymbol size={40} />
+        통장안부
+      </h1>
       <Suspense fallback={<p>{ELDER_LOADING}</p>}>
         {searchParams.then(({ connected }) => (
           <ElderContent justConnected={connected === "1"} />

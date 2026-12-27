@@ -8,7 +8,7 @@ import {
   UNDO_DONE,
   type Sender,
 } from "@/lib/messages";
-import { ELDER_NOTE, ELDER_OTHER, tapFeedback } from "@/components/elder-ui";
+import { ELDER_DONE, ELDER_NOTE, ELDER_OTHER, tapFeedback } from "@/components/elder-ui";
 import { AnswerItem, type AnswerDone } from "./answer-item";
 import { useAction } from "@/lib/use-action";
 import { undoAnswer, undoMonthAnswer } from "./actions";
@@ -84,7 +84,7 @@ export function QuestionQueue({
       {last && (
         <div
           data-testid="answer-thanks"
-          className={`${ELDER_NOTE} flex flex-col gap-3`}
+          className={`${ELDER_DONE} flex flex-col gap-3`}
         >
           <p role="status" className="font-bold">
             ✓ {last.readBack}

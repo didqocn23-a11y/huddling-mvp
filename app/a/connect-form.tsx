@@ -9,6 +9,7 @@ import {
 } from "@/lib/messages";
 import { connectWithCode, type ConnectState } from "./actions";
 import { forgetSavedPush } from "@/lib/use-push-setup";
+import { ELDER_MAIN } from "@/components/elder-ui";
 
 const initialState: ConnectState = { status: "idle" };
 
@@ -36,7 +37,7 @@ export function ConnectForm() {
         autoComplete="one-time-code"
         maxLength={7}
         placeholder="000000"
-        className="rounded-lg border-2 border-gray-500 px-4 py-4 text-center text-4xl tracking-[0.4em]"
+        className="rounded-2xl border-2 border-ink px-4 py-4 text-center text-4xl tracking-[0.4em]"
       />
       {state.status === "error" && (
         <p role="alert" className="text-2xl font-medium">
@@ -46,11 +47,11 @@ export function ConnectForm() {
       <button
         type="submit"
         disabled={pending}
-        className="rounded-lg bg-black px-4 py-5 text-2xl font-bold text-white disabled:opacity-50"
+        className={ELDER_MAIN}
       >
         {pending ? CONNECT_SENDING : CONNECT_BUTTON}
       </button>
-      <p className="text-lg text-gray-600">{CONNECT_WHO_GIVES}</p>
+      <p className="text-xl">{CONNECT_WHO_GIVES}</p>
     </form>
   );
 }

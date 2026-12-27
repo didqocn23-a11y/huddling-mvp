@@ -31,7 +31,7 @@ export function MonthSummaryView({
 }) {
   return (
     <section data-testid="month-summary" className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2 rounded-lg border-4 border-black p-4">
+      <div className="flex flex-col gap-2 rounded-2xl border-4 border-ink p-4">
         <p
           data-testid="month-headline"
           className="text-3xl font-bold leading-snug"

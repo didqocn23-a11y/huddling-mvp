@@ -8,7 +8,7 @@ import {
   helpSentNote,
   type Sender,
 } from "@/lib/messages";
-import { ELDER_MAIN, ELDER_QUIET } from "@/components/elder-ui";
+import { ELDER_CARD, ELDER_MAIN, ELDER_QUIET } from "@/components/elder-ui";
 import { useAction } from "@/lib/use-action";
 import { askHelp } from "./actions";
 
@@ -26,7 +26,7 @@ export function HelpButton({ sender }: { sender: Sender }) {
 
   if (done) {
     return (
-      <div className="flex flex-col gap-3 rounded-lg border-2 p-4">
+      <div className={ELDER_CARD}>
         <p role="status" data-testid="help-sent" className="text-2xl font-bold">
           {helpSentNote(sender)}
         </p>

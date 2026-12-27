@@ -27,7 +27,7 @@ export function FamilyConsent({ sender }: { sender: Sender }) {
   return (
     <div
       data-testid="family-consent"
-      className="flex flex-col gap-4 rounded-lg border-4 border-black p-4"
+      className="flex flex-col gap-4 rounded-2xl border-4 border-ink p-4"
     >
       <p className="text-2xl font-bold leading-snug">
         {familyShareNote(sender)}

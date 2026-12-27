@@ -127,7 +127,7 @@ export function MessageCard(props: Props) {
             <button
               type="submit"
               disabled={pending}
-              className="rounded bg-black px-3 py-1 text-white disabled:opacity-50"
+              className="inline-flex min-h-11 items-center rounded-[10px] bg-ink px-4 py-2 text-white disabled:opacity-50"
             >
               {pending ? "저장하는 중…" : "저장"}
             </button>

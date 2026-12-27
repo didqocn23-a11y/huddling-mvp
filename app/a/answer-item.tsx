@@ -20,6 +20,9 @@ import {
 import {
   ELDER_GAP,
   ELDER_LINK,
+  ELDER_CARD,
+  ELDER_CHOSEN,
+  ELDER_DONE,
   ELDER_MAIN,
   ELDER_OTHER,
   tapFeedback,
@@ -97,7 +100,7 @@ export function AnswerItem({
   return (
     <div
       data-testid="answer-item"
-      className="flex flex-col gap-3 rounded-lg border-2 p-4"
+      className={ELDER_CARD}
     >
       <p className="text-2xl leading-snug">{question}</p>
 
@@ -109,9 +112,11 @@ export function AnswerItem({
               type="button"
               disabled={sending}
               className={
-                b.kind === "paid" || chosen === b.kind
-                  ? ELDER_MAIN
-                  : ELDER_OTHER
+                chosen === b.kind
+                  ? ELDER_CHOSEN
+                  : b.kind === "paid"
+                    ? ELDER_MAIN
+                    : ELDER_OTHER
               }
               onClick={() => press(b.kind)}
             >
@@ -123,7 +128,7 @@ export function AnswerItem({
 
       {step.name === "reason" && (
         <div className={`flex flex-col ${ELDER_GAP}`}>
-          <p data-testid="pressed-note" className="text-2xl font-bold">
+          <p data-testid="pressed-note" className={`${ELDER_DONE} font-bold`}>
             {pressedNote(UNPAID_LABEL)}
           </p>
           <button
@@ -145,7 +150,7 @@ export function AnswerItem({
               key={r.reason}
               type="button"
               disabled={sending}
-              className={chosen === r.reason ? ELDER_MAIN : ELDER_OTHER}
+              className={chosen === r.reason ? ELDER_CHOSEN : ELDER_OTHER}
               onClick={() => send("unpaid", r.reason, r.reason)}
             >
               {chosen === r.reason ? `✓ ${r.label}` : r.label}

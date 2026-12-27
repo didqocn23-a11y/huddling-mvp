@@ -1,10 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // 첫 화면은 오늘 화면으로 보낸다. 로그인 안 했으면 proxy.ts가 /login으로 보낸다.
-  async redirects() {
-    return [{ source: "/", destination: "/today", permanent: false }];
-  },
+  // 첫 화면(/)은 소개 화면(app/page.tsx). 로그인한 발신인은 proxy.ts가 /today로 보낸다.
   // 알림 프로그램(sw.js)은 늘 새로 받게 한다 (S10)
   async headers() {
     return [

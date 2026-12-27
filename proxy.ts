@@ -57,6 +57,15 @@ export async function proxy(request: NextRequest) {
     isElderPath(request.nextUrl.pathname) ||
     PUBLIC_PATHS.some((path) => request.nextUrl.pathname.startsWith(path));
 
+  // 첫 화면(/)은 처음 온 사람을 위한 소개(랜딩)다. 로그인한 발신인은 바로 '오늘'로 보낸다 (12/27).
+  if (request.nextUrl.pathname === "/") {
+    if (!isLoggedIn) return response;
+    const url = request.nextUrl.clone();
+    url.pathname = "/today";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
+
   if (!isLoggedIn && !isPublic) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";

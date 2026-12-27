@@ -107,7 +107,7 @@ export function SampleConsent(props: Props) {
           name="intent"
           value="consent"
           disabled={pending || props.isExample}
-          className="rounded bg-black px-3 py-1 text-white disabled:opacity-50"
+          className="inline-flex min-h-11 items-center rounded-[10px] bg-ink px-4 py-2 text-white disabled:opacity-50"
         >
           어르신이 견본에 동의하심
         </button>

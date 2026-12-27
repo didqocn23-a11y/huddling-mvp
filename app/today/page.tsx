@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { BrandSymbol } from "@/components/brand";
 import Link from "next/link";
 import { createClient, requirePageUser } from "@/lib/supabase/server";
 import { formatMonthDay, todayKst } from "@/lib/dates";
@@ -27,11 +28,14 @@ export default function TodayPage({ searchParams }: PageProps<"/today">) {
     // 맨 위에는 지금 할 일만 (가이드라인 3-1, 12/15 UX 검토). order-*는 알림 칸이 켜진 뒤 맨 아래로 가게 하려고.
     <main className="mx-auto flex w-full max-w-xl flex-col gap-4 p-6">
       <header className="order-1 flex items-center justify-between">
-        <h1>오늘</h1>
+        <h1 className="flex items-center gap-3 text-xl font-bold">
+          <BrandSymbol size={28} />
+          오늘
+        </h1>
         <nav className="flex gap-2">
           <Link
             href="/elders"
-            className="rounded border border-gray-400 px-3 py-1 text-sm"
+            className="inline-flex min-h-11 items-center rounded-[10px] border border-ink px-4 text-sm"
           >
             어르신 목록
           </Link>
