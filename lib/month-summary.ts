@@ -57,7 +57,8 @@ export type MonthSummary = {
   headline: string;
   lines: string[];
   rows: MonthRow[];
-  showBasis: boolean;
+  // 다음에 나갈 돈: 가장 가까운 날과 그날 나가는 것 모두
+  next: { d0: string; names: string[] } | null;
 };
 
 const PROBLEM: MonthStatus[] = ["unpaid", "unknown"];
@@ -131,7 +132,7 @@ export function buildMonthSummary(
   thisMonth.sort((a, b) => a.d0.localeCompare(b.d0));
 
   const rows = [...overdue, ...thisMonth];
-  const showBasis = rows.some((r) => r.status !== "upcoming" && r.status !== "checking");
+  const next = nextToGo(thisMonth, data.items, today, holidays);
   const problems = rows.filter((r) => PROBLEM.includes(r.status));
 
   if (problems.length > 0) {
@@ -141,7 +142,7 @@ export function buildMonthSummary(
       headline: monthProblemHeadline(problems),
       lines: [monthProblemHelp(sender)],
       rows,
-      showBasis,
+      next,
     };
   }
 
@@ -149,19 +150,19 @@ export function buildMonthSummary(
   const rest = thisMonth.filter((r) => r.status === "upcoming" || r.status === "checking");
 
   if (thisMonth.length === 0) {
-    const next = nextAfterMonth(data.items, today, holidays);
+    const later = nextAfterMonth(data.items, today, holidays);
     return {
       monthDate,
       today,
       headline: monthNone(monthDate),
-      lines: next ? [monthNext(next.d0, next.name, false)] : [],
+      lines: later ? [monthNext(later.d0, later.name, false)] : [],
       rows,
-      showBasis,
+      next,
     };
   }
 
   if (rest.length === 0) {
-    const next = nextAfterMonth(data.items, today, holidays);
+    const later = nextAfterMonth(data.items, today, holidays);
     return {
       monthDate,
       today,
@@ -171,10 +172,10 @@ export function buildMonthSummary(
       ),
       lines: [
         ...(done.length > 1 ? [done.map((r) => r.name).join(", ")] : []),
-        ...(next ? [monthNext(next.d0, next.name, false)] : []),
+        ...(later ? [monthNext(later.d0, later.name, false)] : []),
       ],
       rows,
-      showBasis,
+      next,
     };
   }
 
@@ -186,7 +187,7 @@ export function buildMonthSummary(
       headline: monthStart(monthDate, thisMonth.length),
       lines: [monthFirst(first.d0, first.name, first.status === "checking"), MONTH_ASK_AFTER],
       rows,
-      showBasis,
+      next,
     };
   }
 
@@ -201,7 +202,29 @@ export function buildMonthSummary(
     // '아직 안 나간 돈은 없어요'는 뺐다: 앱이 모르는 걸 단정하고 다음 줄과 부딪힘 (12/15 UX 검토, 3-6·2-1)
     lines: [monthNext(first.d0, first.name, first.status === "checking")],
     rows,
-    showBasis,
+    next,
+  };
+}
+
+function nextToGo(
+  thisMonth: MonthRow[],
+  items: MonthItem[],
+  today: string,
+  holidays: Set<string>,
+) {
+  const ahead = thisMonth.filter((r) => r.d0 >= today && r.status === "upcoming");
+  if (ahead.length > 0) {
+    const d0 = ahead[0].d0;
+    return { d0, names: ahead.filter((r) => r.d0 === d0).map((r) => r.name) };
+  }
+  const first = nextAfterMonth(items, today, holidays);
+  if (!first) return null;
+  const nextMonth = monthStartAt(today, 1);
+  return {
+    d0: first.d0,
+    names: items
+      .filter((item) => d0Of(nextDueDate(item, nextMonth), holidays) === first.d0)
+      .map((item) => item.name),
   };
 }
 

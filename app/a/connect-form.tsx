@@ -37,7 +37,7 @@ export function ConnectForm() {
         autoComplete="one-time-code"
         maxLength={7}
         placeholder="000000"
-        className="rounded-2xl border-2 border-ink px-4 py-4 text-center text-4xl tracking-[0.4em]"
+        className="rounded-xl border-2 border-current px-4 py-4 text-center text-4xl tracking-[0.4em]"
       />
       {state.status === "error" && (
         <p role="alert" className="text-2xl font-medium">
