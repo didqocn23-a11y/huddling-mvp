@@ -28,7 +28,7 @@ function Actions() {
       {JOIN_URL ? (
         <a
           href={JOIN_URL}
-          className="inline-flex min-h-12 items-center rounded-[10px] bg-ink px-6 text-lg font-bold text-white transition active:scale-[0.98]"
+          className="inline-flex min-h-12 items-center rounded-[10px] bg-ink px-6 text-lg font-bold text-white transition duration-100 ease-out active:scale-[0.98]"
         >
           함께 써 보기 신청
         </a>

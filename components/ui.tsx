@@ -35,7 +35,7 @@ export function Field({ label, children }: { label: ReactNode; children: ReactNo
 }
 
 // 누르는 느낌: 눌리는 동안 살짝 작아지고 흐려진다. 처리 중(disabled)에는 흐린 채로 (12/23 사용자·UX 검토)
-export const PRESS_CLASS = "transition active:scale-95 active:opacity-80";
+export const PRESS_CLASS = "transition duration-100 ease-out active:scale-95 active:opacity-80";
 // 모양 값은 docs/design.md. 발신인 화면에는 감색 버튼을 쓰지 않는다: '지금 할 일' 줄마다 버튼이
 // 되풀이되어 '화면에 하나만'을 지킬 수 없고, 감색은 '어르신이 누르는 것'으로 남긴다 (12/27 UX 검토).
 // 높이는 44px 이상 (휴대폰에서 누르기 쉽게, design-system 9번).

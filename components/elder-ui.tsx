@@ -2,7 +2,7 @@
 // 크기는 모두 같게: 글씨 2xl, 위아래 넉넉히. 색이 안 보여도 테두리와 굵기로 알아보시게 테두리는 늘 둔다.
 
 const BASE =
-  "rounded-2xl border-2 px-4 py-5 text-2xl font-bold transition active:scale-[0.98] disabled:opacity-50";
+  "rounded-2xl border-2 px-4 py-5 text-2xl font-bold transition duration-100 ease-out active:scale-[0.98] disabled:opacity-50";
 
 // 가장 흔히 누르실 버튼 하나 (나갔어요, 알림 받기, 그만두지 않기, 119). 감색은 여기에만.
 export const ELDER_MAIN = `${BASE} border-primary bg-primary text-white active:bg-primary-strong`;
@@ -20,7 +20,7 @@ export const ELDER_DONE = `${ELDER_NOTE} bg-primary-soft`;
 export const ELDER_CARD = "flex flex-col gap-3 rounded-2xl border-2 border-ink p-4";
 // 늘 있지만 덜 눈에 띄게 둘 버튼 (도와주세요, G14). 숨기지는 않는다 (가이드라인 4-1 안전).
 export const ELDER_QUIET =
-  "rounded-2xl border-2 border-ink bg-white px-4 py-3 text-xl font-bold text-ink transition active:scale-[0.98] disabled:opacity-50";
+  "rounded-2xl border-2 border-ink bg-white px-4 py-3 text-xl font-bold text-ink transition duration-100 ease-out active:scale-[0.98] disabled:opacity-50";
 // 답 버튼 사이 간격 (G3: 노인은 터치 실수가 많다)
 export const ELDER_GAP = "gap-6";
 

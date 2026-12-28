@@ -107,7 +107,7 @@ export async function GuardiansSection({ elder }: { elder: Elder }) {
         ) : (
           <ul
             data-testid="guardian-list"
-            className="flex flex-col divide-y divide-gray-200 rounded border border-gray-300"
+            className="flex flex-col divide-y divide-line rounded-xl border border-line"
           >
             {guardians.map((guardian) => {
               const notify = canNotify(elder, guardian);

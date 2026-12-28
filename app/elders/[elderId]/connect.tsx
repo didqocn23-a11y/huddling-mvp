@@ -121,7 +121,7 @@ export async function ConnectSection({ elderId }: { elderId: string }) {
       {devices && devices.length > 0 ? (
         <ul
           data-testid="device-list"
-          className="flex flex-col divide-y divide-gray-200 rounded border border-gray-300"
+          className="flex flex-col divide-y divide-line rounded-xl border border-line"
         >
           {devices.map((device, i) => {
             const push = pushStatus(device);

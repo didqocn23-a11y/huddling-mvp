@@ -33,7 +33,7 @@ export async function ItemsSection({ elderId }: { elderId: string }) {
       ) : (
         <ul
           data-testid="item-list"
-          className="flex flex-col divide-y divide-gray-200 rounded border border-gray-300"
+          className="flex flex-col divide-y divide-line rounded-xl border border-line"
         >
           {items.map((item) => (
             <li
