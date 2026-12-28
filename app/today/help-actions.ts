@@ -351,7 +351,7 @@ export async function markNoReplyGuardianSent(
     return { status: "saved" };
   }
 
-  const body = guardianNoReplyNotice(elder.call_name, due.days);
+  const body = guardianNoReplyNotice(elder.call_name, due.days, due.partial);
   if (findForbidden(body).length > 0) {
     return { status: "error", message: "문안에 쓰면 안 되는 말이 있어요." };
   }

@@ -47,10 +47,17 @@ const guardianHeader = (elderName: string) => `<${elderName}님 통장안부>`;
 // [미납 확인] 지정인 1차·2차 (PRD 3장 지정인 문자 표 첫 줄)
 // S18 답 없음 (12/23 UX 검토). 어르신이 주어면 탓하는 말처럼 들려서 "답이 오지 않았습니다".
 // 날수는 처음 여쭌 날부터. 돈·항목·날짜·은행은 넣지 않는다.
-export function guardianNoReplyNotice(elderName: string, days: number) {
+// partial: 다른 물음에는 답하셨으면 "답이 오지 않았습니다"가 사실이 아니라서 문장을 바꾼다 (12/28)
+export function guardianNoReplyNotice(
+  elderName: string,
+  days: number,
+  partial = false,
+) {
   return [
     guardianHeader(elderName),
-    `${elderName}님께 보낸 안부 알림에 ${days}일째 답이 오지 않았습니다.`,
+    partial
+      ? `${elderName}님께 보낸 안부 알림 가운데 ${days}일째 답이 오지 않은 것이 있습니다.`
+      : `${elderName}님께 보낸 안부 알림에 ${days}일째 답이 오지 않았습니다.`,
     GUARDIAN_ASK,
   ].join("\n");
 }
@@ -241,7 +248,7 @@ export const ANSWER_REFUSED: Record<string, string> = {
 
 export const ANSWER_BUTTONS = [
   { kind: "paid", label: "나갔어요" },
-  { kind: "unpaid", label: "아직 안 나갔어요" },
+  { kind: "unpaid", label: "안 나갔어요" },
   { kind: "unknown", label: "모르겠어요" },
 ] as const;
 
@@ -365,7 +372,7 @@ export const MONTH_LIST_TITLE = (monthDate: string) =>
 const MONTH_STATUS_TEXT: Record<MonthStatus, string> = {
   paid: "나갔어요",
   resolved: "챙겨 주셨어요",
-  unpaid: "아직 안 나갔어요",
+  unpaid: "안 나갔어요",
   unknown: "나갔는지 아직 못 들었어요",
   upcoming: "나갈 거예요",
   checking: "오늘 여쭤볼게요",
@@ -409,7 +416,7 @@ export function monthProblemHeadline(
   const last = problems[problems.length - 1].name;
   const subject = `${joinNames(labels)}${isNoun(last, "이", "가")}`;
   return allUnpaid
-    ? `${subject} 아직 안 나갔어요.`
+    ? `${subject} 안 나갔어요.`
     : `${subject} 나갔는지 아직 못 들었어요.`;
 }
 
@@ -752,6 +759,7 @@ export const TODO_NO_REPLY_SENT = "아직 답이 없어요 · 지정인께 보�
 export const todoNextMonthEnd = (date: string) =>
   `→ 다음은 ${formatKoreanMonthDay(date)} 마지막 날 물음`;
 export const SAMPLE_NO_REPLY_TITLE = "답이 오래 없을 때";
+export const SAMPLE_NO_REPLY_PARTIAL_TITLE = "몇 가지에만 답하셨을 때";
 
 export function todoAskUnknown(itemName: string) {
   return `→ 전화로 여쭙기: "은행 문자나 통장에 ${itemName} 빠진 게 보이시는지"`;
@@ -903,7 +911,7 @@ export const metricsQuit = (limit: number, now: number) =>
   `그만두신 분 · 첫 두 달에 ${limit}명 이상 그만두시면 방식을 바꿔요 · 지금 ${now}명`;
 export const METRICS_COUNTS_TITLE = "생길 때마다 센 것 (목표 없음)";
 export const metricsStar = (n: number) =>
-  `★ '아직 안 나갔어요'·'모르겠어요' — ${n}번`;
+  `★ '안 나갔어요'·'모르겠어요' — ${n}번`;
 export const STAR_REASON_LABEL: Record<string, string> = {
   balance: "잔고",
   card_changed: "카드 바뀜",

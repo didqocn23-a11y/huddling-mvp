@@ -5,6 +5,7 @@ import { formatKoreanDate } from "@/lib/dates";
 import {
   guardianNoReplyNotice,
   guardianUnpaidNotice,
+  SAMPLE_NO_REPLY_PARTIAL_TITLE,
   SAMPLE_NO_REPLY_TITLE,
 } from "@/lib/messages";
 import { saveSampleConsent, type SimpleState } from "./guardian-actions";
@@ -57,6 +58,14 @@ export function SampleConsent(props: Props) {
         className="whitespace-pre-wrap rounded bg-gray-100 p-2 font-sans text-sm"
       >
         {guardianNoReplyNotice(props.elderName, props.days - 1)}
+      </pre>
+      {/* 하나만 답하고 닫으셨을 때 남은 돈으로 가는 문자 (12/28) */}
+      <p className="text-sm text-gray-600">{SAMPLE_NO_REPLY_PARTIAL_TITLE}</p>
+      <pre
+        data-testid="guardian-sample-no-reply-partial"
+        className="whitespace-pre-wrap rounded bg-gray-100 p-2 font-sans text-sm"
+      >
+        {guardianNoReplyNotice(props.elderName, props.days - 1, true)}
       </pre>
       {props.isExample && (
         <p className="text-sm text-gray-600">

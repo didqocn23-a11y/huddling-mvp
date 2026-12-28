@@ -34,7 +34,7 @@ const keyOf = (q: QueueQuestion) =>
 
 type Last = AnswerDone & { index: number };
 
-// skipReason: 가족 모드면 '아직 안 나갔어요' 뒤 까닭을 묻지 않는다 (자녀가 전화로 듣는다, D35 2단계)
+// skipReason: 가족 모드면 '안 나갔어요' 뒤 까닭을 묻지 않는다 (자녀가 전화로 듣는다, D35 2단계)
 export function QuestionQueue({
   questions,
   skipReason = false,

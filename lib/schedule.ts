@@ -149,7 +149,7 @@ export function isLastDayOfMonth(date: string) {
   return lastDayOfMonth(date) === date;
 }
 
-// '아직 안 나갔어요' 뒤에 다시 여쭐 날 (S19, 12/23 UX 검토): 3일째 → 14일째 → 그달 마지막 날 물음 중
+// '안 나갔어요' 뒤에 다시 여쭐 날 (S19, 12/23 UX 검토): 3일째 → 14일째 → 그달 마지막 날 물음 중
 // 내일 이후로 가장 가까운 날. 마지막 날이 오늘이면 다음 달 마지막 날.
 export function nextAskAfterUnpaid(d0: string, today: string) {
   const monthEnd = lastDayOfMonth(today) > today ? lastDayOfMonth(today) : lastDayOfMonth(addDays(today, 1));

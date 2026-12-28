@@ -316,7 +316,7 @@ export async function TodoNow() {
           warning: off ? TODO_NO_REPLY_PUSH_OFF : undefined,
           doText: off ? TODO_NO_REPLY_PUSH_OFF_DO : TODO_GUARDIAN_DO,
           text: `${what} — ${todoNoReply(due.days)}`,
-          smsText: guardianNoReplyNotice(elder.call_name, due.days),
+          smsText: guardianNoReplyNotice(elder.call_name, due.days, due.partial),
           guardians: consented.map((g) =>
             guardianRow(g, today, due.sent.get(g.id)),
           ),

@@ -93,7 +93,8 @@ export function stopNoticeDue(
 // S18 '답 없음': 어르신마다 한 칸 (문자에 항목이 없어서 회차마다면 같은 문자가 두 번 간다).
 // 회차 조건: 아직 '확인 전' + 3일째 다시 여쭌 물음이 나갔거나 안 닿음 + 나가기로 한 날부터
 // 어르신이 고르신 첫 알림 날(7일/14일)이 지남 + 한 달 안.
-// 그사이(처음 여쭌 날부터) 어르신이 아무 물음에나 하나라도 직접 답하셨으면 만들지 않는다 (사실과 달라서).
+// 그사이(처음 여쭌 날부터) 다른 물음에는 답하셨어도 만든다 (12/28: 하나만 답하고 닫으시면 남은 돈의
+// 연락이 끝내 가지 않았다). 그때는 partial = true로 알려서 문안을 사실대로 "답이 오지 않은 것이 있습니다"로 쓴다.
 // 날수는 처음 여쭌 날(D+1)부터 센다: 7일째면 "6일째 답이 오지 않았습니다".
 export type NoReplyOccurrence = {
   id: string;
@@ -111,20 +112,21 @@ export function noReplyDue(
   if (statusOn(elder, today) !== "active") return null;
   const due = occurrences.filter((o) => {
     const days = daysBetween(o.d0, today);
-    const firstAsk = addDays(o.d0, TIMELINE.askFirst);
     return (
       o.state === "pending" &&
       days >= elder.first_notice_days &&
       days <= NO_REPLY_MAX_DAYS &&
-      o.askDates.some((d) => d >= addDays(o.d0, TIMELINE.askAgain)) &&
-      !elderReplyDates.some((d) => d >= firstAsk)
+      o.askDates.some((d) => d >= addDays(o.d0, TIMELINE.askAgain))
     );
   });
   if (due.length === 0) return null;
   const earliest = due.reduce((a, b) => (a.d0 <= b.d0 ? a : b));
+  const firstAsk = addDays(earliest.d0, TIMELINE.askFirst);
   return {
     occurrenceIds: due.map((o) => o.id),
     occurrences: due,
-    days: daysBetween(addDays(earliest.d0, TIMELINE.askFirst), today),
+    days: daysBetween(firstAsk, today),
+    // 여쭌 뒤로 다른 물음에는 답하셨다
+    partial: elderReplyDates.some((d) => d >= firstAsk),
   };
 }
