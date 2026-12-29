@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useFormAction } from "@/lib/use-form-action";
+import { useState } from "react";
 import { formatKoreanDate } from "@/lib/dates";
 import {
   guardianNoReplyNotice,
@@ -25,7 +26,7 @@ const initialState: SimpleState = { status: "idle" };
 
 // 지정인에게 갈 문자 견본을 어르신께 보여 드리고 동의를 받는다.
 export function SampleConsent(props: Props) {
-  const [state, formAction, pending] = useActionState(
+  const [state, formAction, pending] = useFormAction(
     saveSampleConsent.bind(null, props.elderId),
     initialState,
   );

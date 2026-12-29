@@ -43,6 +43,17 @@ export async function pushOffElders(
   return { data: result, error: null };
 }
 
+// 발신인이 '도와주세요' 알림을 받을 곳이 하나라도 있는가 (12/29).
+// 못 불러오면 true: 확인하지 못한 것을 '없다'고 말하지 않는다.
+export async function senderPushReady(supabase: SupabaseClient) {
+  const { data, error } = await supabase
+    .from("sender_push_subscriptions")
+    .select("id")
+    .is("failed_at", null)
+    .limit(1);
+  return Boolean(error) || (data ?? []).length > 0;
+}
+
 type AskItem = Parameters<typeof occurrenceForDay>[0] & { elder_id: string };
 
 // 다음에 어르신께 물음이 가는 날 (오늘 포함): 켜진 항목의 다음 날 묻기, 또는 그달 마지막 날 물음 (S20).

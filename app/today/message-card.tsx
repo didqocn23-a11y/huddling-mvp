@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { keepInputs, useFormAction } from "@/lib/use-form-action";
+import { useState } from "react";
 import { revertMessageEdit, saveMessageEdit, type EditState } from "./actions";
 import { Button, ErrorText } from "@/components/ui";
 import { formatTimeKst } from "@/lib/dates";
@@ -74,7 +75,7 @@ const initialState: EditState = { status: "idle" };
 // 나갈 자동 문자 한 통: 문안 보기, 고치기, 처음 문안으로 되돌리기
 export function MessageCard(props: Props) {
   const [editing, setEditing] = useState(false);
-  const [state, formAction, pending] = useActionState(
+  const [state, formAction, pending] = useFormAction(
     async (prev: EditState, formData: FormData) => {
       const result = await saveMessageEdit(prev, formData);
       if (result.status === "saved") setEditing(false);
@@ -82,7 +83,7 @@ export function MessageCard(props: Props) {
     },
     initialState,
   );
-  const [revertState, revertAction, reverting] = useActionState(
+  const [revertState, revertAction, reverting] = useFormAction(
     async () => revertMessageEdit(props.editedMessageId ?? ""),
     initialState,
   );
@@ -110,7 +111,7 @@ export function MessageCard(props: Props) {
       )}
 
       {editing ? (
-        <form action={formAction} className="flex flex-col gap-2">
+        <form action={formAction} onReset={keepInputs} className="flex flex-col gap-2">
           <input type="hidden" name="elder_id" value={props.elderId} />
           <input type="hidden" name="send_date" value={props.sendDate} />
           <input type="hidden" name="send_time" value={props.sendTime} />

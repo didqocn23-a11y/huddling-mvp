@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useFormAction } from "@/lib/use-form-action";
 import { RELATIONS } from "@/lib/guardians";
 import type { GuardianFormState } from "./guardian-actions";
 import {
@@ -21,7 +21,7 @@ type Props = {
 const initialState: GuardianFormState = { status: "idle" };
 
 export function GuardianForm({ action }: Props) {
-  const [state, formAction, pending] = useActionState(action, initialState);
+  const [state, formAction, pending] = useFormAction(action, initialState);
   const v = state.status === "error" ? state.values : {};
   // 저장하면 입력칸을 비운다
   const formKey = state.status === "saved" ? state.message : "form";

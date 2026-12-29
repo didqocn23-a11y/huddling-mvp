@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { keepInputs, useFormAction } from "@/lib/use-form-action";
 import { setGuardianConsent, type SimpleState } from "./guardian-actions";
+import { ErrorText } from "@/components/ui";
 
 const initialState: SimpleState = { status: "idle" };
 
@@ -13,7 +14,7 @@ export function GuardianConsent({
   guardianId: string;
   consentDate: string | null;
 }) {
-  const [state, formAction, pending] = useActionState(
+  const [state, formAction, pending] = useFormAction(
     setGuardianConsent.bind(null, guardianId),
     initialState,
   );
@@ -21,6 +22,7 @@ export function GuardianConsent({
   return (
     <form
       action={formAction}
+      onReset={keepInputs}
       className="flex flex-wrap items-center gap-2 text-sm"
     >
       <label className="flex items-center gap-1">
@@ -40,9 +42,7 @@ export function GuardianConsent({
         {pending ? "저장 중…" : "저장"}
       </button>
       {state.status === "error" && (
-        <span role="alert" className="">
-          {state.message}
-        </span>
+        <ErrorText>{state.message}</ErrorText>
       )}
     </form>
   );

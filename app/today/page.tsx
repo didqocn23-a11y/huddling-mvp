@@ -9,7 +9,7 @@ import { METRICS_TITLE, NO_REPLY_YET, replyLabel } from "@/lib/messages";
 import { addDays, isValidDate, statusOn, weekday } from "@/lib/schedule";
 import { signOut } from "../login/actions";
 import { WeekList } from "./week-list";
-import { pushOffElders } from "@/lib/push-health";
+import { pushOffElders, senderPushReady } from "@/lib/push-health";
 import { TodoNow } from "./todo";
 import { SenderPushSetup } from "./sender-push-setup";
 import { Button, ErrorText } from "@/components/ui";
@@ -46,7 +46,9 @@ export default function TodayPage({ searchParams }: PageProps<"/today">) {
           <TodoNow />
         </Suspense>
       </div>
-      <SenderPushSetup />
+      <Suspense fallback={null}>
+        <PushSetupSlot />
+      </Suspense>
       <div className="order-4 border-t border-gray-300 pt-4">
         <Suspense fallback={<p>불러오는 중…</p>}>
           {searchParams.then(({ date }) => (
@@ -61,6 +63,12 @@ export default function TodayPage({ searchParams }: PageProps<"/today">) {
       </div>
     </main>
   );
+}
+
+// 알림을 받을 곳이 하나도 없으면 '지금 할 일'이 대신 보여 준다 (todo.tsx). 같은 칸이 두 번 나오지 않게.
+async function PushSetupSlot() {
+  await requirePageUser();
+  return (await senderPushReady(await createClient())) ? <SenderPushSetup /> : null;
 }
 
 async function SignedInBar() {

@@ -8,6 +8,7 @@ import {
   markUnpaidGuardianSent,
   undoGuardianSent,
 } from "./help-actions";
+import { CallButton } from "./call-button";
 import { SmsRow } from "./sms-row";
 import { ErrorText } from "@/components/ui";
 import type { HelpGuardian } from "./help-card";
@@ -23,6 +24,7 @@ export type GuardianCardProps = {
   smsText: string; // 보낼 문자 (서버가 만든 것)
   warning?: string; // 맨 위에 먼저 보일 사실 (S18: 알림이 안 닿는 중이면)
   urgent?: boolean; // 25·45일째 '급해요' (S19): 테두리를 더 굵게
+  call?: { phone: string; label: string }; // 먼저 어르신께 전화할 칸이면 (S18 알림 안 닿음)
   guardians: HelpGuardian[];
 };
 
@@ -37,6 +39,7 @@ export function GuardianCard({
   smsText,
   warning,
   urgent,
+  call,
   guardians,
 }: Omit<GuardianCardProps, "key">) {
   const { busy, error, run } = useAction();
@@ -87,6 +90,7 @@ export function GuardianCard({
         </span>
       </Link>
       <p className="font-bold">{doText}</p>
+      {call && <CallButton {...call} />}
 
       {/* 무엇을 보내는지 그대로 본다 (지킬 것 1) */}
       <p className="whitespace-pre-line rounded border border-gray-300 bg-white p-2 text-gray-900">

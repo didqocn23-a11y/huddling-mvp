@@ -7,7 +7,9 @@ import {
   toKstDate,
 } from "@/lib/dates";
 import { maskPhone } from "@/lib/elders";
+import { CallButton } from "./call-button";
 import { HelpCard } from "./help-card";
+import { SenderPushSetup } from "./sender-push-setup";
 import { GuardianCard, type GuardianCardProps } from "./guardian-card";
 import { MonthCheckCard, type MonthCheckCardProps } from "./month-check-card";
 import {
@@ -24,9 +26,12 @@ import {
   statusOn,
   STOP_NOTICE_DAYS,
 } from "@/lib/schedule";
-import { nextAskDate, pushOffElders } from "@/lib/push-health";
+import { nextAskDate, pushOffElders, senderPushReady } from "@/lib/push-health";
 import { loadNoReply } from "@/lib/no-reply";
 import {
+  callButtonTo,
+  TODO_FAILED,
+  TODO_REST_FAILED,
   todoWaitingFold,
   guardianHelpText,
   MONTH_MARK_NOTE,
@@ -85,6 +90,7 @@ type Line = {
   elderId: string;
   text: string;
   todo?: string; // 아랫줄: 할 일·여쭐 말 (굵게)
+  phone?: string; // 할 일이 어르신께 전화하는 것이면 (12/29)
   // offSoon·off: 알림 끊김 (G7). 다음 물음이 이틀 안이면 굵게, 멀면 보통 글씨 (12/22 사용자)
   tone: "amber" | "red" | "offSoon" | "off" | "gray";
   testId: string;
@@ -117,7 +123,7 @@ export async function TodoNow() {
     supabase
       .from("elders")
       .select(
-        "id, call_name, family, family_title, status, stopped_at, stopped_by, notify_on_stop, paused_month, first_notice_days, sample_consent_date, hide_item_name",
+        "id, call_name, phone, family, family_title, status, stopped_at, stopped_by, notify_on_stop, paused_month, first_notice_days, sample_consent_date, hide_item_name",
       ),
     supabase
       .from("messages")
@@ -136,7 +142,8 @@ export async function TodoNow() {
     // 아직 '확인함'이 안 된 도움 요청 (S15)
     supabase
       .from("help_requests")
-      .select("id, elder_id, requested_at")
+      // 어르신 이름·번호를 함께 받는다: 어르신 목록을 못 불러와도 이 칸은 보이게 (12/29)
+      .select("id, elder_id, requested_at, elders(call_name, phone, family, family_title)")
       .is("handled_at", null)
       .order("requested_at", { ascending: true }),
   ]);
@@ -157,6 +164,7 @@ export async function TodoNow() {
     holidays,
     pushOff,
     noReply,
+    pushReady,
   ] = await Promise.all([
     supabase
       .from("guardians")
@@ -194,7 +202,54 @@ export async function TodoNow() {
     pushOffElders(supabase, activeIds),
     // 다시 여쭤도 답이 없는 분 (S18)
     loadNoReply(supabase, activeElders, today),
+    senderPushReady(supabase),
   ]);
+
+  // 맨 위: 도와 달라고 하신 분 (D13). 다른 목록이 실패해도 이 칸은 먼저 보인다 (12/29).
+  const guardiansFailed = Boolean(guardians.error ?? helpSent.error);
+  const helpCards = (helps.data ?? []).map((h) => {
+    const elder = one(h.elders) as {
+      call_name: string;
+      phone: string;
+      family: boolean;
+      family_title: string | null;
+    } | null;
+    return {
+      helpRequestId: h.id,
+      elderId: h.elder_id,
+      displayName: elder ? elderDisplayName(elder) : "?",
+      familyTitle: elder?.family ? (elder.family_title ?? null) : null,
+      phone: elder?.phone ?? null,
+      requestedTime: formatTimeKst(h.requested_at),
+      smsText: guardianHelpText(elder?.call_name ?? "?"),
+      guardians: guardiansFailed
+        ? null
+        : (guardians.data ?? [])
+            .filter((g) => g.elder_id === h.elder_id)
+            .map((g) => {
+              const sent = (helpSent.data ?? []).find(
+                (m) => m.help_request_id === h.id && m.guardian_id === g.id,
+              );
+              return guardianRow(
+                g,
+                today,
+                sent?.sent_at
+                  ? { id: sent.id, sent_at: sent.sent_at }
+                  : undefined,
+              );
+            }),
+    };
+  });
+  // 도와주세요 칸, 그 아래 알림을 받을 곳이 없다는 줄
+  const top = (
+    <>
+      <h2 className="text-xl font-bold">{TODO_TITLE}</h2>
+      {helpCards.map((card) => (
+        <HelpCard key={card.helpRequestId} {...card} />
+      ))}
+      {!pushReady && <SenderPushSetup missing />}
+    </>
+  );
 
   const failed = [
     elders,
@@ -212,12 +267,15 @@ export async function TodoNow() {
   ].find((r) => r.error);
   if (failed?.error) {
     return (
-      <ErrorText>
-        {withCode(
-          "지금 할 일을 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요.",
-          failed.error,
-        )}
-      </ErrorText>
+      <section className="flex flex-col gap-2" data-testid="todo-now">
+        {top}
+        <ErrorText>
+          {withCode(
+            helpCards.length > 0 ? TODO_REST_FAILED : TODO_FAILED,
+            failed.error,
+          )}
+        </ErrorText>
+      </section>
     );
   }
 
@@ -316,6 +374,12 @@ export async function TodoNow() {
           warning: off ? TODO_NO_REPLY_PUSH_OFF : undefined,
           doText: off ? TODO_NO_REPLY_PUSH_OFF_DO : TODO_GUARDIAN_DO,
           text: `${what} — ${todoNoReply(due.days)}`,
+          call: off
+            ? {
+                phone: elder.phone,
+                label: callButtonTo(elderDisplayName(elder)),
+              }
+            : undefined,
           smsText: guardianNoReplyNotice(elder.call_name, due.days, due.partial),
           guardians: consented.map((g) =>
             guardianRow(g, today, due.sent.get(g.id)),
@@ -339,6 +403,7 @@ export async function TodoNow() {
       elderId,
       text: `${what} — ${todoNoReply(due.days)}`,
       todo: TODO_NO_REPLY_NO_GUARDIAN,
+      phone: elder.phone,
       tone: "red",
       testId: "todo-no-reply",
     });
@@ -364,6 +429,7 @@ export async function TodoNow() {
       elderId: m.elder_id,
       text: `${name.get(m.elder_id) ?? "?"} — ${TODO_NOT_DELIVERED}`,
       todo: todoNotDelivered(itemNames, offMap.get(m.elder_id) === "denied"),
+      phone: elderById.get(m.elder_id)?.phone,
       tone: "amber",
       testId: "not-delivered-banner",
     });
@@ -381,6 +447,8 @@ export async function TodoNow() {
       elderId,
       text: `${name.get(elderId) ?? "?"} — ${todoPushOff(next)}`,
       todo: pushOffTodo(why),
+      // '찾아뵐 때 다시 연결하기'는 전화로 할 일이 아니다
+      phone: why === "unsupported" ? undefined : elderById.get(elderId)?.phone,
       tone: next <= addDays(today, 2) ? "offSoon" : "off",
       testId: "todo-push-off",
     });
@@ -479,6 +547,7 @@ export async function TodoNow() {
         elderId: o.elder_id,
         text: said,
         todo,
+        phone: elder?.phone,
         tone: "red",
         testId: "todo-unpaid",
       });
@@ -512,7 +581,7 @@ export async function TodoNow() {
   const monthCards: MonthCheckCardProps[] = [];
   if (checks.length > 0) {
     const earliest = addDays(checks[0].ask_date, -MONTH_PICK_DAYS);
-    const { data: candidates } = await supabase
+    const { data: candidates, error: candidatesError } = await supabase
       .from("occurrences")
       .select("id, elder_id, d0, items(name)")
       .in("elder_id", [...new Set(checks.map((c) => c.elder_id))])
@@ -525,7 +594,8 @@ export async function TodoNow() {
         elderId: c.elder_id,
         text: `${name.get(c.elder_id) ?? "?"} — ${words.said}`,
         todo: words.todo,
-        choices: (candidates ?? [])
+        phone: elderById.get(c.elder_id)?.phone ?? null,
+        choices: candidatesError ? null : (candidates ?? [])
           .filter(
             (o) =>
               o.elder_id === c.elder_id &&
@@ -544,40 +614,11 @@ export async function TodoNow() {
   const order: Line["tone"][] = ["amber", "red", "offSoon", "off", "gray"];
   lines.sort((a, b) => order.indexOf(a.tone) - order.indexOf(b.tone));
 
-  // 맨 위: 도와 달라고 하신 분 (D13)
-  const helpCards = (helps.data ?? []).map((h) => {
-    const elder = (elders.data ?? []).find((e) => e.id === h.elder_id);
-    const elderName = elder?.call_name ?? "?";
-    return {
-      helpRequestId: h.id,
-      elderId: h.elder_id,
-      displayName: elder ? elderDisplayName(elder) : "?",
-      familyTitle: elder?.family ? (elder.family_title ?? null) : null,
-      requestedTime: formatTimeKst(h.requested_at),
-      smsText: guardianHelpText(elderName),
-      guardians: (guardians.data ?? [])
-        .filter((g) => g.elder_id === h.elder_id)
-        .map((g) => {
-          const sent = (helpSent.data ?? []).find(
-            (m) => m.help_request_id === h.id && m.guardian_id === g.id,
-          );
-          return guardianRow(
-            g,
-            today,
-            sent?.sent_at ? { id: sent.id, sent_at: sent.sent_at } : undefined,
-          );
-        }),
-    };
-  });
-
   const waiting = lines.filter((l) => l.tone === "gray");
 
   return (
     <section className="flex flex-col gap-2" data-testid="todo-now">
-      <h2 className="text-xl font-bold">{TODO_TITLE}</h2>
-      {helpCards.map((card) => (
-        <HelpCard key={card.helpRequestId} {...card} />
-      ))}
+      {top}
       {/* 급해요(25·45일째) 칸은 도와주세요 바로 아래 (S19), 오늘 다 보낸 회색 칸은 맨 아래 (12/23 UX 검토) */}
       {[...guardianCards]
         .sort((a, b) => cardRank(a) - cardRank(b))
@@ -587,7 +628,8 @@ export async function TodoNow() {
       {monthCards.map((card) => (
         <MonthCheckCard key={card.checkId} {...card} />
       ))}
-      {lines.length === 0 &&
+      {pushReady &&
+      lines.length === 0 &&
       helpCards.length === 0 &&
       guardianCards.length === 0 &&
       monthCards.length === 0 ? (
@@ -618,12 +660,15 @@ function LineList({ lines }: { lines: Line[] }) {
   return (
     <ul className="flex flex-col gap-2">
       {lines.map((line) => (
-        <li key={line.key}>
+        <li
+          key={line.key}
+          className={`flex flex-col rounded border-2 ${TONE[line.tone]}`}
+        >
           <Link
             href={`/elders/${line.elderId}#answers`}
             data-testid={line.testId}
             role={line.tone === "amber" ? "alert" : undefined}
-            className={`flex items-center gap-3 rounded border-2 p-3 active:bg-gray-200 ${TONE[line.tone]}`}
+            className="flex items-center gap-3 p-3 active:bg-gray-200"
           >
             {/* 오른쪽 '›' = 눌러서 들어가기 (12/15 UX 검토: 줄이 버튼처럼 안 보임) */}
             <span className="flex-1">
@@ -636,6 +681,12 @@ function LineList({ lines }: { lines: Line[] }) {
               ›
             </span>
           </Link>
+          {/* 줄 전체가 링크라 버튼은 링크 밖, 같은 테두리 안에 둔다 */}
+          {line.phone && (
+            <div className="flex px-3 pb-3">
+              <CallButton phone={line.phone} />
+            </div>
+          )}
         </li>
       ))}
     </ul>

@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useFormAction } from "@/lib/use-form-action";
+import { useState } from "react";
 import { DAYS_IN_MONTH, ITEM_NAMES } from "@/lib/items";
 import { groupOf, ITEM_KINDS, kindForName } from "@/lib/item-kinds";
 import type { ItemFormState } from "./item-actions";
@@ -21,7 +22,7 @@ const DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 
 export function ItemForm({ action }: Props) {
-  const [state, formAction, pending] = useActionState(action, initialState);
+  const [state, formAction, pending] = useFormAction(action, initialState);
   const v =
     state.status === "error" || state.status === "confirm" ? state.values : {};
   const confirming = state.status === "confirm";
@@ -211,7 +212,7 @@ function FormFields({ values }: { values: Record<string, string> }) {
           onChange={(e) => setTaxChecked(e.target.checked)}
           disabled={isTaxName}
         />
-        세금 (나가기 3일 전 미리 알림)
+        세금
       </label>
     </>
   );

@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { BLOCKED_LOGIN, BLOCKED_SUSPENDED } from "@/lib/action-failure";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/supabase/env";
 
 // 로그인 없이 열 수 있는 주소. 나머지는 모두 로그인한 발신인만 본다 (decisions D1·D17).
@@ -67,6 +68,8 @@ export async function proxy(request: NextRequest) {
   }
 
   if (!isLoggedIn && !isPublic) {
+    // 버튼(서버 함수)을 눌렀을 때는 로그인 화면으로 돌리지 않고 까닭을 알려, 버튼 옆에 [로그인하기]가 뜨게 한다
+    if (request.headers.has("next-action")) return blocked(401, BLOCKED_LOGIN);
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";
@@ -83,7 +86,7 @@ export async function proxy(request: NextRequest) {
       .eq("operator_id", String(data!.claims.sub))
       .maybeSingle();
     if (status?.suspended_at) {
-      if (request.method !== "GET") return new NextResponse(null, { status: 403 });
+      if (request.method !== "GET") return blocked(403, BLOCKED_SUSPENDED);
       const url = request.nextUrl.clone();
       url.pathname = SUSPENDED_PATH;
       url.search = "";
@@ -95,6 +98,14 @@ export async function proxy(request: NextRequest) {
 }
 
 const SUSPENDED_PATH = "/suspended";
+
+// 'text/plain' 그대로여야 Next가 이 글을 화면에 넘긴다 (lib/action-failure.ts)
+function blocked(status: number, reason: string) {
+  return new NextResponse(reason, {
+    status,
+    headers: { "content-type": "text/plain" },
+  });
+}
 
 export const config = {
   matcher: [

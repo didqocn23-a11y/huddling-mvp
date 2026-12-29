@@ -1,13 +1,13 @@
 "use client";
 
-import { useActionState } from "react";
+import { keepInputs, useFormAction } from "@/lib/use-form-action";
 import { sendLoginLink, type LoginState } from "./actions";
 import { Button, ErrorText, INPUT_CLASS } from "@/components/ui";
 
 const initialState: LoginState = { status: "idle" };
 
 export function LoginForm({ linkError }: { linkError: boolean }) {
-  const [state, formAction, pending] = useActionState(
+  const [state, formAction, pending] = useFormAction(
     sendLoginLink,
     initialState,
   );
@@ -21,7 +21,7 @@ export function LoginForm({ linkError }: { linkError: boolean }) {
   }
 
   return (
-    <form action={formAction} className="flex flex-col gap-3">
+    <form action={formAction} onReset={keepInputs} className="flex flex-col gap-3">
       {linkError && state.status === "idle" && (
         <p className="rounded border p-3">
           링크가 만료됐어요. 이메일을 다시 넣어 주세요.

@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { useFormAction } from "@/lib/use-form-action";
 import { setItemActive, type ToggleState } from "./item-actions";
+import { ErrorText } from "@/components/ui";
 
 const initialState: ToggleState = { status: "idle" };
 
@@ -13,7 +14,7 @@ export function ItemToggle({
   itemId: string;
   active: boolean;
 }) {
-  const [state, formAction, pending] = useActionState(
+  const [state, formAction, pending] = useFormAction(
     setItemActive.bind(null, itemId, !active),
     initialState,
   );
@@ -28,9 +29,7 @@ export function ItemToggle({
         {pending ? "바꾸는 중…" : active ? "끄기" : "켜기"}
       </button>
       {state.status === "error" && (
-        <p role="alert" className="text-sm">
-          {state.message}
-        </p>
+        <ErrorText small>{state.message}</ErrorText>
       )}
     </form>
   );

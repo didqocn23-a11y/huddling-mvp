@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useFormAction } from "@/lib/use-form-action";
 import {
   createConnectCode,
   revokeDevice,
@@ -19,7 +19,7 @@ export function CreateCodeButton({
   elderId: string;
   hasCode: boolean;
 }) {
-  const [state, formAction, pending] = useActionState(
+  const [state, formAction, pending] = useFormAction(
     async () => createConnectCode(elderId),
     initialState,
   );
@@ -38,7 +38,7 @@ export function CreateCodeButton({
 }
 
 export function RevokeButton({ deviceId }: { deviceId: string }) {
-  const [state, formAction, pending] = useActionState(
+  const [state, formAction, pending] = useFormAction(
     async () => revokeDevice(deviceId),
     initialState,
   );
@@ -60,7 +60,7 @@ const initialTestState: TestPushState = { status: "idle" };
 
 // 시험 알림 보내기 (S10). 어르신 휴대폰에 '통장안부' 알림이 뜨는지 함께 본다.
 export function TestPushButton({ deviceId }: { deviceId: string }) {
-  const [state, formAction, pending] = useActionState(
+  const [state, formAction, pending] = useFormAction(
     async () => sendTestPush(deviceId),
     initialTestState,
   );

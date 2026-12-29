@@ -2,7 +2,8 @@
   "regions": ["icn1"],
   "git": {
     "deploymentEnabled": {
-      "claude/project-thread-n8uyzv": false
+      "claude/project-thread-n8uyzv": false,
+      "claude/project-thread-07p054": false
     }
   }
 }

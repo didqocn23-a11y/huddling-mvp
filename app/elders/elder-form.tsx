@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useFormAction } from "@/lib/use-form-action";
+import { useState } from "react";
 import { AGE_BANDS, CONTACT_TIMES, type ElderFormValues } from "@/lib/elders";
 import type { ElderFormState } from "./actions";
 import { Button, ErrorText, Field, INPUT_CLASS, SavedText } from "@/components/ui";
@@ -16,7 +17,7 @@ type Props = {
 const initialState: ElderFormState = { status: "idle" };
 
 export function ElderForm({ action, submitLabel, initial, fold }: Props) {
-  const [state, formAction, pending] = useActionState(action, initialState);
+  const [state, formAction, pending] = useFormAction(action, initialState);
   // 등록하면 접고, 고칠 것이 있으면 펼친 채 둔다 (결과가 바뀐 그 순간에만)
   const [open, setOpen] = useState(fold?.openFirst ?? true);
   const [seen, setSeen] = useState(state);

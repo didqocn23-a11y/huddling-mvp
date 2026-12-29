@@ -71,6 +71,11 @@ export function maskPhone(phone: string) {
   return `···-${phone.slice(-4)}`;
 }
 
+// 전화를 걸어야 할 때 컴퓨터 화면에 보이는 번호: 010-1234-5678
+export function formatPhone(phone: string) {
+  return phone.replace(/^(02|\d{3})(\d{3,4})(\d{4})$/, "$1-$2-$3");
+}
+
 // 하이픈·띄어쓰기는 지우고, 그 밖의 글자가 있거나 10~11자리가 아니면 null
 export function normalizePhone(raw: string) {
   const digits = raw.replace(/[\s-]/g, "");
