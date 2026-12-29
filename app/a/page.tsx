@@ -4,53 +4,64 @@ import { createClient } from "@/lib/supabase/server";
 import { currentDeviceHash } from "@/lib/elder-device";
 import { ConnectForm } from "./connect-form";
 import { PushSetup } from "./push-setup";
-import { QuestionQueue, type QueueQuestion } from "./question-queue";
 import { StopSection } from "./stop-section";
 import { HelpButton } from "./help-button";
 import { FamilyConsent } from "./family-consent";
 import {
-  ALL_ANSWERED,
-  ANSWER_LINE,
-  askLine,
+  accountTitle,
   ELDER_LOADING,
   ELDER_TRY_LATER,
   elderConnected,
   elderHello,
   guardianNoReplyNote,
   guardianNotifiedNote,
-  MONTH_END_GREETING,
-  monthEndQuestion,
   guardianStopNotifiedNote,
-  NOTHING_TO_ASK,
+  homeProblemLine,
+  MONTH_LETTER_TITLE,
+  monthProblemHelp,
+  monthSenderCheck,
+  monthStatusText,
+  nextToGoLine,
   PAUSED_NOTE,
-  QUESTIONS_LOAD_FAILED,
   stoppedNote,
   type Sender,
 } from "@/lib/messages";
-import { formatKoreanMonthDay, todayKst } from "@/lib/dates";
+import { todayKst } from "@/lib/dates";
+import { groupLetters, type Letter } from "@/lib/letters";
 import { nextAskAfterUnpaid } from "@/lib/schedule";
 import { ELDER_NOTE } from "@/components/elder-ui";
-import { buildMonthSummary, type MonthData } from "@/lib/month-summary";
-import { MonthSummaryView } from "./month-summary";
-import {
-  GUARDIAN_NO_REPLY_KIND,
-  GUARDIAN_STOPPED_KIND,
-} from "@/lib/guardian-notice";
+import { buildMonthSummary, type MonthData, type MonthSummary } from "@/lib/month-summary";
+import { GUARDIAN_NO_REPLY_KIND, GUARDIAN_STOPPED_KIND } from "@/lib/guardian-notice";
+import type { DayRow } from "./day-list";
+import { Mailbox } from "./mailbox";
 
 // 어르신 화면. 로그인 없이 열리고, 연결된 기기만 자기 화면을 본다 (decisions D17·D18).
 export default function ElderHome({ searchParams }: PageProps<"/a">) {
   return (
-    <main className="mx-auto flex w-full max-w-md flex-col gap-6 p-6 text-xl">
+    <Suspense
+      fallback={
+        <Page>
+          <p>{ELDER_LOADING}</p>
+        </Page>
+      }
+    >
+      {searchParams.then(({ connected }) => (
+        <ElderContent justConnected={connected === "1"} />
+      ))}
+    </Suspense>
+  );
+}
+
+// 우편함이 나오기 전의 화면들(연결, 가족 모드 동의, 멈춤, 오류)
+function Page({ children }: { children: React.ReactNode }) {
+  return (
+    <main className="mx-auto flex w-full max-w-md flex-col gap-6 px-5 py-6 text-xl">
       {/* 홈 화면 아이콘과 같은 심볼: 같은 앱인 줄 알아보시게 */}
       <h1 className="flex items-center gap-3 text-3xl font-bold">
         <BrandSymbol size={40} />
         통장안부
       </h1>
-      <Suspense fallback={<p>{ELDER_LOADING}</p>}>
-        {searchParams.then(({ connected }) => (
-          <ElderContent justConnected={connected === "1"} />
-        ))}
-      </Suspense>
+      {children}
     </main>
   );
 }
@@ -63,11 +74,11 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
   let familyOk = true;
   let stoppedBy: string | null = null;
 
-  // DB 함수 다섯 개를 한꺼번에 부른다 (12/23 데이터 길 점검: 차례로 부르면 기다림이 다섯 번).
+  // DB 함수 여섯 개를 한꺼번에 부른다 (12/23 데이터 길 점검: 차례로 부르면 기다림이 여섯 번).
   // 연결 안 된 기기에는 모두 빈 답을 주니 먼저 불러도 안전하다.
   const supabase = await createClient();
   const arg = { p_token_hash: deviceHash ?? "" };
-  // Promise.all이 곧바로 다섯 요청을 보낸다 (Supabase 요청은 기다릴 때 나가기 때문)
+  // Promise.all이 곧바로 여섯 요청을 보낸다 (Supabase 요청은 기다릴 때 나가기 때문)
   const all = deviceHash
     ? Promise.all([
         supabase.rpc("elder_me", arg),
@@ -75,6 +86,7 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
         supabase.rpc("elder_today", arg),
         supabase.rpc("elder_sender_suspended", arg),
         supabase.rpc("elder_month_check", arg),
+        supabase.rpc("elder_month", arg),
       ])
     : null;
   const results = all ? await all : null;
@@ -85,9 +97,11 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
       // 오류 코드는 어르신께 보이지 않는다 (G6)
       console.error("elder_me failed", error.code, error.message);
       return (
-        <p role="alert" className="text-2xl font-medium">
-          {ELDER_TRY_LATER}
-        </p>
+        <Page>
+          <p role="alert" className="text-2xl font-medium">
+            {ELDER_TRY_LATER}
+          </p>
+        </Page>
       );
     }
     callName = data?.[0]?.call_name ?? null;
@@ -101,19 +115,24 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
   }
 
   // 연결 안 된 기기(처음, 끊김, 모르는 기기)는 코드를 넣는다
-  if (!callName) return <ConnectForm />;
+  if (!callName)
+    return (
+      <Page>
+        <ConnectForm />
+      </Page>
+    );
 
   // 가족 모드: 자녀가 같이 본다는 것에 괜찮다고 하시기 전에는 물음 없이 이것만 (D35 2단계, D13)
   if (sender.family && !familyOk) {
     return (
-      <section className="flex flex-col gap-5">
+      <Page>
         <TopLine justConnected={justConnected} callName={callName} />
         <FamilyConsent sender={sender} />
         {/* 동의 전이라도 도움 요청은 하실 수 있게 아래에 작게 (4-1 안전 먼저, 12/23 UX 검토) */}
-        <div className="mt-10 flex flex-col gap-6 border-t-2 pt-8">
+        <div className="mt-10">
           <HelpButton sender={sender} />
         </div>
-      </section>
+      </Page>
     );
   }
 
@@ -124,6 +143,7 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
     { data: rows, error: todayError },
     { data: senderSuspended },
     { data: monthRows },
+    { data: monthData, error: monthError },
   ] = results!;
   const noticeList = (noticeRows ?? []) as {
     guardian_name: string;
@@ -155,11 +175,23 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
         ),
     ),
   ];
+  // 우편함 화면에는 무슨 돈인지 빼고 (D38). 이름은 '돈 나가는 날'에서 보신다
+  const homeNotices = [
+    ...new Set(
+      noticeList
+        .filter((n) => n.kind !== GUARDIAN_STOPPED_KIND)
+        .map((n) =>
+          n.kind === GUARDIAN_NO_REPLY_KIND
+            ? guardianNoReplyNote(n.guardian_name)
+            : guardianNotifiedNote(n.guardian_name),
+        ),
+    ),
+  ];
 
   // 아예 멈추셨으면 안내만 (S14). 물음·버튼은 보이지 않는다. 다시 시작은 발신인이 한다.
   if (status === "stopped") {
     return (
-      <section className="flex flex-col gap-5">
+      <Page>
         <TopLine justConnected={justConnected} callName={callName} />
         <p data-testid="stopped-note" className={ELDER_NOTE}>
           {stoppedNote(sender, stoppedBy)}
@@ -171,132 +203,120 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
         )}
         {/* 멈추셔도 도움 요청은 하실 수 있게 둔다 (S15, 안전) [가정] */}
         <HelpButton sender={sender} />
-      </section>
+      </Page>
     );
   }
 
   // 보낸 물음 중 아직 답하지 않은 것 (S12). 기기 열쇠가 맞을 때만 DB 함수가 돌려준다.
-  // S23: 발신인이 정지됐으면 물음 없는 날처럼 보인다 (12/22 UX 검토). 답을 받아 볼 사람이 없어서.
+  // S23: 발신인이 정지됐으면 편지 없는 날처럼 보인다 (12/22 UX 검토). 답을 받아 볼 사람이 없어서.
   // '도와주세요'는 그대로 둔다 (안전).
-  const questions =
-    senderSuspended === true
-      ? []
-      : ((rows ?? []) as TodayRow[]).sort((a, b) => a.d0.localeCompare(b.d0));
-  // 답할 수 있는 물음: 아직 답이 없거나, '아직 안 냈어요' 뒤에 다시 여쭌 것 (S16)
-  const pending = questions.filter((q) => q.answerable);
+  // 답할 수 있는 물음: 아직 답이 없거나, '안 나갔어요' 뒤에 다시 여쭌 것 (S16)
+  const suspended = senderSuspended === true;
+  const pending = suspended
+    ? []
+    : ((rows ?? []) as TodayRow[])
+        .filter((q) => q.answerable)
+        .sort((a, b) => a.d0.localeCompare(b.d0));
   const today = todayKst();
   // S20 마지막 날 물음 (마지막 날부터 3일, 아직 답하지 않으셨을 때만). 늘 맨 끝.
-  const monthCheck =
-    senderSuspended === true
-      ? undefined
-      : ((monthRows ?? []) as MonthCheckRow[]).find((m) => m.answer === null);
-  const queue: QueueQuestion[] = pending.map((q) => {
-    return {
-      type: "occurrence" as const,
-      occurrenceId: q.occurrence_id,
-      // [2] 항목마다 한 줄 (보낸 문자와 같은 틀)
-      question: askLine(
-        {
-          name: q.item_name,
-          institution: q.institution,
-          d0: q.d0,
-          kind: q.item_kind,
-        },
-        today,
-      ),
-      itemLabel: `${formatKoreanMonthDay(q.d0)} ${q.item_name}`,
+  const monthCheck = suspended
+    ? undefined
+    : ((monthRows ?? []) as MonthCheckRow[]).find((m) => m.answer === null);
+  // 같은 날 같은 통장에서 나간 돈은 편지 한 통으로 (12/28 사용자 결정)
+  const letters: Letter[] = groupLetters(
+    pending.map((q) => ({
+      id: q.occurrence_id,
+      name: q.item_name,
+      institution: q.institution ?? "",
+      kind: q.item_kind,
+      d0: q.d0,
       askAgainDate: nextAskAfterUnpaid(q.d0, today),
-    };
-  });
+    })),
+    accountTitle,
+  );
   if (monthCheck) {
-    queue.push({
+    letters.push({
       type: "month",
-      checkId: monthCheck.check_id,
-      question: monthEndQuestion(monthCheck.item_names),
-      sender,
+      key: monthCheck.check_id,
+      title: MONTH_LETTER_TITLE,
+      itemNames: monthCheck.item_names,
     });
   }
 
+  if (monthError) {
+    console.error("elder_month failed", monthError.code, monthError.message);
+  }
+  const summary =
+    !monthError && monthData
+      ? buildMonthSummary(monthData as MonthData, today)
+      : null;
+  const paused = status === "paused_month";
+
   return (
-    <section className="flex flex-col gap-5">
-      {/* 맨 위 인사는 한 줄만 (12/24 사용자 화면 확인·UX 검토): 연결 직후 '연결됐어요',
-          물음이 있는 날은 방금 누른 알림의 첫 줄 그대로, 나머지는 '안녕하세요' */}
-      {queue.length > 0 && !todayError && !justConnected ? (
-        <p className="text-2xl font-bold leading-snug">
-          {pending[0]?.greeting ?? MONTH_END_GREETING}
-        </p>
-      ) : (
-        <TopLine justConnected={justConnected} callName={callName} />
-      )}
-      {notices.map((note) => (
-        <p key={note} data-testid="guardian-notice" className={ELDER_NOTE}>
-          {note}
-        </p>
-      ))}
-      {status === "paused_month" && (
-        <p data-testid="paused-note" className={ELDER_NOTE}>
-          {PAUSED_NOTE}
-        </p>
-      )}
-      {todayError ? (
-        <p role="alert" className="text-2xl font-medium">
-          {QUESTIONS_LOAD_FAILED}
-        </p>
-      ) : queue.length > 0 ? (
-        <>
-          {/* 연결 직후에만 안부 한 줄을 여기에 (맨 위는 '연결됐어요') */}
-          {justConnected && (
-            <p className="text-2xl leading-snug">
-              {pending[0]?.greeting ?? MONTH_END_GREETING}
-            </p>
-          )}
-          <p className="text-xl font-medium">{ANSWER_LINE}</p>
-          <QuestionQueue questions={queue} skipReason={sender.family} />
-        </>
-      ) : (
-        // 물음이 없는 날: 이번 달 요약 (D34). 못 불러오면 예전 한 줄.
-        <MonthOrFallback
-          deviceHash={deviceHash!}
-          today={today}
-          sender={sender}
-          fallback={
-            questions.length > 0 ||
-            (senderSuspended !== true && monthRows?.length)
-              ? ALL_ANSWERED
-              : NOTHING_TO_ASK
-          }
-        />
-      )}
-      {/* 답 버튼과 떨어뜨려 잘못 누르지 않게 (B 묶음). 누르면 바로 알린다 (S15). */}
-      <div className="mt-10 flex flex-col gap-6 border-t-2 pt-8">
-        <HelpButton sender={sender} />
-        <PushSetup />
-        {status === "active" && <StopSection />}
-      </div>
-    </section>
+    <Mailbox
+      callName={callName}
+      today={today}
+      // 맨 위 한 줄은 연결 직후의 '연결됐어요'만 (누른 결과가 바로 보이게 G2)
+      greeting={justConnected ? elderConnected(callName) : null}
+      letters={letters}
+      rows={dayRows(summary, pending, sender)}
+      // 쉬는 달이면 그 말부터: '다음은 12월 30일'이 먼저 나오면 편지가 또 올 것 같다 (12/28 UX 검토)
+      restLines={[
+        ...(paused ? [PAUSED_NOTE] : []),
+        ...(summary && problemCount(summary) > 0
+          ? [homeProblemLine(problemCount(summary)), monthProblemHelp(sender)]
+          : []),
+        ...(summary?.next ? [nextToGoLine(summary.next.d0)] : []),
+      ]}
+      nextLine={summary?.next ? nextToGoLine(summary.next.d0) : null}
+      sender={sender}
+      skipReason={sender.family}
+      failed={!!todayError}
+      notes={paused && letters.length > 0 ? [PAUSED_NOTE, ...homeNotices] : homeNotices}
+      dayNotes={notices}
+      help={<HelpButton sender={sender} />}
+      push={<PushSetup />}
+      stop={status === "active" ? <StopSection /> : null}
+    />
   );
 }
 
-async function MonthOrFallback({
-  deviceHash,
-  today,
-  sender,
-  fallback,
-}: {
-  deviceHash: string;
-  today: string;
-  sender: Sender;
-  fallback: string;
-}) {
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("elder_month", {
-    p_token_hash: deviceHash,
+const problemCount = ({ rows }: MonthSummary) =>
+  rows.filter((r) => r.status === "unpaid" || r.status === "unknown").length;
+
+// '돈 나가는 날' 목록 한 줄씩. 지금 답하실 수 있는 물음이면 편지와 잇는다.
+function dayRows(
+  summary: MonthSummary | null,
+  pending: TodayRow[],
+  sender: Sender,
+): DayRow[] {
+  const waiting = [...pending];
+  const rows: DayRow[] = (summary?.rows ?? []).map((r) => {
+    const at = waiting.findIndex((q) => q.d0 === r.d0 && q.item_name === r.name);
+    const q = at >= 0 ? waiting.splice(at, 1)[0] : null;
+    return {
+      d0: r.d0,
+      name: r.name,
+      institution: q?.institution || null,
+      questionId: q?.occurrence_id ?? null,
+      status:
+        monthStatusText(r.status, r.d0, summary!.today, sender) +
+        (r.bySender ? ` (${monthSenderCheck(sender)})` : ""),
+      done: r.status === "paid" || r.status === "resolved",
+    };
   });
-  if (error) console.error("elder_month failed", error.code, error.message);
-  const summary =
-    !error && data ? buildMonthSummary(data as MonthData, today, sender) : null;
-  if (!summary) return <p className={ELDER_NOTE}>{fallback}</p>;
-  return <MonthSummaryView summary={summary} sender={sender} />;
+  // 요약에 없는 물음(도중에 지운 항목 등)도 답하실 수 있게 빠뜨리지 않는다
+  return [
+    ...rows,
+    ...waiting.map((q) => ({
+      d0: q.d0,
+      name: q.item_name,
+      institution: q.institution || null,
+      questionId: q.occurrence_id,
+      status: "",
+      done: false,
+    })),
+  ];
 }
 
 type MonthCheckRow = {

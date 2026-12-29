@@ -1,0 +1,676 @@
+/* 어르신 화면(/a)에만 쓰는 모양. 값의 까닭은 docs/design.md 9장.
+   글씨는 세 단계(36·24·20)이고 모두 먹색, 중요도는 굵기로 나눈다. 버튼은 글씨의 3.2배 높이, 모서리는 높이의 1/4.
+   크기는 rem으로 두어 휴대폰 '큰 글씨' 설정을 따르고, cqw(칸 너비)로 넘치지 않게 막되 세 단계의 순서는 뒤집히지 않는다. */
+.elder {
+  --ink: #1d2b30;
+  --press: #dfe7e7;
+  --rule: #7d8a8d;
+  --f1: max(min(2.25rem, 14cqw), 1.5rem);
+  --f2: max(min(1.5rem, 10cqw), 1.15rem);
+  --f3: max(min(1.25rem, 8.4cqw), 0.95rem);
+  --ease: cubic-bezier(0.2, 0.8, 0.3, 1);
+  flex: 1;
+  background: #fff;
+  color: var(--ink);
+  font-family: var(--font-elder), "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  font-weight: 500;
+  word-break: keep-all;
+}
+.elder :focus-visible {
+  outline: 3px solid #2f6f92;
+  outline-offset: 2px;
+}
+.elder [data-head]:focus {
+  outline: 0;
+}
+
+/* ---------- 버튼 ---------- */
+.el-b {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 76px;
+  padding: 12px 20px;
+  border: 2px solid var(--ink);
+  border-radius: 18px;
+  background: #fff;
+  color: var(--ink);
+  font-size: var(--f2);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  text-align: center;
+  transition: transform 0.16s var(--ease), box-shadow 0.16s var(--ease), background-color 0.12s;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.el-b:active,
+.el-b[data-on] {
+  transform: translateY(1px);
+  transition-duration: 0.06s;
+}
+.el-b:active {
+  background: var(--press);
+}
+.el-b[data-on],
+.el-main {
+  color: #fff;
+  background: var(--ink);
+}
+/* 두께는 가장 중요한 버튼 하나에만 */
+.el-main {
+  border-color: transparent;
+  background: linear-gradient(#2b3d44, #1d2b30) border-box;
+  box-shadow: 0 4px 0 #0c1417;
+}
+.el-main:active,
+.el-main[data-on] {
+  background: #142024;
+  box-shadow: 0 0 0 #0c1417;
+  transform: translateY(4px);
+}
+.el-small {
+  min-height: 64px;
+  border-radius: 16px;
+}
+.el-b > .el-ck {
+  position: absolute;
+  left: 20px;
+}
+.el-ck {
+  display: inline-block;
+  flex: none;
+  width: 0.9em;
+  height: 0.9em;
+  margin-right: 5px;
+  vertical-align: -0.08em;
+}
+.el-link {
+  align-self: flex-start;
+  padding: 10px 0;
+  font-size: var(--f3);
+  letter-spacing: -0.01em;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 5px;
+}
+.el-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.el-says {
+  font-size: var(--f2);
+  line-height: 1.4;
+}
+
+/* 답이 바로 저장되면 안 보이고, 늦어질 때만 나타난다 */
+.el-late {
+  animation: el-late 0.1s 0.8s backwards;
+}
+@keyframes el-late {
+  from {
+    height: 0;
+    margin-bottom: -16px;
+    opacity: 0;
+  }
+}
+
+/* ---------- 우편함 화면 ---------- */
+.el-page {
+  position: relative;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 448px;
+  min-height: 100svh;
+  margin: 0 auto;
+  overflow: clip;
+  padding-bottom: calc(28px + env(safe-area-inset-bottom));
+}
+.el-hello {
+  padding: 16px 20px 0;
+  font-size: var(--f3);
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+.el-title {
+  padding: 16px 20px 0;
+  font-size: var(--f1);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.el-hello + .el-title {
+  padding-top: 6px;
+}
+.el-box {
+  position: relative;
+  display: block;
+  width: calc(100% + 8px);
+  margin: 8px -4px 0;
+  container-type: inline-size;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+.el-box img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 983 / 909;
+}
+.el-box .el-mb {
+  opacity: 0.4;
+}
+.el-box .el-env {
+  position: absolute;
+  inset: 0;
+  filter: drop-shadow(0 7px 9px #2a2d3355);
+}
+.el-box > span {
+  position: absolute;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.el-box .el-plate {
+  left: 34.9%;
+  top: 63.6%;
+  display: grid;
+  place-items: center;
+  width: 30.3%;
+  height: 10.2%;
+  overflow: hidden;
+  font-size: var(--fit, 6.7cqw);
+}
+.el-box .el-from {
+  left: 19.2%;
+  top: 23.2%;
+  font-size: 5.4cqw;
+  font-weight: 700;
+  transform: rotate(-1.9deg);
+}
+.el-box .el-to {
+  left: 20.6%;
+  top: 30.2%;
+  font-size: var(--fit, 6.7cqw);
+  font-weight: 700;
+  transform: rotate(-1.6deg);
+}
+.el-box .el-to small {
+  display: block;
+  font-size: 5.4cqw;
+  font-weight: 500;
+}
+/* 뒤에 겹친 봉투: 두 통이면 하나, 세 통부터 둘 */
+.el-box .el-back {
+  inset: 0;
+  clip-path: inset(-20% -5% 46.4%);
+}
+.el-back .el-env {
+  filter: drop-shadow(0 2px 3px #2a2d3355);
+}
+.el-back .el-env:last-child {
+  transform: translate(1.8%, -3%) rotate(1.4deg);
+}
+.el-back .el-env:first-child:not(:last-child) {
+  transform: translate(-1.5%, -5.6%) rotate(-1.4deg);
+}
+.el-act {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 76px;
+  margin: 16px 16px 0;
+}
+.el-act p,
+.el-foot p {
+  padding: 0 4px;
+  font-size: var(--f3);
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+}
+.el-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 32px 16px 0;
+}
+/* 도와주세요는 첫 화면에서 내리지 않아도 보이게 붙여 둔다 (4-1 안전) */
+.el-foot[data-near] {
+  padding-top: 16px;
+}
+
+/* ---------- 편지 ---------- */
+.el-green {
+  --ln: #2b6a50;
+  --tint: #d9ebdf;
+  --paper: #fcfdfa;
+}
+.el-blue {
+  --ln: #235e80;
+  --tint: #cfe6f1;
+  --paper: #fdf9e6;
+}
+.el-top {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 8px 16px;
+  background: #fff;
+}
+.el-tabs {
+  display: grid;
+  grid-template-columns: min(88px, 27cqw) 1fr min(88px, 27cqw);
+  gap: 12px;
+}
+.el-tab {
+  gap: 6px;
+  min-height: 64px;
+  padding: 0 4px;
+  border-radius: 16px;
+  font-size: min(var(--f3), 6.2cqw);
+  white-space: nowrap;
+}
+.el-tab:disabled {
+  visibility: hidden;
+}
+.el-tab svg,
+.el-goback svg {
+  width: 0.9em;
+  height: 0.9em;
+}
+.el-tab[data-next] svg {
+  transform: scaleX(-1);
+}
+.el-goback {
+  gap: 8px;
+  width: auto;
+  min-height: 64px;
+  border-radius: 16px;
+  font-size: var(--f3);
+}
+.el-car {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  margin-bottom: -20px;
+  padding-bottom: 20px;
+}
+.el-car[data-many] {
+  padding-inline: 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding: 0 12px;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.el-car[data-many]::-webkit-scrollbar {
+  display: none;
+}
+.el-car[data-still] {
+  overflow-x: hidden;
+}
+.el-slide {
+  flex: 0 0 100%;
+  min-width: 0;
+  container-type: inline-size;
+}
+[data-many] .el-slide {
+  --f1: max(min(2.25rem, 12.2cqw), 1.5rem);
+  position: relative;
+  flex-basis: calc(100% - 40px);
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.el-sheet {
+  filter: drop-shadow(0 1px 1px #1d2b3050) drop-shadow(0 6px 10px #1d2b302e);
+}
+.el-paper {
+  --hole: #0000 4px, #000 4.6px;
+  position: relative;
+  margin: 0 3px;
+  padding: 0 17px 20px;
+  background: var(--paper);
+  mask:
+    radial-gradient(circle at 8.5px 11px, var(--hole)) 0 0 / 50.1% 22px repeat-y,
+    radial-gradient(circle at calc(100% - 8.5px) 11px, var(--hole)) 100% 0 / 50.1% 22px repeat-y;
+}
+[data-many] .el-paper {
+  margin: 0;
+}
+.el-paper::before {
+  content: "";
+  position: absolute;
+  inset: 0 17px;
+  border-inline: 1.5px dashed color-mix(in srgb, var(--ln) 45%, #fff);
+  pointer-events: none;
+}
+/* 옆 편지는 있다는 것만 보이고 글은 비운다. 높이는 지금 편지에 맞춰 답 버튼이 밀리지 않는다 */
+.el-slide:not([data-cur]) .el-sheet {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.el-slide:not([data-cur]) .el-paper {
+  height: 100%;
+}
+[data-many] .el-paper > * {
+  transition: opacity 0.15s;
+}
+.el-slide:not([data-cur]) .el-paper > :not(.el-bar),
+.el-slide:not([data-cur]) .el-bar span {
+  opacity: 0;
+}
+.el-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: 8px;
+  padding: 7px 12px;
+  border-bottom: 2px solid var(--ln);
+  background: var(--tint);
+  font-size: max(min(1.25rem, 6.8cqw), 0.85rem);
+  line-height: 1.25;
+}
+.el-bar span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}
+.el-bar span:last-child {
+  flex: none;
+}
+.el-name {
+  padding: 12px 12px 0;
+  font-size: var(--f2);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.el-table {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5px;
+  margin: 12px 12px 0;
+  border: 1.5px solid var(--ln);
+  background: var(--ln);
+}
+/* 이름이 길거나 글씨를 키우셨으면 아래로 내려간다 */
+.el-cell {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  max-width: 100%;
+  background: #fff;
+}
+.el-label {
+  padding: 4px 10px;
+  background: var(--tint);
+  font-size: var(--f3);
+  line-height: 1.25;
+}
+.el-value {
+  padding: 8px 10px;
+  font-size: var(--f3);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.el-ask {
+  padding: 18px 12px 0;
+  font-size: var(--f1);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.el-ask .el-ck {
+  width: 0.75em;
+  height: 0.75em;
+  margin-right: 8px;
+  vertical-align: -0.02em;
+}
+.el-ask[data-long] {
+  font-size: var(--f2);
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+.el-note {
+  padding: 12px 12px 0;
+  font-size: var(--f3);
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+.el-answers {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 16px 0;
+}
+.el-apart {
+  margin-top: 16px;
+}
+@media (max-height: 600px) {
+  .el-answers .el-b {
+    min-height: 64px;
+    border-radius: 16px;
+  }
+}
+
+/* ---------- 돈 나가는 날 ---------- */
+.el-days-title {
+  padding: 24px 20px 0;
+  font-size: var(--f1);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+.el-days-part {
+  padding: 28px 20px 12px;
+  font-size: var(--f2);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+.el-days-part small {
+  display: block;
+  padding-top: 4px;
+  font-size: var(--f3);
+  font-weight: 500;
+}
+.el-days-title + .el-days-part {
+  padding-top: 12px;
+}
+.el-days {
+  margin: 0 16px;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  border-radius: 24px;
+}
+.el-days-more {
+  margin-top: 28px;
+}
+.el-days > li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 20px;
+}
+.el-days > li + li {
+  border-top: 1.5px solid var(--rule);
+}
+.el-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 12px;
+  font-size: var(--f3);
+  line-height: 1.5;
+}
+.el-row small {
+  margin-left: 6px;
+  font-size: 1em;
+}
+.el-row b {
+  font-size: var(--f2);
+  letter-spacing: -0.02em;
+}
+.el-days .el-b {
+  min-height: 72px;
+  margin: 12px 0 8px;
+  border-radius: 18px;
+}
+.el-days-notes {
+  padding: 8px 20px 0;
+  font-size: var(--f3);
+  line-height: 1.4;
+}
+
+/* ---------- 움직임: 봉투를 빼서 펴고, 접어서 넣는다 (lib는 letter-motion.ts) ---------- */
+.el-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+}
+.el-fx-old {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  will-change: opacity;
+}
+/* 닫으시면 글부터 바로 사라지고 빈 종이가 접힌다 (옆 사람이 보지 않게) */
+.el-fx-blank .el-paper > :not(.el-bar),
+.el-fx-blank .el-bar span,
+.el-fx-blank .el-fx-old .el-answers {
+  opacity: 0;
+}
+.el-fx-hide {
+  opacity: 0 !important;
+}
+.el-fx-env {
+  position: absolute;
+  clip-path: inset(-100% -10% 46.3%);
+}
+.el-fx-env .el-box {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  will-change: transform, opacity;
+}
+.el-fx-paper {
+  position: absolute;
+  perspective: 2200px;
+  transform-origin: 50% 25%;
+  will-change: transform, opacity;
+}
+.el-fx-paper .el-sheet {
+  position: static;
+  height: var(--full);
+}
+.el-fx-paper .el-paper {
+  height: 100%;
+  margin: 0;
+}
+.el-fx-up,
+.el-fx-low {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--half);
+}
+.el-fx-up {
+  top: 0;
+  margin: 0 var(--side);
+  clip-path: inset(-14px -14px 0);
+  container-type: inline-size;
+}
+.el-fx-low {
+  top: var(--half);
+  transform-origin: 50% 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.el-fx-front,
+.el-fx-back {
+  position: absolute;
+  inset: 0;
+  margin: 0 var(--side);
+  backface-visibility: hidden;
+}
+.el-fx-front {
+  clip-path: inset(0 -14px -16px);
+  container-type: inline-size;
+}
+.el-fx-front .el-sheet {
+  margin-top: calc(var(--half) * -1);
+}
+.el-fx-back {
+  background: var(--paper);
+  box-shadow: 0 1px 1px #1d2b3050, 0 6px 10px #1d2b302e;
+  transform: rotateX(180deg);
+}
+.el-fx-back b {
+  position: absolute;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  transform: rotate(-1.6deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .el-b,
+  [data-many] .el-paper > * {
+    transition: none;
+  }
+}
+
+/* ---------- 휴대폰의 고대비 설정 ---------- */
+@media (prefers-contrast: more) {
+  .elder {
+    --ink: #000;
+  }
+  .el-b,
+  .el-days {
+    border-width: 3px;
+  }
+  .el-main {
+    background: #000;
+    box-shadow: none;
+  }
+  .el-green,
+  .el-blue {
+    --ln: #000;
+    --tint: #fff;
+    --paper: #fff;
+  }
+  .el-box .el-mb {
+    opacity: 0.3;
+  }
+}
+@media (forced-colors: active) {
+  .el-main {
+    forced-color-adjust: none;
+    border-color: ButtonText;
+    background: ButtonText;
+    color: ButtonFace;
+  }
+  .el-box {
+    forced-color-adjust: none;
+    background: #fff;
+    color: #1d2b30;
+  }
+  .el-paper {
+    border: 2px solid;
+    mask: none;
+  }
+}

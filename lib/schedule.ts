@@ -3,7 +3,7 @@
 // - D+1, D+3 … 은 D0부터 달력 날짜로 센다.
 // - 그달에 없는 날(31일 등)은 그달 마지막 날로 본다.
 
-import { todayKst } from "./dates";
+import { formatKoreanMonthDay, todayKst } from "./dates";
 
 // 시점표 숫자는 여기 한 곳에 모은다 (PRD 3장, 14 조사). 숫자가 바뀌면 여기만 고친다.
 export const TIMELINE = {
@@ -134,6 +134,11 @@ export function formatDateWithWeekday(date: string) {
   return `${y}년 ${m}월 ${d}일 (${"일월화수목금토"[weekday(date)]})`;
 }
 
+// "2026-12-15" → "12월 15일 화요일" (어르신 화면의 돈 나가는 날)
+export function formatKoreanMonthDayWeekday(date: string) {
+  return `${formatKoreanMonthDay(date)} ${"일월화수목금토"[weekday(date)]}요일`;
+}
+
 export const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 export function isValidDate(date: string) {
@@ -149,7 +154,7 @@ export function isLastDayOfMonth(date: string) {
   return lastDayOfMonth(date) === date;
 }
 
-// '아직 안 나갔어요' 뒤에 다시 여쭐 날 (S19, 12/23 UX 검토): 3일째 → 14일째 → 그달 마지막 날 물음 중
+// '안 나갔어요' 뒤에 다시 여쭐 날 (S19, 12/23 UX 검토): 3일째 → 14일째 → 그달 마지막 날 물음 중
 // 내일 이후로 가장 가까운 날. 마지막 날이 오늘이면 다음 달 마지막 날.
 export function nextAskAfterUnpaid(d0: string, today: string) {
   const monthEnd = lastDayOfMonth(today) > today ? lastDayOfMonth(today) : lastDayOfMonth(addDays(today, 1));

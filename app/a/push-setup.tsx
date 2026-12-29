@@ -48,7 +48,7 @@ export function PushSetup() {
   if (state === "on") {
     return (
       // 이미 켜져 있으면 한 줄로 접는다 (B 묶음)
-      <p role="status" data-testid="push-on" className="text-lg">
+      <p role="status" data-testid="push-on" className="order-last px-5 pt-4 text-xl">
         {PUSH_ON}
       </p>
     );
@@ -59,7 +59,7 @@ export function PushSetup() {
       <p
         role="alert"
         data-testid="push-off"
-        className={`${ELDER_NOTE} font-bold`}
+        className={`${ELDER_NOTE} px-5 pt-6 font-bold`}
       >
         {state === "denied" ? PUSH_DENIED : PUSH_UNSUPPORTED} {PUSH_OFF_TOLD}
       </p>
@@ -67,7 +67,7 @@ export function PushSetup() {
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3 px-4 pt-6">
       <button
         type="button"
         onClick={turnOn}
@@ -81,7 +81,7 @@ export function PushSetup() {
           {PUSH_FAILED}
         </p>
       ) : (
-        <p className="text-lg">{PUSH_HOW}</p>
+        <p className="px-1 text-xl leading-snug">{PUSH_HOW}</p>
       )}
     </div>
   );

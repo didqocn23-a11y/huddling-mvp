@@ -80,7 +80,7 @@ function ElderMock() {
           어제(1월 10일) ○○은행에서 관리비가 잘 나갔나요?
         </div>
         <div className={`${mBtn} border-primary bg-primary text-white`}>나갔어요</div>
-        <div className={`${mBtn} border-ink`}>아직 안 나갔어요</div>
+        <div className={`${mBtn} border-ink`}>안 나갔어요</div>
         <div className={`${mBtn} border-ink`}>모르겠어요</div>
       </Frame>
       <Tap className="left-[100px] top-[196px]" />
@@ -90,7 +90,7 @@ function ElderMock() {
           어제(1월 10일) ○○은행에서 관리비가 잘 나갔나요?
         </div>
         <div className={`${mBtn} border-ink bg-ink text-white`}>✓ 나갔어요</div>
-        <div className={`${mBtn} border-ink`}>아직 안 나갔어요</div>
+        <div className={`${mBtn} border-ink`}>안 나갔어요</div>
         <div className={`${mBtn} border-ink`}>모르겠어요</div>
       </Frame>
       <Frame n={3}>
@@ -201,7 +201,7 @@ function LockMock() {
             통장안부 <span className="font-normal">지금</span>
           </p>
           <p>이정순 님, 안녕하세요.</p>
-          <p>어제(1월 10일) 관리비가 잘 나갔나요?</p>
+          <p>편지가 왔어요.</p>
         </div>
       </div>
     </Phone>
@@ -212,7 +212,7 @@ const FEATURES = [
   {
     who: "어르신",
     title: "알림이 오면 버튼 하나로 답해요",
-    body: "돈이 나간 다음 날, 세 줄 안부가 와요. 나갔어요 · 아직 안 나갔어요 · 모르겠어요 중 하나만 누르시면 돼요.",
+    body: "돈이 나간 다음 날, 세 줄 안부가 와요. 나갔어요 · 안 나갔어요 · 모르겠어요 중 하나만 누르시면 돼요.",
     mock: <ElderMock />,
   },
   {

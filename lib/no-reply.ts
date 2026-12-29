@@ -27,6 +27,7 @@ export type NoReplyResult = {
   occurrences: NoReplyOccurrence[];
   occurrenceIds: string[];
   days: number;
+  partial: boolean; // 다른 물음에는 답하심 → 문안이 달라진다
   sent: Map<string, { id: string; sent_at: string }>; // guardianId → 보낸 기록
 };
 

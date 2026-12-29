@@ -30,7 +30,7 @@ export function HelpButton({ sender }: { sender: Sender }) {
         <p role="status" data-testid="help-sent" className="text-2xl font-bold">
           {helpSentNote(sender)}
         </p>
-        <a href="tel:119" className={`${ELDER_MAIN} text-center`}>
+        <a href="tel:119" className={ELDER_MAIN}>
           {CALL_119}
         </a>
       </div>
@@ -38,8 +38,8 @@ export function HelpButton({ sender }: { sender: Sender }) {
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      <p className="text-xl">{HELP_WHEN}</p>
+    <div className="flex flex-col gap-3 text-xl">
+      <p>{HELP_WHEN}</p>
       <button
         type="button"
         disabled={sending}
