@@ -201,7 +201,7 @@ function LockMock() {
             통장안부 <span className="font-normal">지금</span>
           </p>
           <p>이정순 님, 안녕하세요.</p>
-          <p>어제(1월 10일) 관리비가 잘 나갔나요?</p>
+          <p>편지가 왔어요.</p>
         </div>
       </div>
     </Phone>

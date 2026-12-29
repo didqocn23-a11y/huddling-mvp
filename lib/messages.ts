@@ -8,7 +8,7 @@ export const PRESS_AGAIN = "다시 눌러 주세요.";
 export const CONNECTION_LOST = "연결이 잠시 끊겼어요. 다시 눌러 주세요.";
 // 지정인 문안에는 금액·잔액·계좌 칸이 없다 (지킬 것 1).
 
-import { formatKoreanMonth, formatKoreanMonthDay } from "./dates";
+import { formatKoreanMonthDay } from "./dates";
 import { addDays } from "./schedule";
 
 type GuardianNoticeInput = {
@@ -144,35 +144,14 @@ export function elderAskBody(
   ].join("\n");
 }
 
-// 휴대폰 알림 글 (D31): [1] 안부 + 첫 물음 한 줄. 물음이 더 있으면 몇 가지 더인지.
-// 문안(발신인이 고쳤을 수도 있음)에서 꺼낸다. 마지막 줄 '답하는 법'은 알림에 넣지 않는다.
-// 은행 이름은 뺀다 (D31 12/14 바꿈): 은행을 내세운 알림은 사기 문자와 닮는다 (가이드라인 2-10).
-// 앱 안 물음에는 은행 이름이 그대로 있다.
-export const PUSH_FALLBACK = "오늘 여쭤볼 것이 있어요.";
-
-// extra: 같은 알림에 덧붙여 여쭐 것 수 (마지막 날 물음, S20)
-export function elderPushBody(
-  messageBody: string,
-  institutions: string[] = [],
-  extra = 0,
-) {
-  const lines = messageBody
-    .split("\n")
-    .map((l) => withoutInstitution(l.trim(), institutions))
-    .filter((l) => l && l !== ANSWER_LINE);
-  if (lines.length === 0) return PUSH_FALLBACK;
-  const [greeting, firstAsk, ...rest] = lines;
-  if (!firstAsk) return greeting;
-  const count = rest.length + extra;
-  const more = count > 0 ? ` 그리고 ${count}가지 더 여쭤볼게요.` : "";
-  return `${greeting}\n${firstAsk}${more}`;
-}
-
-// "어제(12/15) 농협에서 관리비가" → "어제(12/15) 관리비가"
-function withoutInstitution(line: string, institutions: string[]) {
-  return institutions
-    .filter((i) => i.trim())
-    .reduce((l, i) => l.split(` ${i.trim()}에서 `).join(" "), line);
+// 휴대폰 알림 글 (D38, D31을 바꿈): 안부 한 줄 + "편지가 왔어요." 잠긴 화면을 옆 사람이 봐도 괜찮게
+// 돈·은행 이름과 몇 가지인지는 넣지 않는다. 무엇을 여쭙는지는 편지를 열면 보인다.
+export const PUSH_LETTER = "편지가 왔어요.";
+// privateWords: 그날 여쭙는 돈과 은행 이름. 안부 문장이 없거나 고쳐져 첫 줄에 이름이 있으면 그 줄을 뺀다.
+export function elderPushBody(messageBody: string, privateWords: string[]) {
+  const first = messageBody.split("\n")[0].trim();
+  const safe = !privateWords.some((w) => w.trim() && first.includes(w.trim()));
+  return [safe ? first : "", PUSH_LETTER].filter(Boolean).join("\n");
 }
 
 type GreetingLine = { id: string; item_kind: string | null; text: string };
@@ -321,11 +300,14 @@ export const LETTER_BACK = "뒤로 가기";
 export const LETTER_WORD = "편지";
 // 돈 나가는 날에서 방금 답하신 편지를 다시 열 때: "농협 통장 다시 보기"
 export const letterAgain = (title: string) => `${title} 다시 보기`;
-export const letterNextItem = (name: string) => `다음: ${name}`;
+// 같은 편지의 다음 돈. 이름은 적지 않는다 (큰 버튼이라 옆 사람에게도 보인다)
+export const LETTER_NEXT_ITEM = "다음";
 export const LETTER_PREV_TAB = "이전";
 export const LETTER_FROM = "통장안부";
+// 봉투에는 받는 분만. 돈·은행 이름은 편지를 열어야 보인다 (D38)
+export const envelopeTo = (callName: string) => `${callName} 님께`;
+export const ENVELOPE_ASK = "답해 주세요";
 export const LETTER_BAR = "통장안부 편지";
-export const letterBar = (title: string) => `${title} 편지`;
 export const letterTo = (callName: string) => `${callName} 님`;
 export const letterNth = (index: number, total: number) =>
   `${total}가지 중 ${ORDINALS[index] ?? `${index + 1}번째`}`;
@@ -337,9 +319,7 @@ export function accountTitle(institution: string) {
 export const LETTER_ACCOUNT = "통장";
 export const LETTER_CARD = "카드";
 export const LETTER_ASK = "돈이 나갔나요?";
-export const LETTER_ASK_SHORT = "나갔나요?";
 export const LETTER_ANSWERED = "답했어요";
-export const letterCountAsk = (n: number) => `${n}가지 나갔나요?`;
 export const letterCountLeft = (n: number) => `${n}가지 남았어요`;
 export const LETTER_REASON_ASK = "왜 안 나갔나요?";
 // 까닭을 모르셔도 바로 끝낼 수 있게 '모르겠어요'를 함께 둔다 (까닭 없이 기록)
@@ -355,7 +335,6 @@ export const LETTER_CAN_CLOSE = "이제 닫으셔도 돼요.";
 
 // 마지막 날 편지 (S20). 지금 눈앞의 우편함과 문자를 보시게 한다 (2-1, G8)
 export const MONTH_LETTER_TITLE = "이번 달 마지막 날";
-export const MONTH_LETTER_ENVELOPE = "문자가 왔나요?";
 export const MONTH_LETTER_LOOK = "우편함과 문자를 봐 주세요.";
 export function monthLetterAsk(itemNames: string | null) {
   const what = itemNames ? `${itemNames} 같은 돈이` : "매달 나가는 돈이";
@@ -374,13 +353,12 @@ export function dayDistance(days: number) {
   if (days === -1) return "어제";
   return days > 0 ? `${days}일 뒤` : `${-days}일 전`;
 }
-// "12월 23일에 국민카드값이 나가요." / "12월 15일에 관리비 등 5가지가 나가요."
-export function nextToGoLine(d0: string, names: string[]) {
-  const what =
-    names.length > 1
-      ? `${names[0]} 등 ${names.length}가지가`
-      : `${names[0]}${josa(names[0], "이", "가")}`;
-  return `${monthDayKo(d0)}에 ${what} 나가요.`;
+// 우편함 화면의 한 줄들. 큰 글씨라 옆 사람에게도 보이므로 무슨 돈인지는 적지 않는다 (D38)
+export function nextToGoLine(d0: string) {
+  return `${monthDayKo(d0)}에 나갈 돈이 있어요.`;
+}
+export function homeProblemLine(count: number) {
+  return count > 1 ? `확인이 필요한 돈이 ${count}가지 있어요.` : "확인이 필요한 돈이 있어요.";
 }
 
 // '도와주세요'를 언제 누르는지 (가이드라인 G14)
@@ -389,8 +367,7 @@ export const HELP_WHEN = "도움이 필요할 때 누르세요.";
 // 어르신 화면에 오류 코드는 보이지 않는다 (가이드라인 2-8, G6)
 export const ELDER_TRY_LATER = "잠시 뒤에 다시 열어 주세요.";
 
-// ---------- 이번 달 요약 (D34, 물음이 없는 날 어르신 화면 맨 위) ----------
-// 문장은 편집자 검토(12/15)와 토스 방식(잡초 뽑기, 다음을 예측하게)을 따른다 [가정: 실제 편집자 확인 전].
+// ---------- 이번 달 요약 (D34, 우편함 아래 한 줄과 '돈 나가는 날') ----------
 // 앱은 통장을 보지 않으니 "알려 주신 대로 적었어요"를 늘 붙인다 (가이드라인 3-6).
 
 export type MonthStatus =
@@ -402,17 +379,6 @@ export type MonthStatus =
   | "checking";
 
 const monthDayKo = formatKoreanMonthDay;
-const monthKo = formatKoreanMonth;
-
-// "관리비와 통신료" / "관리비, 통신료와 보험료"
-function joinNames(names: string[]) {
-  if (names.length <= 1) return names.join("");
-  const head = names.slice(0, -1).join(", ");
-  return `${head}${josa(head, "과", "와")} ${names[names.length - 1]}`;
-}
-
-const isNoun = (name: string, done: string, notDone: string) =>
-  josa(name, done, notDone);
 
 export const MONTH_BASIS = "알려 주신 대로 적었어요.";
 
@@ -448,73 +414,8 @@ export function monthSenderCheck(sender: Sender) {
   return `${senderSubject(sender)} 확인했어요`;
 }
 
-// 확인이 안 된 돈 (지난달 것 포함). 하나면 날짜·이름까지, 여럿이면 몇 가지인지.
-// 날짜는 일까지 적어 어느 것인지 분명하게 (같은 항목이 둘일 수 있다, 12/15 사용자 B안).
-export function monthProblemHeadline(
-  problems: { d0: string; name: string; status: MonthStatus }[],
-) {
-  // 가이드라인 2-9: 무엇인지 밝히고(둘까지는 이름), 하나일 때와 같은 말, 짧게(셋부터는 개수만, 목록이 아래에 있다).
-  const allUnpaid = problems.every((p) => p.status === "unpaid");
-  if (problems.length > 2) {
-    return allUnpaid
-      ? `아직 안 나간 돈이 ${problems.length}가지 있어요.`
-      : `나갔는지 아직 못 들은 돈이 ${problems.length}가지 있어요.`;
-  }
-  const labels = problems.map((p) => `${monthDayKo(p.d0)} ${p.name}`);
-  const last = problems[problems.length - 1].name;
-  const subject = `${joinNames(labels)}${isNoun(last, "이", "가")}`;
-  return allUnpaid
-    ? `${subject} 안 나갔어요.`
-    : `${subject} 나갔는지 아직 못 들었어요.`;
-}
-
 export function monthProblemHelp(sender: Sender) {
   return `${senderSubject(sender)} 함께 챙겨 드릴 거예요.`;
-}
-
-// 이번 달 것이 모두 끝남
-export function monthAllDone(monthDate: string, names: string[]) {
-  if (names.length === 1)
-    return `${monthKo(monthDate)} ${names[0]}${isNoun(names[0], "이", "가")} 나갔어요.`;
-  return `${monthKo(monthDate)}에 나갈 돈 ${names.length}가지가 모두 나갔어요.`;
-}
-
-// 지금까지 날이 지난 것은 나감
-export function monthSoFar(
-  monthDate: string,
-  doneNames: string[],
-  total: number,
-) {
-  if (doneNames.length <= 2) {
-    const last = doneNames[doneNames.length - 1];
-    return `${monthKo(monthDate)} ${joinNames(doneNames)}${isNoun(last, "이", "가")} 나갔어요.`;
-  }
-  return `${monthKo(monthDate)}에 나갈 돈 ${total}가지 중 ${doneNames.length}가지가 나갔어요.`;
-}
-
-// 월초: 아직 나간 것이 없음
-export function monthStart(monthDate: string, total: number) {
-  return `${monthKo(monthDate)}에 나갈 돈은 ${total}가지예요.`;
-}
-
-export function monthFirst(d0: string, name: string, checking: boolean) {
-  return checking
-    ? `${monthDayKo(d0)} ${name}${isNoun(name, "은", "는")} 오늘 여쭤볼게요.`
-    : `가장 먼저 ${monthDayKo(d0)}에 ${name}${isNoun(name, "이", "가")} 나가요.`;
-}
-
-export const MONTH_ASK_AFTER = "나간 다음 날 여쭤볼게요.";
-
-// 다음에 나갈 것 (Predictable hint)
-export function monthNext(d0: string, name: string, checking: boolean) {
-  return checking
-    ? `${monthDayKo(d0)} ${name}${isNoun(name, "은", "는")} 오늘 여쭤볼게요.`
-    : `다음은 ${monthDayKo(d0)} ${name}${isNoun(name, "이에요", "예요")}.`;
-}
-
-// 이번 달에 나갈 것이 없음
-export function monthNone(monthDate: string) {
-  return `${monthKo(monthDate)}에는 나갈 돈이 없어요.`;
 }
 
 export const NO_REPLY_YET = "아직 답 없음";
@@ -878,10 +779,9 @@ export function findForbidden(text: string) {
 }
 
 // ---------- S20 매달 마지막 날 물음 (D11·D30, 12/16 UX 검토) ----------
-// 기억을 묻지 않고 지금 눈앞의 우편함·문자를 보시게 한다 (가이드라인 2-1, G8). 돈·은행 이름 없음 (D31).
+// 기억을 묻지 않고 지금 눈앞의 우편함·문자를 보시게 한다 (가이드라인 2-1, G8). 돈·은행 이름 없음 (D38).
 export const MONTH_END_PUSH =
   "오늘은 이번 달 마지막 날이에요.\n우편함과 휴대폰 문자를 한번 봐 주세요.";
-export const MONTH_END_GREETING = "오늘은 이번 달 마지막 날이에요.";
 // 우편함·문자를 보시라고 하면 사기 문자 링크를 누르실 수 있어서 (12/18 사용자, 2-10)
 export const MONTH_END_LINK_WARN = "문자 속 링크는 누르지 마세요.";
 export const MONTH_END_BUTTONS = [

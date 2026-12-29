@@ -137,9 +137,10 @@ export function playMotion(
     stage.append(holder);
     // 접힌 종이 뒷면의 이름을 봉투의 이름과 같은 크기·자리로
     const k = (B.w * 0.727) / P.w;
-    name.style.cssText = `font-size:${(B.w * 0.076) / k}px;left:${(B.w * 0.085) / k}px;top:${half / 2}px`;
+    name.style.cssText = `font-size:${(B.w * 0.067) / k}px;left:${(B.w * 0.085) / k}px;top:${half / 2}px`;
   }
   stage.append(folded);
+  if (!opening) stage.classList.add("el-fx-blank"); // 글은 바로 감춘다
   host.replaceChildren(stage);
 
   const run = (

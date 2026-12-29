@@ -14,7 +14,6 @@ import {
   LETTER_CLOSE,
   LETTER_PREV_TAB,
   LETTER_REASON_ASK,
-  letterBar,
   letterNth,
   letterTo,
   MONTH_END_LINK_WARN,
@@ -141,7 +140,7 @@ export function LetterPages({
             <div className={`el-sheet ${tone}`} data-testid={id === current ? "letter" : undefined}>
               <div className="el-paper">
                 <div className="el-bar">
-                  <span>{many ? letterBar(letter.title) : LETTER_BAR}</span>
+                  <span>{many ? letter.title : LETTER_BAR}</span>
                   <span>{many ? letterNth(i, ids.length) : letterTo(callName)}</span>
                 </div>
                 {letter.type === "month" ? (
@@ -239,12 +238,10 @@ function MoneyPage({
   return (
     <>
       <Name head={head}>{q.name}</Name>
-      <div className="el-table" data-one={from && from.length <= 6 ? undefined : ""}>
+      <div className="el-table">
         <div className="el-cell">
           <span className="el-label">{dayDistance(daysBetween(today, q.d0))}</span>
-          <span className="el-value" data-big="">
-            {formatKoreanMonthDay(q.d0)}
-          </span>
+          <span className="el-value">{formatKoreanMonthDay(q.d0)}</span>
         </div>
         {from && (
           <div className="el-cell">

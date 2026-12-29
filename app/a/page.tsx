@@ -16,9 +16,9 @@ import {
   guardianNoReplyNote,
   guardianNotifiedNote,
   guardianStopNotifiedNote,
-  MONTH_BASIS,
-  MONTH_END_GREETING,
+  homeProblemLine,
   MONTH_LETTER_TITLE,
+  monthProblemHelp,
   monthSenderCheck,
   monthStatusText,
   nextToGoLine,
@@ -175,6 +175,18 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
         ),
     ),
   ];
+  // 우편함 화면에는 무슨 돈인지 빼고 (D38). 이름은 '돈 나가는 날'에서 보신다
+  const homeNotices = [
+    ...new Set(
+      noticeList
+        .filter((n) => n.kind !== GUARDIAN_STOPPED_KIND)
+        .map((n) =>
+          n.kind === GUARDIAN_NO_REPLY_KIND
+            ? guardianNoReplyNote(n.guardian_name)
+            : guardianNotifiedNote(n.guardian_name),
+        ),
+    ),
+  ];
 
   // 아예 멈추셨으면 안내만 (S14). 물음·버튼은 보이지 않는다. 다시 시작은 발신인이 한다.
   if (status === "stopped") {
@@ -236,7 +248,7 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
   }
   const summary =
     !monthError && monthData
-      ? buildMonthSummary(monthData as MonthData, today, sender)
+      ? buildMonthSummary(monthData as MonthData, today)
       : null;
   const paused = status === "paused_month";
 
@@ -244,30 +256,24 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
     <Mailbox
       callName={callName}
       today={today}
-      // 맨 위 한 줄: 연결 직후면 '연결됐어요'(누른 결과가 바로 보이게 G2),
-      // 편지가 있는 날은 방금 누른 알림의 첫 줄 그대로 (12/24 사용자 화면 확인·UX 검토)
-      greeting={
-        justConnected
-          ? elderConnected(callName)
-          : letters.length > 0
-            ? (pending[0]?.greeting ?? MONTH_END_GREETING)
-            : null
-      }
+      // 맨 위 한 줄은 연결 직후의 '연결됐어요'만 (누른 결과가 바로 보이게 G2)
+      greeting={justConnected ? elderConnected(callName) : null}
       letters={letters}
       rows={dayRows(summary, pending, sender)}
       // 쉬는 달이면 그 말부터: '다음은 12월 30일'이 먼저 나오면 편지가 또 올 것 같다 (12/28 UX 검토)
       restLines={[
         ...(paused ? [PAUSED_NOTE] : []),
-        ...(summary ? [summary.headline] : []),
-        // 앱은 통장을 보지 않는다: '나갔어요' 뒤에는 알려 주신 것임을 밝힌다 (3-6)
-        ...(summary && allTold(summary) ? [MONTH_BASIS] : []),
-        ...(summary?.lines ?? []),
+        ...(summary && problemCount(summary) > 0
+          ? [homeProblemLine(problemCount(summary)), monthProblemHelp(sender)]
+          : []),
+        ...(summary?.next ? [nextToGoLine(summary.next.d0)] : []),
       ]}
-      nextLine={summary?.next ? nextToGoLine(summary.next.d0, summary.next.names) : null}
+      nextLine={summary?.next ? nextToGoLine(summary.next.d0) : null}
       sender={sender}
       skipReason={sender.family}
       failed={!!todayError}
-      notes={paused && letters.length > 0 ? [PAUSED_NOTE, ...notices] : notices}
+      notes={paused && letters.length > 0 ? [PAUSED_NOTE, ...homeNotices] : homeNotices}
+      dayNotes={notices}
       help={<HelpButton sender={sender} />}
       push={<PushSetup />}
       stop={status === "active" ? <StopSection /> : null}
@@ -275,12 +281,8 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
   );
 }
 
-function allTold({ rows }: MonthSummary) {
-  return (
-    rows.some((r) => r.status === "paid" || r.status === "resolved") &&
-    !rows.some((r) => r.status === "unpaid" || r.status === "unknown")
-  );
-}
+const problemCount = ({ rows }: MonthSummary) =>
+  rows.filter((r) => r.status === "unpaid" || r.status === "unknown").length;
 
 // '돈 나가는 날' 목록 한 줄씩. 지금 답하실 수 있는 물음이면 편지와 잇는다.
 function dayRows(

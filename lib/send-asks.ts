@@ -15,10 +15,10 @@ import { addDays, isLastDayOfMonth, statusOn } from "./schedule";
 // 그날 '다음 날 안부' 알림을 보낸다. 계산은 S7 미리 보기와 같은 buildAskD1Previews.
 // - 이미 보냈거나 보내는 중인 것은 다시 보내지 않는다 (DB의 '하루 한 통' 규칙도 막는다).
 // - 금지어·링크가 있으면 보내지 않고 '금지어로 막힘'으로 남긴다 (지킬 것 2).
-// - 알림 글은 [1] 안부 + 첫 물음 한 줄, 은행 이름 없이 (D31, elderPushBody). 링크 없음. 누르면 어르신 화면(/a)이 열린다.
+// - 알림 글은 안부 한 줄 + "편지가 왔어요." 돈·은행 이름 없이 (D38, elderPushBody). 링크 없음. 누르면 어르신 화면(/a)이 열린다.
 // - 연결된 기기가 없거나 알림이 안 닿으면 '안 닿음'으로 남기고, 발신인이 전화로 여쭙는다 (D20).
-// - S20: 달력 마지막 날엔 '마지막 날 물음'도 한 번. 그날 다른 물음이 있으면 같은 알림에
-//   "그리고 1가지 더 여쭤볼게요"로 붙이고, 없으면 마지막 날 알림만 따로 (12/16 UX 검토).
+// - S20: 달력 마지막 날엔 '마지막 날 물음'도 한 번. 그날 다른 물음이 있으면 같은 알림
+//   하나로 알리고, 없으면 마지막 날 알림만 따로 (12/16 UX 검토).
 
 // 연락 시간이 지났는데 못 보낸 것(앞선 실행이 빠졌을 때)은 2시간까지만 따라잡는다 [가정]
 const CATCH_UP_MINUTES = 120;
@@ -195,7 +195,6 @@ export async function sendDueAsks(
           operatorId,
           preview,
           todayByElder.get(preview.elderId),
-          !!monthId,
         );
         summary[result] += 1;
         // 같은 알림으로 마지막 날 물음까지 여쭸으면 그 결과를 같이 남긴다
@@ -266,7 +265,6 @@ async function sendOne(
   operatorId: string,
   preview: Preview,
   existing: TodayMessage,
-  withMonthEnd = false,
 ): Promise<"sent" | "notDelivered" | "blocked" | "skipped"> {
   if (existing && existing.status !== "preview") return "skipped";
 
@@ -344,8 +342,7 @@ async function sendOne(
     subs,
     elderPushBody(
       body,
-      preview.items.map((i) => i.institution),
-      withMonthEnd ? 1 : 0,
+      preview.items.flatMap((i) => [i.name, i.institution]),
     ),
   );
   if (result.anySent) {

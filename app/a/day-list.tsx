@@ -33,6 +33,7 @@ type Day = { d0: string; rows: DayRow[]; ask: string | null; again: { id: string
 
 export function DayList({
   rows,
+  notes,
   today,
   letters,
   answers,
@@ -40,6 +41,7 @@ export function DayList({
   onOpen,
 }: {
   rows: DayRow[];
+  notes: string[];
   today: string;
   letters: Letter[];
   answers: Record<string, Answered>;
@@ -85,6 +87,11 @@ export function DayList({
       <h1 className="el-days-title" data-head tabIndex={-1}>
         {DAYS_TITLE}
       </h1>
+      {notes.map((note) => (
+        <p key={note} className="el-days-notes">
+          {note}
+        </p>
+      ))}
       {parts.map((part) => (
         <section key={part.title} data-testid="days-part">
           <h2 className="el-days-part">

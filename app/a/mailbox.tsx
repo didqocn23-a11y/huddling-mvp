@@ -25,12 +25,14 @@ import {
   ANSWER_SENDING,
   DAYS_BUTTON,
   ELDER_TRY_LATER,
+  ENVELOPE_ASK,
+  envelopeTo,
   LETTER_ANSWERED,
-  LETTER_ASK_SHORT,
   LETTER_CAN_CLOSE,
   LETTER_CLOSE,
   LETTER_FROM,
   LETTER_NEXT,
+  LETTER_NEXT_ITEM,
   LETTER_OPEN,
   LETTER_REASONS,
   LETTERS_DONE,
@@ -39,13 +41,10 @@ import {
   LETTERS_MORE,
   LETTERS_NONE,
   letterAskAgain,
-  letterCountAsk,
   letterCountLeft,
-  letterNextItem,
   lettersHeadline,
   lettersLater,
   MONTH_END_BUTTONS,
-  MONTH_LETTER_ENVELOPE,
   monthEndThanks,
   RELOAD_BUTTON,
   UNDO_BUTTON,
@@ -115,13 +114,14 @@ export function Mailbox({
   skipReason,
   failed,
   notes,
+  dayNotes,
   help,
   push,
   stop,
 }: {
   callName: string;
   today: string;
-  greeting: string | null; // 방금 누른 알림의 첫 줄 (연결 직후에는 '연결됐어요')
+  greeting: string | null; // 연결 직후의 '연결됐어요'
   letters: Letter[];
   rows: DayRow[];
   restLines: string[]; // 편지가 없는 날 우편함 아래에 보일 글 (이번 달 요약, D34)
@@ -129,7 +129,8 @@ export function Mailbox({
   sender: Sender;
   skipReason: boolean; // 가족 모드: 까닭을 묻지 않는다 (D35 2단계)
   failed: boolean;
-  notes: string[]; // 지정인께 연락드린 일, 이번 달 쉼
+  notes: string[]; // 지정인께 연락드린 일, 이번 달 쉼 (돈 이름 없이)
+  dayNotes: string[]; // 같은 일을 무슨 돈인지까지. '돈 나가는 날'에만 보인다
   help: ReactNode;
   push: ReactNode;
   stop: ReactNode;
@@ -181,20 +182,20 @@ export function Mailbox({
   }, []);
 
   function envelopeFace(l: Letter, answered: boolean): Envelope {
-    const title = l.title;
+    // 봉투에는 돈·은행 이름을 쓰지 않는다: 큰 글씨는 옆 사람에게도 보인다 (12/29 사용자, D38)
+    const title = envelopeTo(callName);
     const ids = questionIds(l);
     const left = leftIn(l).length;
     let sub: string;
-    if (l.type === "month") sub = answered ? LETTER_ANSWERED : MONTH_LETTER_ENVELOPE;
-    else if (answered) sub = ids.length > 1 ? LETTER_ANSWERED : (answers[ids[0]]?.label ?? LETTER_ANSWERED);
+    if (answered) sub = LETTER_ANSWERED;
     else if (left < ids.length) sub = letterCountLeft(left);
-    else sub = ids.length > 1 ? letterCountAsk(ids.length) : LETTER_ASK_SHORT;
+    else sub = ENVELOPE_ASK;
     return {
       tone: letterTone(l),
       image: envelopeImage(l),
       from: LETTER_FROM,
       title,
-      titleFit: fit(title, 7.6, 60),
+      titleFit: fit(title, 6.7, 60),
       sub,
     };
   }
@@ -397,8 +398,6 @@ export function Mailbox({
     if (answers[id]) {
       const next = nextOf(id);
       const same = next && questionIds(letter).includes(next);
-      const nextName =
-        same && letter.type === "money" && letter.questions.find((q) => q.id === next)?.name;
       return (
         <>
           {status}
@@ -414,7 +413,7 @@ export function Mailbox({
               window.scrollTo(0, 0);
             }}
           >
-            {!next ? LETTER_CLOSE : nextName ? letterNextItem(nextName) : LETTER_NEXT}
+            {!next ? LETTER_CLOSE : same ? LETTER_NEXT_ITEM : LETTER_NEXT}
           </button>
           <button
             type="button"
@@ -529,6 +528,7 @@ export function Mailbox({
       <>
         <DayList
           rows={rows}
+          notes={dayNotes}
           today={today}
           letters={letters}
           answers={answers}
@@ -576,7 +576,7 @@ export function Mailbox({
             </span>
           </>
         )}
-        <span className="el-plate" style={{ "--fit": fit(callName, 6.4, 27) } as CSSProperties}>
+        <span className="el-plate" style={{ "--fit": fit(callName, 6.7, 27) } as CSSProperties}>
           {callName}
         </span>
       </>
@@ -585,8 +585,7 @@ export function Mailbox({
     const doneLines = now.length > 0 || dealt.dealt.count > 0 ? (nextLine ? [nextLine] : []) : restLines;
     body = (
       <>
-        {/* 다 답하신 뒤에는 또 여쭙는 말처럼 들리지 않게 뺀다 (12/28 UX 검토) */}
-        {greeting && (first || letters.length === 0) && (
+        {greeting && (
           <p role="status" className="el-hello" data-testid="greeting">
             {greeting}
           </p>
@@ -633,6 +632,13 @@ export function Mailbox({
             </div>
           )}
         </div>
+        {/* 처음 연결하신 때는 '알림 받기'가 먼저 */}
+        {greeting && push}
+        {/* 급할 때 쓰시는 버튼이라 내리지 않아도 보이게 (4-1, 12/29) */}
+        <div className="el-foot" data-near="">
+          {help}
+        </div>
+        {!greeting && push}
         {notes.length > 0 && (
           <div className="el-foot">
             {notes.map((note) => (
@@ -642,13 +648,11 @@ export function Mailbox({
             ))}
           </div>
         )}
-        {push}
-        <div className="el-foot">{help}</div>
         {rows.length > 0 && (
           <div className="el-foot">
             <button
               type="button"
-              className="el-b el-small"
+              className={ELDER_OTHER}
               data-testid="days-open"
               onClick={() => {
                 if (!locked()) open({ p: "days" });
