@@ -6,6 +6,27 @@ export const SAVE_FAILED = "저장하지 못했어요.";
 export const PRESS_AGAIN = "다시 눌러 주세요.";
 // 누르는 사이 인터넷이 끊겨 서버에 닿지 못했을 때 (12/15 검수)
 export const CONNECTION_LOST = "연결이 잠시 끊겼어요. 다시 눌러 주세요.";
+// 화면을 열어 둔 사이 발신인 로그인이 풀렸을 때. 이 문장 옆에는 늘 [로그인하기]가 붙는다 (components/ui.tsx)
+export const LOGIN_AGAIN = "로그인이 풀렸어요. 다시 로그인해 주세요.";
+export const LOGIN_BUTTON = "로그인하기";
+// 로그인: 메일로 받은 숫자를 넣는다 (D40). 링크는 다른 브라우저에서 열면 실패해서.
+export const LOGIN_INTRO = "이메일을 넣으면 로그인할 숫자를 메일로 보내 드려요.";
+export const LOGIN_SEND = "메일로 숫자 받기";
+export const loginSent = (email: string) => `${email} 주소로 메일을 보냈어요. 안 보이면 스팸함도 봐 주세요.`;
+export const LOGIN_CODE_LABEL = "메일에 적힌 숫자를 넣어 주세요";
+export const LOGIN_CHECKING = "확인하는 중…";
+export const LOGIN_RESEND = "메일 다시 받기";
+export const LOGIN_RESENT = "메일을 다시 보냈어요. 새 메일의 숫자를 넣어 주세요.";
+export const LOGIN_OTHER_EMAIL = "다른 이메일 넣기";
+export const LOGIN_CODE_DIGITS = "메일에 적힌 숫자를 모두 넣어 주세요.";
+export const LOGIN_CODE_WRONG =
+  "숫자가 맞지 않거나 시간이 지났어요. 다시 넣거나 메일을 다시 받아 주세요.";
+export const LOGIN_CODE_FAILED = "로그인하지 못했어요. 잠시 뒤에 다시 눌러 주세요.";
+export const LOGIN_LINK_FAILED =
+  "링크로 로그인하지 못했어요. 이메일을 다시 넣고 메일에 적힌 숫자로 로그인해 주세요.";
+// 예상하지 못한 오류로 화면을 못 그렸을 때 (app/error.tsx, app/global-error.tsx)
+export const SCREEN_FAILED = "화면을 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요.";
+export const SCREEN_RELOAD = "다시 불러오기";
 // 지정인 문안에는 금액·잔액·계좌 칸이 없다 (지킬 것 1).
 
 import { formatKoreanMonthDay } from "./dates";
@@ -188,6 +209,15 @@ export const ELDER_PRESS_LATER = "잠시 뒤에 다시 눌러 주세요.";
 export const CONNECT_LABEL = "연결 코드 6자리를 넣어 주세요.";
 export const CONNECT_BUTTON = "연결하기";
 // 발신인 어르신 상세: 휴대폰이 연결된 뒤에는 코드 안내를 접어 둔다 (12/23 UX 검토)
+// 가족은 연결하면 "같이 봐요"부터 나온다 (D35·D40)
+export const CONNECT_AFTER_FAMILY =
+  "연결되면 그분이 '네, 괜찮아요'를 누르신 뒤, '알림 받기'를 함께 눌러 허용해 주세요.";
+export const CONNECT_AFTER =
+  "연결되면 어르신 화면의 '알림 받기'를 눌러 허용해 주세요.";
+export const CONNECT_ADD_HOME = "크롬 메뉴(⋮)에서 '홈 화면에 추가'도 해 주세요.";
+// 아이폰은 홈 화면에 추가한 앱에서만 알림이 오고, 사파리에서 넣은 코드는 그 앱에 이어지지 않는다 [가정: 실제 아이폰 확인 전]
+export const CONNECT_IPHONE =
+  "아이폰은 사파리에서 '홈 화면에 추가'부터 하고, 새로 생긴 아이콘으로 열어 코드를 넣어 주세요.";
 export const CONNECT_ANOTHER = "다른 휴대폰 연결하기 ▾";
 // 지정인이 0명이면 지정인 칸을 접는다 (D35 1단계, 12/23 UX 검토)
 export const GUARDIAN_NONE_NOTE =
@@ -292,6 +322,11 @@ export function lettersHeadline(left: number, total: number) {
 export const lettersLater = (n: number) => `남은 ${n}통은 내일 보셔도 돼요.`;
 export const LETTERS_MORE = "지금 더 보기";
 export const LETTERS_FAILED = "지금은 편지를 볼 수 없어요.";
+// 다른 편지에는 답하셨는데 나머지를 못 불러왔을 때: 방금 하신 답이 사라졌다고 여기시지 않게 (12/29 UX 검토)
+export const LETTERS_MAYBE_MORE = "편지가 더 있는지 지금은 볼 수 없어요.";
+// 정해 두신 분께 연락드린 일을 못 불러왔을 때 (몰래 알리지 않기, D13)
+export const NOTICES_FAILED =
+  "알려 드릴 소식이 있는지 지금은 볼 수 없어요. 잠시 뒤에 다시 열어 주세요.";
 export const RELOAD_BUTTON = "다시 열기";
 export const LETTER_OPEN = "편지 열기";
 export const LETTER_CLOSE = "편지 닫기";
@@ -366,6 +401,7 @@ export const HELP_WHEN = "도움이 필요할 때 누르세요.";
 
 // 어르신 화면에 오류 코드는 보이지 않는다 (가이드라인 2-8, G6)
 export const ELDER_TRY_LATER = "잠시 뒤에 다시 열어 주세요.";
+export const ELDER_SCREEN_FAILED = "지금은 화면을 볼 수 없어요.";
 
 // ---------- 이번 달 요약 (D34, 우편함 아래 한 줄과 '돈 나가는 날') ----------
 // 앱은 통장을 보지 않으니 "알려 주신 대로 적었어요"를 늘 붙인다 (가이드라인 3-6).
@@ -545,10 +581,20 @@ export const TODO_STOPPED = `${TODO_STOPPED_SHORT} — 다시 시작은 어르�
 // 어르신 화면
 export const HELP_BUTTON = "도와주세요";
 export const CALL_119 = "119 전화";
+export const CALL_119_IF_URGENT = "급하시면 119에 전화하세요.";
 // 밤·주말엔 발신인이 바로 못 볼 수 있어 미리 말씀드린다 (가이드라인 (다), 12/14)
 export function helpSentNote(sender: Sender) {
-  return `${senderWho(sender).to} 알렸어요. 바로 연락이 안 될 수도 있어요. 급하시면 119에 전화하세요.`;
+  return `${senderWho(sender).to} 알렸어요. 바로 연락이 안 될 수도 있어요. ${CALL_119_IF_URGENT}`;
 }
+// 발신인 휴대폰에 알림이 갔는지 확인하지 못했을 때 (12/29 UX 검토, 거짓 안심 금지 3-6).
+// 요청은 저장되어 발신인 '오늘' 화면에 보인다. 급하신 분이 하실 일을 먼저 말한다.
+export function helpNotReachedNote(sender: Sender) {
+  const { to } = senderWho(sender);
+  return `${to} 알림이 가지 않았을 수 있어요. ${CALL_119_IF_URGENT} 급하지 않으시면 ${to} 직접 전화해 주세요.`;
+}
+export const HELP_SENDING = "알리는 중…";
+export const HELP_FAILED = `아직 알리지 못했어요. ${CALL_119_IF_URGENT} 급하지 않으시면 '도와주세요'를 다시 눌러 주세요.`;
+export const HELP_NOT_CONNECTED = `${ELDER_NOT_CONNECTED} ${CALL_119_IF_URGENT}`;
 
 // 정해 두신 지정인께 연락드린 일 (몰래 알리지 않기, D13).
 // 돈 일이면 무슨 일인지까지: "…12월 10일 관리비 일로 연락드렸어요" (12/15, 가이드라인 2-9)
@@ -627,6 +673,13 @@ export const SMS_UNDO = "적은 것 되돌리기";
 export const SMS_UNDO_TOO_LATE = "오늘 적은 것만 되돌릴 수 있어요.";
 export const HELP_HANDLED = "확인함";
 
+// 전화하라고 안내하는 칸의 버튼 (12/29 UX 검토). 휴대폰은 전화 앱을 열고, 컴퓨터는 번호를 보여 준다.
+export const CALL_BUTTON = "전화하기";
+// 지정인과 헷갈리지 않게 누구에게 거는지 (도와주세요 칸·지정인 칸)
+export const callButtonTo = (displayName: string) => `${displayName}께 전화하기`;
+export const CALL_SHOW_NUMBER = "번호 보기";
+export const callNumber = (phone: string) => `전화번호 ${phone}`;
+
 // 발신인 휴대폰 알림 (B 묶음). 링크 없음. 누르면 '오늘' 화면이 열린다.
 export function senderHelpPush(elderName: string) {
   return `${elderName} 님이 도와 달라고 하셨어요. 통장안부 '오늘' 화면을 열어 주세요.`;
@@ -640,6 +693,24 @@ export const SENDER_PUSH_DENIED =
   "이 브라우저에서 알림이 막혀 있어요. 브라우저 설정에서 허용해 주세요.";
 export const SENDER_PUSH_UNSUPPORTED =
   "이 브라우저에서는 알림을 받을 수 없어요. 휴대폰 홈 화면에 추가한 뒤 다시 열어 주세요.";
+// 컴퓨터에서 켰을 때 '이 휴대폰으로'는 틀린 말이라 나눈다 (12/29 UX 검토)
+export const SENDER_PUSH_ON_BUTTON_PC = "이 컴퓨터로 받기";
+export const SENDER_PUSH_ON_PC =
+  "이 컴퓨터로 받고 있어요. 밖에서도 받으시려면 휴대폰에서도 켜 주세요.";
+// 알림을 받을 곳이 하나도 없을 때 '지금 할 일'에 (12/29 UX 검토)
+export const SENDER_PUSH_MISSING =
+  "'도와주세요'를 누르셔도 알림을 받을 휴대폰이 없어요";
+export const SENDER_PUSH_MISSING_DO =
+  "→ 휴대폰으로 이 화면을 열어 '이 휴대폰으로 받기' 누르기";
+// 시험 알림: 켜 둔 알림이 정말 오는지 발신인이 스스로 본다
+export const SENDER_TEST_BUTTON = "시험 알림 받기";
+export const SENDER_TEST_SENDING = "보내는 중…";
+export const SENDER_TEST_PUSH =
+  "시험 알림이에요. 어르신이 '도와주세요'를 누르시면 이렇게 알려 드려요.";
+export const SENDER_TEST_SENT =
+  "보냈어요. 알림이 왔는지 봐 주세요. 안 왔으면 기기 설정에서 알림을 허용해 주세요.";
+export const SENDER_TEST_FAILED =
+  "알림이 가지 않았어요. 이 화면을 닫았다가 다시 연 뒤 눌러 주세요.";
 export const SENDER_PUSH_FAILED =
   "알림을 켜지 못했어요. 잠시 뒤에 다시 눌러 주세요.";
 
@@ -669,6 +740,24 @@ export const RECORD_INITIATED_MARK = "먼저 연락하심";
 // '지금 할 일' (/today 맨 위)
 export const TODO_TITLE = "지금 할 일";
 export const TODO_NONE = "지금 할 일이 없어요.";
+// 안부 알림이 가기 전에 남은 일 한 가지 (D40, lib/setup-steps.ts)
+export const TODO_NO_ELDER = "아직 등록한 분이 없어요";
+export const TODO_NO_ELDER_DO = "→ 안부를 여쭐 분 등록하기";
+export const SETUP_NOT_YET = "아직 안부 알림이 가지 않아요";
+export const SETUP_LABEL = "시작 전";
+export const SETUP_DO = {
+  item: "→ 매달 나가는 돈 넣거나 켜기",
+  connect: "→ 휴대폰 연결하기",
+  consent: "→ 그분 휴대폰에서 '네, 괜찮아요' 누르시기. 그다음은 '알림 받기'",
+  push: "→ 그분 휴대폰에서 '알림 받기' 함께 누르기",
+} as const;
+export const TODO_FAILED =
+  "지금 할 일을 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요.";
+// 도와주세요 칸은 보이는데 나머지를 못 불러왔을 때 (12/29 UX 검토)
+export const TODO_REST_FAILED =
+  "나머지 할 일을 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요.";
+export const HELP_GUARDIANS_FAILED =
+  "지정인을 불러오지 못했어요. 먼저 어르신께 전화해 주세요.";
 // 한 줄 = [누가 · 무엇 · 언제 — 어르신 말씀] + 굵게 [할 일·여쭐 말] (가이드라인 3-1, 12/15 UX 검토)
 export const TODO_WAITING = "아직 답이 없어요";
 export const TODO_WAITING_DO = "→ 기다리기. 다시 여쭤도 답이 없으면 전화";
@@ -733,6 +822,7 @@ export function pushOffTodo(why: "denied" | "unsupported" | "gone") {
 }
 // 어르신 상세의 휴대폰 칸 알림 상태 ('오늘'과 같은 낱말, '꺼짐'은 쓰지 않음, 12/24 UX 검토)
 export const DEVICE_PUSH_STATUS = {
+  consent: "'네, 괜찮아요'를 누르시기를 기다리는 중",
   on: "알림 켜짐",
   denied: "알림 안 닿음 · 휴대폰에서 알림을 차단해 두셨어요",
   unsupported: "알림 안 닿음 · 이 휴대폰 화면에서는 알림을 켤 수 없어요",
@@ -742,11 +832,13 @@ export const DEVICE_PUSH_STATUS = {
 export const TODO_PUSH_OFF_BLOCKED =
   "→ 전화로 함께 휴대폰 설정에서 알림 허용하기 (어려우시면 찾아뵐 때)";
 // 보낸 날 안 닿았을 때: 물을 것과 고칠 것을 한 줄에 (G12)
-export function todoNotDelivered(itemNames: string[], blocked: boolean) {
+// notStarted: 아직 연결 전이면 열어 볼 화면이 없으니 여쭙기만 (D40)
+export function todoNotDelivered(itemNames: string[], blocked: boolean, notStarted = false) {
   const ask =
     itemNames.length > 0
       ? `"${itemNames.join("·")} 잘 나갔는지"`
       : '"잘 나갔는지"';
+  if (notStarted) return `→ 전화로 여쭙기: ${ask}`;
   return blocked
     ? `→ 전화로 여쭙기: ${ask} + 휴대폰 설정에서 알림 허용하기`
     : `→ 전화로 여쭙기: ${ask} + "화면 한 번 열어 봐 주세요"`;
@@ -809,6 +901,9 @@ export function monthEndTodo(answer: "came" | "unknown") {
       };
 }
 export const MONTH_END_NOT_BILL = "아니었어요 (고지서·미납 연락 아님)";
+// 고를 항목을 못 불러오면 [아니었어요]도 감춘다: 고를 것이 없어 보여 잘못 닫지 않게 (12/29 UX 검토)
+export const MONTH_END_ITEMS_FAILED =
+  "항목을 불러오지 못했어요. 다시 불러온 뒤 골라 주세요.";
 export const MONTH_END_PICK_FAILED =
   "고르지 못했어요. 새로고침한 뒤 다시 눌러 주세요.";
 // 고른 회차 줄 끝에 (★★·★를 말로, 미납이라 단정하지 않음 3-6)
@@ -894,9 +989,19 @@ export const DELETE_CANCEL = "취소";
 export const DELETE_CONFIRM = "전부 지우기";
 export const DELETE_WORKING = "지우는 중…";
 export const DELETE_NAME_MISMATCH =
-  "써 주신 이름이 달라요. 부르는 이름을 그대로 써 주세요.";
+  "써 주신 이름이 달라요. 성함을 그대로 써 주세요.";
 export const DELETE_FAILED = "지우지 못했어요. 잠시 뒤에 다시 시도해 주세요.";
 // 어르신 목록 (12/23): 새 어르신 등록은 접어 둔다
+// 등록할 때 고르는 사이 (D40). 가족이면 처음 연결한 뒤 "같이 봐요"에 괜찮다고 하셔야 물음이 간다.
+export const RELATION_LABEL = "안부를 여쭐 분과 어떤 사이인가요?";
+export const RELATION_NEEDED = "어떤 사이인지 골라 주세요.";
+export const RELATION_FIXED = "등록한 뒤에는 바꿀 수 없어요.";
+export const RELATION_FAMILY = "가족이에요";
+export const RELATION_OTHER = "가족이 아니에요";
+export const FAMILY_NAME_HINT =
+  "그분 휴대폰에 '수진이도 같이 봐요'처럼 보여요. 성 없이 넣어 주세요.";
+export const FAMILY_NAME_NEEDED =
+  "내 이름을 넣어 주세요. 누가 같이 보는지 그분께 알려 드려요.";
 export const NEW_ELDER_TITLE = "새 어르신 등록 ▾";
 export const DELETED_DONE = "한 분의 기록을 지웠어요";
 

@@ -6,10 +6,12 @@ import { ConnectForm } from "./connect-form";
 import { PushSetup } from "./push-setup";
 import { StopSection } from "./stop-section";
 import { HelpButton } from "./help-button";
+import { ReloadButton } from "./reload-button";
 import { FamilyConsent } from "./family-consent";
 import {
   accountTitle,
   ELDER_LOADING,
+  ELDER_SCREEN_FAILED,
   ELDER_TRY_LATER,
   elderConnected,
   elderHello,
@@ -22,13 +24,14 @@ import {
   monthSenderCheck,
   monthStatusText,
   nextToGoLine,
+  NOTICES_FAILED,
   PAUSED_NOTE,
   stoppedNote,
   type Sender,
 } from "@/lib/messages";
 import { todayKst } from "@/lib/dates";
 import { groupLetters, type Letter } from "@/lib/letters";
-import { nextAskAfterUnpaid } from "@/lib/schedule";
+import { inMonthAskDays, nextAskAfterUnpaid } from "@/lib/schedule";
 import { ELDER_NOTE } from "@/components/elder-ui";
 import { buildMonthSummary, type MonthData, type MonthSummary } from "@/lib/month-summary";
 import { GUARDIAN_NO_REPLY_KIND, GUARDIAN_STOPPED_KIND } from "@/lib/guardian-notice";
@@ -98,9 +101,15 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
       console.error("elder_me failed", error.code, error.message);
       return (
         <Page>
-          <p role="alert" className="text-2xl font-medium">
-            {ELDER_TRY_LATER}
-          </p>
+          <div role="alert" className="text-2xl font-medium">
+            <p>{ELDER_SCREEN_FAILED}</p>
+            <p>{ELDER_TRY_LATER}</p>
+          </div>
+          <ReloadButton />
+          {/* 화면을 못 불러와도 도움을 청하실 길은 남긴다 (4-1 안전 먼저, 12/29) */}
+          <div className="mt-10">
+            <HelpButton sender={sender} />
+          </div>
         </Page>
       );
     }
@@ -139,12 +148,20 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
   // 정해 두신 지정인께 연락드린 일 (S14·S15·S17, 몰래 알리지 않기 D13). 기기 열쇠가 맞을 때만.
   const [
     ,
-    { data: noticeRows },
+    { data: noticeRows, error: noticeError },
     { data: rows, error: todayError },
     { data: senderSuspended },
-    { data: monthRows },
+    { data: monthRows, error: monthAskError },
     { data: monthData, error: monthError },
   ] = results!;
+  // 못 불러온 것을 '없음'으로 보이지 않는다 (12/29). 원인은 서버 기록에서 찾는다.
+  for (const [fn, e] of [
+    ["elder_notices", noticeError],
+    ["elder_today", todayError],
+    ["elder_month_check", monthAskError],
+  ] as const) {
+    if (e) console.error(`${fn} failed`, e.code, e.message);
+  }
   const noticeList = (noticeRows ?? []) as {
     guardian_name: string;
     kind: string;
@@ -186,6 +203,7 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
             : guardianNotifiedNote(n.guardian_name),
         ),
     ),
+    ...(noticeError ? [NOTICES_FAILED] : []),
   ];
 
   // 아예 멈추셨으면 안내만 (S14). 물음·버튼은 보이지 않는다. 다시 시작은 발신인이 한다.
@@ -201,6 +219,7 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
             {guardianStopNotifiedNote(stopNotified)}
           </p>
         )}
+        {noticeError && <p className={ELDER_NOTE}>{NOTICES_FAILED}</p>}
         {/* 멈추셔도 도움 요청은 하실 수 있게 둔다 (S15, 안전) [가정] */}
         <HelpButton sender={sender} />
       </Page>
@@ -271,7 +290,8 @@ async function ElderContent({ justConnected }: { justConnected: boolean }) {
       nextLine={summary?.next ? nextToGoLine(summary.next.d0) : null}
       sender={sender}
       skipReason={sender.family}
-      failed={!!todayError}
+      // 마지막 날 물음은 답하실 수 있는 날에만 실패를 알린다 (다른 날에는 원래 없다)
+      failed={!suspended && (!!todayError || (!!monthAskError && inMonthAskDays(today)))}
       notes={paused && letters.length > 0 ? [PAUSED_NOTE, ...homeNotices] : homeNotices}
       dayNotes={notices}
       help={<HelpButton sender={sender} />}

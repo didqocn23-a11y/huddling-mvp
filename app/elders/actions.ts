@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { readFormValues, requireUser, updateOwned } from "@/lib/action-helpers";
 import {
@@ -9,11 +10,14 @@ import {
   isElderRowKey,
   maskPhone,
   parseElderForm,
+  parseRelation,
   type ElderFormValues,
   type ElderRowKey,
 } from "@/lib/elders";
 import {
   ELDER_NOT_VISIBLE,
+  FAMILY_NAME_NEEDED,
+  RELATION_NEEDED,
   RESUMED,
   ROW_SAVE_FAILED,
   rowSavedText,
@@ -39,25 +43,36 @@ export async function createElder(
     return { status: "error", message: parsed.message, values: parsed.values };
   }
 
+  const values = readFormValues(formData);
+  const family = parseRelation(values.relation);
+  if (family === null) return { status: "error", message: RELATION_NEEDED, values };
+  // 가족이면 누가 같이 보는지 그분이 아셔야 한다 (D13·D35)
+  if (family && !parsed.input.sender_label) {
+    return { status: "error", message: FAMILY_NAME_NEEDED, values };
+  }
+
   const supabase = await createClient();
-  const { error } = await supabase
+  const { data: created, error } = await supabase
     .from("elders")
-    .insert({ ...parsed.input, operator_id: access.user.id });
+    .insert({
+      ...parsed.input,
+      family,
+      family_title: family ? parsed.input.family_title : null,
+      operator_id: access.user.id,
+    })
+    .select("id")
+    .single();
 
   if (error) {
     return {
       status: "error",
       message: "등록하지 못했어요. 잠시 뒤에 다시 시도해 주세요.",
-      values: readFormValues(formData),
+      values,
     };
   }
 
-  // 목록에 새 어르신이 바로 보이도록 지금 화면을 새로 그린다.
-  refresh();
-  return {
-    status: "saved",
-    message: `${parsed.input.call_name}님을 등록했어요.`,
-  };
+  // 바로 그분 화면으로: 맨 위에 다음에 할 일 한 가지가 보인다 (D40)
+  redirect(`/elders/${created.id}`);
 }
 
 export type RowSaveResult =
@@ -82,7 +97,7 @@ export async function updateElderRow(
   const { data: elder, error: readError } = await supabase
     .from("elders")
     .select(
-      "call_name, sender_label, family_title, phone, contact_time, first_notice_days, notify_on_stop, age_band, lives_alone, vision_hearing",
+      "call_name, sender_label, family, family_title, phone, contact_time, first_notice_days, notify_on_stop, age_band, lives_alone, vision_hearing",
     )
     .eq("id", elderId)
     .maybeSingle();
@@ -110,6 +125,10 @@ export async function updateElderRow(
   // 전화번호 줄에서는 빈칸을 그냥 두지 않는다
   const parsed = parseElderForm(form, { phoneOptional: row !== "phone" });
   if (!parsed.ok) return { status: "error", message: parsed.message };
+
+  if (elder.family && row === "sender_label" && !parsed.input.sender_label) {
+    return { status: "error", message: FAMILY_NAME_NEEDED };
+  }
 
   const input = parsed.input as Record<string, unknown>;
   const changes = Object.fromEntries(

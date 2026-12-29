@@ -1,10 +1,9 @@
 import "server-only";
 import { createClient, getCurrentUser } from "./supabase/server";
 import { isUuid } from "./form";
+import { LOGIN_AGAIN } from "./messages";
 
 export { isUuid, readFormValues, withCode } from "./form";
-
-export const LOGIN_AGAIN = "다시 로그인해 주세요.";
 
 // 서버 함수 앞머리: 로그인 확인 + ID 모양 확인.
 // 서버 함수는 화면 밖에서도 불릴 수 있으니, 화면에서 확인했어도 여기서 다시 확인한다.

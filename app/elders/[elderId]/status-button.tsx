@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useFormAction } from "@/lib/use-form-action";
 import { resumeElder, stopElder, type ResumeState } from "../actions";
 import { Button, ErrorText, SavedText } from "@/components/ui";
 import {
@@ -21,8 +21,8 @@ export function StatusButton({
   elderId: string;
   active: boolean;
 }) {
-  const [state, formAction, pending] = useActionState(
-    () => (active ? stopElder(elderId) : resumeElder(elderId)),
+  const [state, formAction, pending] = useFormAction(
+    async () => (active ? stopElder(elderId) : resumeElder(elderId)),
     initialState,
   );
 

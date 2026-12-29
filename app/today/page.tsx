@@ -5,11 +5,12 @@ import { createClient, requirePageUser } from "@/lib/supabase/server";
 import { formatMonthDay, todayKst } from "@/lib/dates";
 import { ASK_KINDS, buildAskD1Previews, isAskKind } from "@/lib/outgoing";
 import { lastGreetingByElder } from "@/lib/ask-messages";
-import { METRICS_TITLE, NO_REPLY_YET, replyLabel } from "@/lib/messages";
+import { METRICS_TITLE, NO_REPLY_YET, PUSH_OFF_LABEL, replyLabel, SETUP_LABEL } from "@/lib/messages";
 import { addDays, isValidDate, statusOn, weekday } from "@/lib/schedule";
 import { signOut } from "../login/actions";
 import { WeekList } from "./week-list";
-import { pushOffElders } from "@/lib/push-health";
+import { pushOffElders, senderPushReady } from "@/lib/push-health";
+import { loadSetupSteps } from "@/lib/setup-steps";
 import { TodoNow } from "./todo";
 import { SenderPushSetup } from "./sender-push-setup";
 import { Button, ErrorText } from "@/components/ui";
@@ -46,7 +47,9 @@ export default function TodayPage({ searchParams }: PageProps<"/today">) {
           <TodoNow />
         </Suspense>
       </div>
-      <SenderPushSetup />
+      <Suspense fallback={null}>
+        <PushSetupSlot />
+      </Suspense>
       <div className="order-4 border-t border-gray-300 pt-4">
         <Suspense fallback={<p>불러오는 중…</p>}>
           {searchParams.then(({ date }) => (
@@ -61,6 +64,12 @@ export default function TodayPage({ searchParams }: PageProps<"/today">) {
       </div>
     </main>
   );
+}
+
+// 알림을 받을 곳이 하나도 없으면 '지금 할 일'이 대신 보여 준다 (todo.tsx). 같은 칸이 두 번 나오지 않게.
+async function PushSetupSlot() {
+  await requirePageUser();
+  return (await senderPushReady(await createClient())) ? <SenderPushSetup /> : null;
 }
 
 async function SignedInBar() {
@@ -107,7 +116,7 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
     await Promise.all([
       supabase
         .from("elders")
-        .select("id, call_name, contact_time, status, paused_month"),
+        .select("id, call_name, contact_time, status, paused_month, family, family_ok_at"),
       supabase
         .from("items")
         .select(
@@ -200,8 +209,15 @@ async function Outgoing({ date: rawDate }: { date?: string }) {
   );
   const activeElderIds = new Set(activeElders.map((e) => e.id));
   // 알림 길이 끊긴 분 (G7). 못 불러와도 목록은 보여 준다.
-  const pushOff = await pushOffElders(supabase, [...activeElderIds]);
-  const offElders = new Set(pushOff.data.keys());
+  // 아직 시작 전인 분 (D40)도 표시한다: 알림이 안 가는데 가는 것처럼 보이지 않게.
+  const [pushOff, setup] = await Promise.all([
+    pushOffElders(supabase, [...activeElderIds]),
+    loadSetupSteps(supabase, activeElders),
+  ]);
+  const offElders = new Map<string, string>([
+    ...[...pushOff.data.keys()].map((id) => [id, PUSH_OFF_LABEL] as const),
+    ...[...setup.data.keys()].map((id) => [id, SETUP_LABEL] as const),
+  ]);
   const activeItems = (items.data ?? []).filter((i) =>
     activeElderIds.has(i.elder_id),
   );

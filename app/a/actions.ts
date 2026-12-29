@@ -29,7 +29,7 @@ import {
 
 export type ConnectState =
   | { status: "idle" }
-  | { status: "error"; message: string };
+  | { status: "error"; message: string; values?: { code?: string } };
 
 // 어르신이 연결 코드 6자리를 넣으면 이 기기를 그분 것으로 연결한다 (로그인 없음).
 export async function connectWithCode(
@@ -222,19 +222,32 @@ export async function stopAlerts(mode: "month" | "all"): Promise<StopResult> {
   return { status: "error", message: PRESS_AGAIN };
 }
 
+export type HelpResult =
+  | { status: "ok"; reached: boolean } // reached: 발신인 휴대폰에 알림이 나갔는가
+  | { status: "error"; message: string };
+
+const HELP_WAIT_MS = 3000; // 알림이 나갔는지 기다리는 가장 긴 시간 [가정]
+
 // 어르신이 "도와주세요"를 누르신다 (S15, decisions D13). 발신인 '지금 할 일' 맨 위에 뜨고,
-// 새 요청이면 발신인 휴대폰에도 알림을 보낸다 (B 묶음). 이미 열린 요청이면('already') 다시 보내지 않는다.
-// 알림이 실패해도 요청은 저장되어 있으니 어르신께는 '알렸어요'로 보인다.
-export async function askHelp(): Promise<StopResult> {
+// 발신인 휴대폰에도 알림을 보낸다 (B 묶음).
+// 알림이 나간 것을 확인했을 때만 '알렸어요'라고 한다. 발신인이 알림을 안 켰거나 끊겼으면
+// 직접 전화하시라고 말씀드린다 (12/29 UX 검토, 거짓 안심 금지). 요청은 어느 쪽이든 저장되어 있다.
+// 이미 열린 요청('already')이어도 다시 보낸다: 앞의 알림이 실패했을 수 있고, 다시 누르신 것은 급하시다는 뜻이다.
+export async function askHelp(): Promise<HelpResult> {
   const result = await callElderRpc("elder_help", {});
   if (result.status === "error") return result;
-  if (result.data === "ok") {
-    // 요청은 이미 저장됐다. 발신인 알림은 답을 돌려준 뒤에 보내서 "알렸어요"가 바로 뜨게 한다 (12/23 데이터 길 점검)
-    const deviceHash = result.deviceHash;
-    after(() => notifySenderOfHelp(deviceHash).catch(() => {}));
-    return { status: "ok" };
+  if (result.data === "ok" || result.data === "already") {
+    const sending = notifySenderOfHelp(result.deviceHash).catch((thrown) => {
+      console.error("help push failed", thrown);
+      return false;
+    });
+    after(() => sending.then(() => {})); // 3초를 넘겨도 보내기는 끝까지 한다
+    const reached = await Promise.race([
+      sending,
+      new Promise<boolean>((ok) => setTimeout(() => ok(false), HELP_WAIT_MS)),
+    ]);
+    return { status: "ok", reached };
   }
-  if (result.data === "already") return { status: "ok" };
   return { status: "error", message: ELDER_NOT_CONNECTED };
 }
 

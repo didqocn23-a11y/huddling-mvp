@@ -153,6 +153,10 @@ export function lastDayOfMonth(date: string) {
 export function isLastDayOfMonth(date: string) {
   return lastDayOfMonth(date) === date;
 }
+// 마지막 날 물음에 답하실 수 있는 날: 마지막 날부터 3일 뒤까지 (DB elder_month_check와 같게)
+export function inMonthAskDays(today: string) {
+  return isLastDayOfMonth(today) || Number(today.slice(8, 10)) <= 3;
+}
 
 // '안 나갔어요' 뒤에 다시 여쭐 날 (S19, 12/23 UX 검토): 3일째 → 14일째 → 그달 마지막 날 물음 중
 // 내일 이후로 가장 가까운 날. 마지막 날이 오늘이면 다음 달 마지막 날.

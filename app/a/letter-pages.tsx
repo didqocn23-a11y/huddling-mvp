@@ -213,7 +213,7 @@ function MoneyPage({
 }) {
   if (answer) {
     // 다시 여쭐 날이 있으면 '다 하셨어요'는 빼고 짧게
-    const lines = answer.note ? [answer.note, ...closing.slice(1)] : closing;
+    const lines = answer.note ? [answer.note, ...closing.slice(1)] : closing.filter(Boolean);
     return (
       <>
         <Name head={head}>{q.name}</Name>

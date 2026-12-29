@@ -38,6 +38,7 @@ import {
   LETTERS_DONE,
   LETTERS_DONE_FOR_NOW,
   LETTERS_FAILED,
+  LETTERS_MAYBE_MORE,
   LETTERS_MORE,
   LETTERS_NONE,
   letterAskAgain,
@@ -128,7 +129,7 @@ export function Mailbox({
   nextLine: string | null; // 다 답하신 뒤에 보일 다음 나갈 돈
   sender: Sender;
   skipReason: boolean; // 가족 모드: 까닭을 묻지 않는다 (D35 2단계)
-  failed: boolean;
+  failed: boolean; // 편지를 못 불러온 것이 있다. 불러온 편지는 먼저 답하시게 한다
   notes: string[]; // 지정인께 연락드린 일, 이번 달 쉼 (돈 이름 없이)
   dayNotes: string[]; // 같은 일을 무슨 돈인지까지. '돈 나가는 날'에만 보인다
   help: ReactNode;
@@ -507,7 +508,8 @@ export function Mailbox({
           current={view.q}
           answers={answers}
           reasonFor={reasonFor}
-          closing={allLeft.length === 0 ? [LETTERS_DONE, LETTER_CAN_CLOSE] : []}
+          // 못 불러온 편지가 있으면 '다 하셨어요'라고 하지 않는다 (거짓 안심 금지, 12/29 UX 검토)
+          closing={allLeft.length === 0 ? [failed ? "" : LETTERS_DONE, LETTER_CAN_CLOSE] : []}
           showClose={!(answers[view.q] && allLeft.length === 0)}
           onPage={(q) => {
             if (busy || pressed) return;
@@ -542,13 +544,17 @@ export function Mailbox({
     );
   } else {
     const [first, ...behind] = openLetters;
-    const headline = failed
-      ? LETTERS_FAILED
+    const answeredToday = now.length > 0 || dealt.dealt.count > 0;
+    const nothingToShow = failed && !first && later.length === 0;
+    const headline = nothingToShow
+      ? answeredToday
+        ? LETTERS_MAYBE_MORE
+        : LETTERS_FAILED
       : first
         ? lettersHeadline(openLetters.length, now.length)
         : later.length > 0
           ? LETTERS_DONE_FOR_NOW
-          : now.length > 0 || dealt.dealt.count > 0
+          : answeredToday
             ? LETTERS_DONE
             : LETTERS_NONE;
     const face = first && envelopeFace(first, false);
@@ -582,7 +588,7 @@ export function Mailbox({
       </>
     );
     const openFirst = () => first && openLetter(leftIn(first)[0]);
-    const doneLines = now.length > 0 || dealt.dealt.count > 0 ? (nextLine ? [nextLine] : []) : restLines;
+    const doneLines = answeredToday ? (nextLine ? [nextLine] : []) : restLines;
     body = (
       <>
         {greeting && (
@@ -593,7 +599,7 @@ export function Mailbox({
         <h1 className="el-title" data-head tabIndex={-1} data-testid="mailbox-headline">
           {headline}
         </h1>
-        {!failed &&
+        {!nothingToShow &&
           (face ? (
             <button type="button" className={`el-box ${face.tone}`} aria-label={LETTER_OPEN} onClick={openFirst}>
               {picture}
@@ -602,7 +608,7 @@ export function Mailbox({
             <div className="el-box">{picture}</div>
           ))}
         <div className="el-act">
-          {failed ? (
+          {nothingToShow ? (
             <>
               <p role="alert">{ELDER_TRY_LATER}</p>
               <button type="button" className={ELDER_MAIN} onClick={() => window.location.reload()}>

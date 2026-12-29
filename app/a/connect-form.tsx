@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useFormAction } from "@/lib/use-form-action";
 import {
   CONNECT_BUTTON,
   CONNECT_LABEL,
@@ -15,7 +15,7 @@ const initialState: ConnectState = { status: "idle" };
 
 // 어르신이 연결 코드 6자리를 넣는 칸 (글씨·칸·버튼을 크게)
 export function ConnectForm() {
-  const [state, formAction, pending] = useActionState(
+  const [state, formAction, pending] = useFormAction(
     connectWithCode,
     initialState,
   );
@@ -37,6 +37,8 @@ export function ConnectForm() {
         autoComplete="one-time-code"
         maxLength={7}
         placeholder="000000"
+        // 인터넷이 끊겨 못 보냈을 때만 적으신 숫자를 남긴다 (틀린 코드는 비운다)
+        defaultValue={state.status === "error" ? (state.values?.code ?? "") : ""}
         className="rounded-xl border-2 border-current px-4 py-4 text-center text-4xl tracking-[0.4em]"
       />
       {state.status === "error" && (

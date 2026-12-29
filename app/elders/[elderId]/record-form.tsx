@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { keepInputs, useFormAction } from "@/lib/use-form-action";
+import { useState } from "react";
 import { recordAnswer, type RecordState } from "./answer-actions";
 import {
   Button,
@@ -37,7 +38,7 @@ export function RecordForm({
   hasAnswer: boolean;
 }) {
   const [kind, setKind] = useState<string>("");
-  const [state, formAction, pending] = useActionState(
+  const [state, formAction, pending] = useFormAction(
     recordAnswer.bind(null, occurrenceId),
     initialState,
   );
@@ -67,6 +68,7 @@ export function RecordForm({
   return (
     <form
       action={formAction}
+      onReset={keepInputs}
       className="flex flex-col gap-3 rounded bg-gray-50 p-3"
       data-testid="record-form"
     >

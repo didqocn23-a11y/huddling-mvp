@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { LOGIN_AGAIN, LOGIN_BUTTON } from "@/lib/messages";
 
 // 발신인 화면에서 여러 번 쓰는 화면 조각. 모양(Tailwind 글자)은 여기 한 곳에서 바꾼다.
 // 어르신 화면(/a)은 글씨·버튼이 훨씬 커서 따로 둔다.
@@ -7,10 +8,16 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 export const INPUT_CLASS = "min-h-11 rounded-[10px] border border-gray-400 px-3 py-2 focus:border-ink";
 
 // 오류 안내 (색 없이 보통 글씨, 흑백 원칙). small이면 작은 글씨.
+// 로그인이 풀렸다는 안내에는 할 일인 [로그인하기]를 함께 둔다 (12/29).
 export function ErrorText({ children, small }: { children: ReactNode; small?: boolean }) {
   return (
     <p role="alert" className={small ? "text-sm" : ""}>
       {children}
+      {children === LOGIN_AGAIN && (
+        <a href="/login" className={`${LINK_BUTTON_CLASS} mt-2 flex w-fit`}>
+          {LOGIN_BUTTON}
+        </a>
+      )}
     </p>
   );
 }
@@ -45,6 +52,10 @@ const BUTTON_CLASS = {
   // 로그아웃·고치기 같은 보조 버튼 (먹 테두리)
   secondary: `inline-flex min-h-11 items-center justify-center rounded-[10px] border border-ink bg-white px-4 py-2 disabled:opacity-50 ${PRESS_CLASS}`,
 } as const;
+
+// 버튼처럼 보이는 링크 (전화하기, 로그인하기)
+export const LINK_BUTTON_CLASS = BUTTON_CLASS.secondary;
+export const LINK_MAIN_CLASS = BUTTON_CLASS.primary;
 
 export function Button({
   variant = "primary",

@@ -9,8 +9,12 @@ import { ErrorText } from "@/components/ui";
 import { withCode } from "@/lib/form";
 import { formatDateTimeKst } from "@/lib/dates";
 import {
+  CONNECT_ADD_HOME,
+  CONNECT_AFTER,
+  CONNECT_AFTER_FAMILY,
   CONNECT_ALLOW_TOGETHER,
   CONNECT_ANOTHER,
+  CONNECT_IPHONE,
   DEVICE_PUSH_STATUS,
 } from "@/lib/messages";
 
@@ -25,7 +29,15 @@ async function getOrigin() {
 }
 
 // 어르신 한 분의 '어르신 휴대폰 연결' 칸 (S9)
-export async function ConnectSection({ elderId }: { elderId: string }) {
+export async function ConnectSection({
+  elderId,
+  family,
+  waitingConsent,
+}: {
+  elderId: string;
+  family: boolean;
+  waitingConsent: boolean; // 가족 모드에서 아직 괜찮다고 안 하심 (D40)
+}) {
   // 내 어르신 것만 보인다. 걸러 내는 일은 DB 권한(RLS)이 한다.
   const supabase = await createClient();
   const nowIso = new Date().toISOString();
@@ -56,6 +68,7 @@ export async function ConnectSection({ elderId }: { elderId: string }) {
 
   // 기기마다 알림 상태. '오늘'(lib/push-health.ts)과 같은 순서: 닿음 → 차단 → 못 켬 → 안 닿음 → 안 켬 (12/24 UX 검토)
   function pushStatus(device: { id: string; push_off: string | null }) {
+    if (waitingConsent) return "consent" as const;
     const mine = (subs ?? []).filter((s) => s.device_id === device.id);
     if (mine.some((s) => !s.failed_at)) return "on" as const;
     if (device.push_off === "denied") return "denied" as const;
@@ -72,13 +85,15 @@ export async function ConnectSection({ elderId }: { elderId: string }) {
   const codePart = (
     <>
       <p className="text-sm text-gray-600">
-        처음 만날 때 어르신 휴대폰 크롬에서{" "}
+        {family ? "함께 계실 때 그분" : "처음 만날 때 어르신"} 휴대폰 크롬에서{" "}
         <span data-testid="elder-app-url" className="font-mono">
           {appUrl}
         </span>{" "}
-        주소를 열고, 아래 코드 6자리를 함께 넣어 주세요. 연결되면 크롬
-        메뉴(⋮)에서 &lsquo;홈 화면에 추가&rsquo;를 하고, 어르신 화면의
-        &lsquo;알림 받기&rsquo;를 눌러 허용해 주세요.
+        주소를 열고, 아래 코드 6자리를 함께 넣어 주세요. {CONNECT_ADD_HOME}
+      </p>
+      <p className="text-sm text-gray-600">{CONNECT_IPHONE}</p>
+      <p className="text-sm font-medium">
+        {family ? CONNECT_AFTER_FAMILY : CONNECT_AFTER}
       </p>
       <p className="text-sm font-medium">{CONNECT_ALLOW_TOGETHER}</p>
       {code && (
@@ -100,7 +115,7 @@ export async function ConnectSection({ elderId }: { elderId: string }) {
 
   if (codeError || deviceError || subError) {
     return (
-      <section className="flex flex-col gap-3">
+      <section id="connect" className="flex flex-col gap-3">
         <h2 className="font-bold">어르신 휴대폰 연결</h2>
         <ErrorText>
           {withCode(
@@ -113,7 +128,7 @@ export async function ConnectSection({ elderId }: { elderId: string }) {
   }
 
   return (
-    <section className="flex flex-col gap-3">
+    <section id="connect" className="flex flex-col gap-3">
       <h2 className="font-bold">어르신 휴대폰 연결</h2>
       {!hasDevice && codePart}
 

@@ -9,6 +9,9 @@ import { GuardiansSection } from "./guardians";
 import { PushOffWarning } from "./push-off-warning";
 import { ConnectSection } from "./connect";
 import { AnswersSection } from "./answers";
+import { SETUP_LABEL } from "@/lib/messages";
+import { loadSetupSteps } from "@/lib/setup-steps";
+import { SetupNote } from "./setup-note";
 import { StatusButton } from "./status-button";
 import { DeleteElder } from "./delete-elder";
 import { todayKst } from "@/lib/dates";
@@ -42,7 +45,7 @@ async function ElderDetail({ elderId }: { elderId: string }) {
     supabase
       .from("elders")
       .select(
-        "id, call_name, sender_label, family, family_title, paused_month, stopped_at, phone, contact_time, first_notice_days, notify_on_stop, status, age_band, lives_alone, vision_hearing, hide_item_name, sample_consent_date",
+        "id, call_name, sender_label, family, family_title, family_ok_at, paused_month, stopped_at, phone, contact_time, first_notice_days, notify_on_stop, status, age_band, lives_alone, vision_hearing, hide_item_name, sample_consent_date",
       )
       .eq("id", elderId)
       .maybeSingle(),
@@ -63,6 +66,7 @@ async function ElderDetail({ elderId }: { elderId: string }) {
 
   const contactTime = String(elder.contact_time).slice(0, 5);
   const status = statusOn(elder, todayKst());
+  const setupStep = (await loadSetupSteps(supabase, [elder])).data.get(elder.id);
   const ageLabel =
     AGE_BANDS.find((band) => band.value === elder.age_band)?.label ?? "모름";
   const marks = [
@@ -73,7 +77,10 @@ async function ElderDetail({ elderId }: { elderId: string }) {
   return (
     <>
       <h1 className="text-xl font-bold">{elder.call_name} 님</h1>
-      {status === "active" && <PushOffWarning elderId={elder.id} />}
+      {/* 시작 전이면 다음에 할 일 한 가지, 시작한 뒤면 알림이 끊겼을 때만 (D40) */}
+      {status === "active" && (
+        setupStep ? <SetupNote step={setupStep} /> : <PushOffWarning elderId={elder.id} />
+      )}
       <ElderRows
         elderId={elder.id}
         values={{
@@ -101,7 +108,7 @@ async function ElderDetail({ elderId }: { elderId: string }) {
         family={elder.family === true}
         statusCell={
           <span className="flex flex-wrap items-center gap-2">
-            {STATUS_LABELS[status] ?? status}
+            {status === "active" && setupStep ? SETUP_LABEL : (STATUS_LABELS[status] ?? status)}
             {/* 진행 중이면 멈추기, 쉼·멈춤이면 다시 시작: 한 줄에 버튼 하나 (D12, 12/24) */}
             <StatusButton elderId={elder.id} active={status === "active"} />
           </span>
@@ -114,7 +121,11 @@ async function ElderDetail({ elderId }: { elderId: string }) {
 
       <GuardiansSection elder={elder} />
 
-      <ConnectSection elderId={elder.id} />
+      <ConnectSection
+        elderId={elder.id}
+        family={elder.family === true}
+        waitingConsent={elder.family === true && !elder.family_ok_at}
+      />
 
       {/* 무거운 버튼은 멀리: 맨 아래 따로 (S22, 가이드라인 2-5) */}
       <DeleteElder elderId={elder.id} callName={elder.call_name} />

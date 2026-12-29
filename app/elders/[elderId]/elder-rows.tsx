@@ -132,7 +132,8 @@ export function ElderRows({
       ).map(row)}
       <dt className="py-1 text-gray-600">상태</dt>
       <dd className="py-1">{statusCell}</dd>
-      {row("marks")}
+      {/* 실험 표시는 가족에게 필요 없다 (D40) */}
+      {!family && row("marks")}
     </dl>
   );
 }

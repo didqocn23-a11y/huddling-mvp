@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
-import { Button, PRESS_CLASS } from "@/components/ui";
+import { useState } from "react";
+import { useTouch } from "@/lib/use-touch";
+import { Button, LINK_BUTTON_CLASS, LINK_MAIN_CLASS } from "@/components/ui";
 import {
   SMS_COPIED,
   SMS_COPY,
@@ -23,21 +24,6 @@ export type SmsGuardian = {
   undoable: boolean; // 오늘 적은 것만 되돌린다
 };
 
-// 손가락으로 누르는 화면(휴대폰)인가 [가정: 실제 기기로 확인 필요].
-// 서버에서는 알 수 없어 null: 알기 전에는 버튼을 감춰 잘못 누르지 않게 한다 (12/23 개발자 검토).
-const TOUCH_QUERY = "(pointer: coarse)";
-function subscribe(onChange: () => void) {
-  const media = window.matchMedia(TOUCH_QUERY);
-  media.addEventListener("change", onChange);
-  return () => media.removeEventListener("change", onChange);
-}
-const useTouch = () =>
-  useSyncExternalStore(
-    subscribe,
-    (): boolean | null => window.matchMedia(TOUCH_QUERY).matches,
-    () => null,
-  );
-
 // 지정인 한 분 줄 (지정인 칸·도와주세요 칸이 같이 쓴다, 12/23 사용자·UX 검토)
 // - 휴대폰: [문자 보내기] 한 번 = 문자 앱 열기 + '보냄'으로 적기
 // - 컴퓨터: [문안 복사](번호와 문안) → 휴대폰으로 보낸 뒤 [보냈다고 적기]
@@ -46,15 +32,18 @@ export function SmsRow({
   guardian: g,
   smsText,
   busy,
+  quiet,
   onMark,
   onUndo,
 }: {
   guardian: SmsGuardian;
   smsText: string;
   busy: boolean;
+  quiet?: boolean; // 도와주세요 칸: [전화하기]가 먼저 보이게 문자 버튼은 테두리만 (12/29 UX 검토)
   onMark: () => void;
   onUndo: (messageId: string) => void;
 }) {
+  // 알기 전(null)에는 버튼을 감춰 잘못 누르지 않게 한다 (12/23 개발자 검토)
   const touch = useTouch();
   const [copied, setCopied] = useState<"done" | "failed" | null>(null);
 
@@ -95,13 +84,13 @@ export function SmsRow({
             if (!busy) onMark();
           }}
           aria-disabled={busy}
-          className={`inline-flex min-h-11 items-center rounded-[10px] bg-ink px-4 py-2 text-white ${PRESS_CLASS} ${busy ? "opacity-50" : ""}`}
+          className={`${quiet ? LINK_BUTTON_CLASS : LINK_MAIN_CLASS} ${busy ? "opacity-50" : ""}`}
         >
           {busy ? SMS_MARKING : SMS_OPEN}
         </a>
       ) : (
         <>
-          <Button type="button" onClick={copy}>
+          <Button variant={quiet ? "secondary" : "primary"} type="button" onClick={copy}>
             {SMS_COPY}
           </Button>
           <Button variant="secondary" type="button" disabled={busy} onClick={onMark}>
