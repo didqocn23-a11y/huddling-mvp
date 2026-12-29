@@ -33,7 +33,7 @@ function Actions() {
           함께 써 보기 신청
         </a>
       ) : (
-        <p className="text-base">2027년 1월부터 복지관과 함께 시험하고 있어요.</p>
+        <p className="text-base">아직 가입할 수 없어요. 먼저 몇 가족과 써 보며 확인할 거예요.</p>
       )}
       <Link href="/today" className="py-2 text-base underline underline-offset-4">
         이미 계정이 있어요 · 로그인
