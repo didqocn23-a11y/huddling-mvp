@@ -19,7 +19,7 @@ export async function ItemsSection({ elderId }: { elderId: string }) {
     .order("created_at", { ascending: true });
 
   return (
-    <section className="flex flex-col gap-3">
+    <section id="items" className="flex flex-col gap-3">
       <h2 className="font-bold">꼬박꼬박 나가는 돈</h2>
 
       {error ? (

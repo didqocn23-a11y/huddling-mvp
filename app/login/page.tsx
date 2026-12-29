@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { LoginForm } from "./login-form";
 import { BrandMark } from "@/components/brand";
+import { LOGIN_INTRO } from "@/lib/messages";
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
@@ -8,7 +9,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
       <BrandMark size={36} />
       <h1 className="text-xl font-bold">로그인</h1>
       <p className="text-sm text-ink-sub">
-        이메일을 넣으면 로그인 링크를 메일로 보내 드려요.
+        {LOGIN_INTRO}
       </p>
       <Suspense fallback={<p>불러오는 중…</p>}>
         <LoginFormWithError searchParams={searchParams} />

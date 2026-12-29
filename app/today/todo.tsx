@@ -28,6 +28,7 @@ import {
 } from "@/lib/schedule";
 import { nextAskDate, pushOffElders, senderPushReady } from "@/lib/push-health";
 import { loadNoReply } from "@/lib/no-reply";
+import { loadSetupSteps } from "@/lib/setup-steps";
 import {
   callButtonTo,
   TODO_FAILED,
@@ -56,6 +57,10 @@ import {
   todoStage,
   TODO_URGENT_PREFIX,
   TODO_NONE,
+  TODO_NO_ELDER,
+  TODO_NO_ELDER_DO,
+  SETUP_DO,
+  SETUP_NOT_YET,
   TODO_NOT_DELIVERED,
   pushOffTodo,
   todoNotDelivered,
@@ -89,6 +94,7 @@ type Line = {
   key: string;
   elderId: string;
   text: string;
+  href?: string; // 누르면 갈 곳 (없으면 그 어르신 '회차와 답')
   todo?: string; // 아랫줄: 할 일·여쭐 말 (굵게)
   phone?: string; // 할 일이 어르신께 전화하는 것이면 (12/29)
   // offSoon·off: 알림 끊김 (G7). 다음 물음이 이틀 안이면 굵게, 멀면 보통 글씨 (12/22 사용자)
@@ -123,7 +129,7 @@ export async function TodoNow() {
     supabase
       .from("elders")
       .select(
-        "id, call_name, phone, family, family_title, status, stopped_at, stopped_by, notify_on_stop, paused_month, first_notice_days, sample_consent_date, hide_item_name",
+        "id, call_name, phone, family, family_title, family_ok_at, status, stopped_at, stopped_by, notify_on_stop, paused_month, first_notice_days, sample_consent_date, hide_item_name",
       ),
     supabase
       .from("messages")
@@ -164,6 +170,7 @@ export async function TodoNow() {
     holidays,
     pushOff,
     noReply,
+    setup,
     pushReady,
   ] = await Promise.all([
     supabase
@@ -202,6 +209,8 @@ export async function TodoNow() {
     pushOffElders(supabase, activeIds),
     // 다시 여쭤도 답이 없는 분 (S18)
     loadNoReply(supabase, activeElders, today),
+    // 안부 알림이 가기 전에 남은 일 (D40)
+    loadSetupSteps(supabase, activeElders),
     senderPushReady(supabase),
   ]);
 
@@ -264,6 +273,7 @@ export async function TodoNow() {
     holidays,
     pushOff,
     noReply,
+    setup,
   ].find((r) => r.error);
   if (failed?.error) {
     return (
@@ -286,6 +296,30 @@ export async function TodoNow() {
   const guardianCards: GuardianCardProps[] = [];
   const since = addDays(today, -ELDER_ANSWER_DAYS);
   const lines: Line[] = [];
+
+  // 아직 시작 전 (D40): 남은 일 한 가지만. 이때 '알림 안 닿음' 줄은 틀린 안내라 띄우지 않는다.
+  if ((elders.data ?? []).length === 0) {
+    lines.push({
+      key: "no-elder",
+      elderId: "",
+      href: "/elders",
+      text: TODO_NO_ELDER,
+      todo: TODO_NO_ELDER_DO,
+      tone: "red",
+      testId: "todo-setup",
+    });
+  }
+  for (const [elderId, step] of setup.data) {
+    lines.push({
+      key: `setup-${elderId}`,
+      elderId,
+      href: `/elders/${elderId}#${step === "item" ? "items" : "connect"}`,
+      text: `${name.get(elderId) ?? "?"} — ${SETUP_NOT_YET}`,
+      todo: SETUP_DO[step],
+      tone: "red",
+      testId: "todo-setup",
+    });
+  }
 
   // 최근에 아예 멈추신 분 (S14). 어르신이 '지정인에게 알림'을 '예'로 해 두셨으면
   // 정해 두신 분께 문자 칸 (S17과 같은 모양). 다 보내면 원래 줄로 돌아간다.
@@ -428,7 +462,7 @@ export async function TodoNow() {
       key: `failed-${m.elder_id}`,
       elderId: m.elder_id,
       text: `${name.get(m.elder_id) ?? "?"} — ${TODO_NOT_DELIVERED}`,
-      todo: todoNotDelivered(itemNames, offMap.get(m.elder_id) === "denied"),
+      todo: todoNotDelivered(itemNames, offMap.get(m.elder_id) === "denied", setup.data.has(m.elder_id)),
       phone: elderById.get(m.elder_id)?.phone,
       tone: "amber",
       testId: "not-delivered-banner",
@@ -436,7 +470,7 @@ export async function TodoNow() {
   }
   const holidaySet = new Set((holidays.data ?? []).map((h) => h.date));
   for (const [elderId, why] of offMap) {
-    if (failedElders.has(elderId) || offMerged.has(elderId)) continue;
+    if (failedElders.has(elderId) || offMerged.has(elderId) || setup.data.has(elderId)) continue;
     const next = nextAskDate(
       (askItems.data ?? []).filter((i) => i.elder_id === elderId),
       holidaySet,
@@ -665,7 +699,7 @@ function LineList({ lines }: { lines: Line[] }) {
           className={`flex flex-col rounded border-2 ${TONE[line.tone]}`}
         >
           <Link
-            href={`/elders/${line.elderId}#answers`}
+            href={line.href ?? `/elders/${line.elderId}#answers`}
             data-testid={line.testId}
             role={line.tone === "amber" ? "alert" : undefined}
             className="flex items-center gap-3 p-3 active:bg-gray-200"

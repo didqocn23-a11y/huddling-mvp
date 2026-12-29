@@ -1,4 +1,4 @@
-import { findForbidden, NO_REPLY_YET, PUSH_OFF_LABEL, REASK_LABEL } from "@/lib/messages";
+import { findForbidden, NO_REPLY_YET, REASK_LABEL } from "@/lib/messages";
 import type { AskPreview } from "@/lib/outgoing";
 import { formatDateWithWeekday } from "@/lib/schedule";
 import { MessageCard } from "./message-card";
@@ -32,8 +32,8 @@ export function WeekList({
   today: string;
   // "항목ID|나가는 날" → 어르신 답 (S12)
   answers: Map<string, string>;
-  // 알림 길이 끊긴 분 (G7). 오늘부터 앞날 줄에만 붙인다.
-  offElders: Set<string>;
+  // 알림 길이 끊겼거나(G7) 아직 시작 전인(D40) 분과 그 까닭. 오늘부터 앞날 줄에만 붙인다.
+  offElders: Map<string, string>;
 }) {
   return (
     <ul className="flex flex-col gap-2">
@@ -57,7 +57,7 @@ export function WeekList({
                     .map(
                       (p) =>
                         `${p.elderName} ${p.sendTime}${
-                          date >= today && offElders.has(p.elderId) ? ` (${PUSH_OFF_LABEL})` : ""
+                          date >= today && offElders.has(p.elderId) ? ` (${offElders.get(p.elderId)})` : ""
                         }`,
                     )
                     .join(", ")}`}

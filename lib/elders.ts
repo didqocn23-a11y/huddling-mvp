@@ -23,14 +23,14 @@ import { readFormValues } from "./form";
 
 // 어르신 정보 한 줄씩 고치기 (12/15 UX 검토). 한 줄이 DB 칸 몇 개를 고치는지.
 export const ELDER_ROWS = {
-  call_name: { label: "부르는 이름", columns: ["call_name"] },
+  call_name: { label: "성함", columns: ["call_name"] },
   phone: { label: "전화번호", columns: ["phone"] },
   contact_time: { label: "연락 편한 시간", columns: ["contact_time"] },
   first_notice_days: { label: "지정인 첫 알림", columns: ["first_notice_days"] },
   notify_on_stop: { label: "멈추면 지정인 알림", columns: ["notify_on_stop"] },
   sender_label: { label: "내 이름", columns: ["sender_label"] },
   // 가족 모드만 보인다: 자녀 화면에서 어르신을 부르는 말 (예: 어머니, D35 2단계)
-  family_title: { label: "평소 부르는 말", columns: ["family_title"] },
+  family_title: { label: "내 화면에 보일 호칭", columns: ["family_title"] },
   marks: { label: "실험 표시", columns: ["age_band", "lives_alone", "vision_hearing"] },
 } as const;
 
@@ -64,6 +64,11 @@ export type ElderInput = {
   vision_hearing: boolean;
 };
 
+// 등록할 때만 고른다. 고르지 않았으면 null
+export function parseRelation(value: string | undefined) {
+  return value === "family" ? true : value === "other" ? false : null;
+}
+
 export type ElderFormValues = Record<string, string>;
 
 // 화면에는 전화번호 뒤 네 자리만 보여 준다.
@@ -93,12 +98,12 @@ export function parseElderForm(
 
   const callName = (values.call_name ?? "").trim();
   if (callName.length === 0) {
-    return { ok: false, message: "부르는 이름을 넣어 주세요.", values };
+    return { ok: false, message: "성함을 넣어 주세요.", values };
   }
   if (callName.length > MAX_NAME_LENGTH) {
     return {
       ok: false,
-      message: `부르는 이름은 ${MAX_NAME_LENGTH}자까지 넣을 수 있어요.`,
+      message: `성함은 ${MAX_NAME_LENGTH}자까지 넣을 수 있어요.`,
       values,
     };
   }
@@ -116,7 +121,7 @@ export function parseElderForm(
   if (familyTitle.length > MAX_FAMILY_TITLE) {
     return {
       ok: false,
-      message: `부르는 말은 ${MAX_FAMILY_TITLE}자까지 넣을 수 있어요.`,
+      message: `호칭은 ${MAX_FAMILY_TITLE}자까지 넣을 수 있어요.`,
       values,
     };
   }
